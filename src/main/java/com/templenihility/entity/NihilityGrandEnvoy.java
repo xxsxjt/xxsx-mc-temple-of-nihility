@@ -48,6 +48,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
     private BlockPos domainOrigin = BlockPos.ZERO;
     private long domainUntilGameTime;
     private int shieldSafetyTicks;
+    private long nextShieldReflectGameTime;
 
     public NihilityGrandEnvoy(EntityType<? extends PathfinderMob> entityType, Level level) {
         super(entityType, level);
@@ -149,7 +150,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
         }
         Vec3 fwd = look.normalize();
         Vec3 side = new Vec3(-fwd.z, 0.0, fwd.x).normalize();
-        float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.15F;
+        float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.95F;
 
         for (int i = 0; i < toLaunch; i++) {
             double sign = (i % 2 == 0) ? 1.0 : -1.0;
@@ -169,7 +170,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
         if (aim.lengthSqr() < 1.0E-5) {
             return;
         }
-        float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.78F;
+        float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.55F;
         VoidSpellEntity bolt = VoidSpellEntity.createCrystalBolt(level, this, target, spawn, aim.normalize().scale(1.05), dmg);
         level.addFreshEntity(bolt);
     }
@@ -300,15 +301,16 @@ public class NihilityGrandEnvoy extends NihilityCreature {
         if (hurt && shielded) {
             setRitualShieldCharges(charges - 1);
             NihilityVisualEffects.grandEnvoyShieldImpact(this, charges - 1);
-            if (source.getEntity() instanceof LivingEntity attacker
+            long now = level.getGameTime();
+            if (now >= nextShieldReflectGameTime
+                && source.getEntity() instanceof LivingEntity attacker
                 && attacker != this
                 && !(attacker instanceof NihilityCreature)
                 && attacker.isAlive()
-                && distanceToSqr(attacker) <= 7.0 * 7.0) {
-                float reflectBase = Math.max(
-                    (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.75F,
-                    Math.min(60.0F, incoming * GrandEnvoyActionPolicy.SHIELD_REFLECT_MULTIPLIER));
-                dealVoidStrike(level, attacker, reflectBase, 1.0F, true);
+                && distanceToSqr(attacker) <= 6.5 * 6.5) {
+                nextShieldReflectGameTime = now + 20L;
+                float reflectBase = Math.min(14.0F, Math.max(6.0F, incoming * GrandEnvoyActionPolicy.SHIELD_REFLECT_MULTIPLIER));
+                dealVoidStrike(level, attacker, reflectBase, 0.0F, false);
             }
         }
         return hurt;
@@ -385,7 +387,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
             if (shieldHurlCooldown <= 0 && distSq <= 19.0 * 19.0 && grand.getDeployedShields() <= 2) {
                 int launchCount = grand.isDomainActive(serverLevel.getGameTime()) ? 2 : 1;
                 grand.hurlAegisShields(serverLevel, target, launchCount);
-                shieldHurlCooldown = grand.isDomainActive(serverLevel.getGameTime()) ? 44 : 52;
+                shieldHurlCooldown = grand.isDomainActive(serverLevel.getGameTime()) ? 56 : 64;
             }
         }
     }

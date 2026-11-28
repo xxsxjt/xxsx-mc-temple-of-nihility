@@ -1,6 +1,7 @@
 package com.templenihility.world;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.compat.CuriosCompat;
@@ -49,6 +50,11 @@ public class TempleCommand {
     private static int sceneStage = 0;
     private static UUID scenePlayerId = null;
     private static BlockPos sceneOrigin = BlockPos.ZERO;
+    private static UUID duelMobA = null;
+    private static UUID duelMobB = null;
+    private static String duelNameA = "";
+    private static String duelNameB = "";
+    private static long duelStartTick = -1L;
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("temple")
@@ -65,6 +71,13 @@ public class TempleCommand {
                 .then(Commands.literal("weapons").executes(ctx -> setupScene(ctx.getSource(), SceneMode.WEAPONS)))
                 .then(Commands.literal("curios").executes(ctx -> setupScene(ctx.getSource(), SceneMode.CURIOS)))
             )
+            .then(Commands.literal("duel")
+                .then(Commands.argument("mobA", StringArgumentType.string())
+                    .then(Commands.argument("mobB", StringArgumentType.string())
+                        .executes(ctx -> startDuel(
+                            ctx.getSource(),
+                            StringArgumentType.getString(ctx, "mobA"),
+                            StringArgumentType.getString(ctx, "mobB"))))))
             .executes(ctx -> {
                 ctx.getSource().sendSuccess(() -> Component.literal("§e/temple shrine|temple|complex|scene <structure|armor|creatures|boss|weapons>"), false);
                 return 1;
@@ -418,8 +431,11 @@ public class TempleCommand {
 
     /** Server-tick scene director driving camera flight, wave spawns, and live combat choreography! */
     public static void levelTick(LevelTickEvent.Post event) {
-        if (activeScene == SceneMode.NONE || sceneStartTick < 0L || scenePlayerId == null) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (duelMobA != null && duelMobB != null && level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+            tickDuel(level);
+        }
+        if (activeScene == SceneMode.NONE || sceneStartTick < 0L || scenePlayerId == null) return;
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(scenePlayerId);
         if (player == null || player.level() != level) return;
 
@@ -733,6 +749,131 @@ public class TempleCommand {
             player.sendOverlayMessage(Component.literal("§b【虚空·虚无构筑】哨兵偏折破甲 + 裂隙拉拽 + 归零薄膜 + 蚀影伏击"));
         } else if (elapsed >= 480) {
             activeScene = SceneMode.NONE;
+        }
+    }
+
+
+    private static int startDuel(CommandSourceStack src, String idA, String idB) {
+        if (!(src.getLevel() instanceof ServerLevel level)) return 0;
+        level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        BlockPos origin = new BlockPos(0, 120, 0);
+        // Keep arena chunks loaded so headless server ticks entities with zero players online!
+        for (int cx = -2; cx <= 2; cx++) {
+            for (int cz = -2; cz <= 2; cz++) {
+                level.setChunkForced(cx, cz, true);
+            }
+        }
+        for (int dx = -16; dx <= 16; dx++) {
+            for (int dz = -16; dz <= 16; dz++) {
+                boolean wall = Math.abs(dx) == 16 || Math.abs(dz) == 16;
+                level.setBlockAndUpdate(origin.offset(dx, -1, dz), Blocks.STONE_BRICKS.defaultBlockState());
+                for (int dy = 0; dy <= 10; dy++) {
+                    BlockPos p = origin.offset(dx, dy, dz);
+                    if (wall) {
+                        level.setBlockAndUpdate(p, Blocks.BARRIER.defaultBlockState());
+                    } else if (!level.getBlockState(p).isAir()) {
+                        level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+        }
+        AABB arena = new AABB(origin.getX() - 28, origin.getY() - 6, origin.getZ() - 28,
+            origin.getX() + 28, origin.getY() + 24, origin.getZ() + 28);
+        for (Entity e : level.getEntitiesOfClass(Entity.class, arena, ent -> !(ent instanceof ServerPlayer))) {
+            e.discard();
+        }
+        Mob mobA = spawnById(level, idA, origin.getX() - 3.5, origin.getY(), origin.getZ());
+        Mob mobB = spawnById(level, idB, origin.getX() + 3.5, origin.getY(), origin.getZ());
+        if (mobA == null || mobB == null) {
+            TempleNihilityMod.LOGGER.error("[DUEL] Failed to spawn {} ({}) or {} ({})", idA, mobA != null, idB, mobB != null);
+            return 0;
+        }
+        mobA.setPersistenceRequired();
+        mobB.setPersistenceRequired();
+        if (mobA instanceof net.minecraft.world.entity.monster.warden.Warden wA) {
+            wA.getBrain().setMemoryWithExpiry(net.minecraft.world.entity.ai.memory.MemoryModuleType.DIG_COOLDOWN, net.minecraft.util.Unit.INSTANCE, 12000L);
+            wA.increaseAngerAt(mobB, 150, true);
+            wA.setAttackTarget(mobB);
+        }
+        if (mobB instanceof net.minecraft.world.entity.monster.warden.Warden wB) {
+            wB.getBrain().setMemoryWithExpiry(net.minecraft.world.entity.ai.memory.MemoryModuleType.DIG_COOLDOWN, net.minecraft.util.Unit.INSTANCE, 12000L);
+            wB.increaseAngerAt(mobA, 150, true);
+            wB.setAttackTarget(mobA);
+        }
+        if (mobA instanceof NihilityCreature ncA) ncA.becomeHostileTo(mobB); else mobA.setTarget(mobB);
+        if (mobB instanceof NihilityCreature ncB) ncB.becomeHostileTo(mobA); else mobB.setTarget(mobA);
+        duelMobA = mobA.getUUID();
+        duelMobB = mobB.getUUID();
+        duelNameA = idA;
+        duelNameB = idB;
+        duelStartTick = level.getGameTime();
+        TempleNihilityMod.LOGGER.info("[DUEL START] {} (HP={}/{}) vs {} (HP={}/{})",
+            idA, Math.round(mobA.getHealth()), Math.round(mobA.getMaxHealth()),
+            idB, Math.round(mobB.getHealth()), Math.round(mobB.getMaxHealth()));
+        return 1;
+    }
+
+    private static Mob spawnById(ServerLevel level, String rawId, double x, double y, double z) {
+        Identifier loc = Identifier.tryParse(rawId.contains(":") ? rawId : "minecraft:" + rawId);
+        if (loc == null) return null;
+        var opt = BuiltInRegistries.ENTITY_TYPE.getOptional(loc);
+        if (opt.isEmpty()) return null;
+        Entity e = opt.get().create(level, EntitySpawnReason.COMMAND);
+        if (!(e instanceof Mob m)) return null;
+        m.setPos(x, y, z);
+        level.addFreshEntity(m);
+        return m;
+    }
+
+    private static void tickDuel(ServerLevel level) {
+        Entity ea = level.getEntity(duelMobA);
+        Entity eb = level.getEntity(duelMobB);
+        long elapsed = level.getGameTime() - duelStartTick;
+        Mob ma = ea instanceof Mob m && m.isAlive() ? m : null;
+        Mob mb = eb instanceof Mob m && m.isAlive() ? m : null;
+        if (ma == null || mb == null || elapsed >= 1400L) {
+            String winner = ma != null && mb == null ? duelNameA
+                : (mb != null && ma == null ? duelNameB : "DRAW/TIMEOUT");
+            String hpA = ma != null ? String.format("%.1f/%.0f", ma.getHealth(), ma.getMaxHealth()) : "DEAD";
+            String hpB = mb != null ? String.format("%.1f/%.0f", mb.getHealth(), mb.getMaxHealth()) : "DEAD";
+            TempleNihilityMod.LOGGER.info("[DUEL RESULT] {} vs {} -> WINNER={} in {}s | A={} | B={}",
+                duelNameA, duelNameB, winner, String.format("%.1f", elapsed / 20.0), hpA, hpB);
+            duelMobA = null;
+            duelMobB = null;
+            return;
+        }
+        for (Mob m : new Mob[]{ma, mb}) {
+            if (Math.abs(m.getX()) > 15.0 || Math.abs(m.getZ()) > 15.0 || m.getY() < 119.5 || m.getY() > 130.0) {
+                double cx = Math.max(-14.0, Math.min(14.0, m.getX()));
+                double cz = Math.max(-14.0, Math.min(14.0, m.getZ()));
+                m.setPos(cx, 120.2, cz);
+                m.setDeltaMovement(0.0, 0.0, 0.0);
+            }
+        }
+        if (elapsed % 10 == 0) {
+            if (ma.getTarget() != mb) {
+                if (ma instanceof NihilityCreature nc) nc.becomeHostileTo(mb); else ma.setTarget(mb);
+            }
+            if (mb.getTarget() != ma) {
+                if (mb instanceof NihilityCreature nc) nc.becomeHostileTo(ma); else mb.setTarget(ma);
+            }
+            if (mb instanceof net.minecraft.world.entity.monster.warden.Warden w) {
+                w.getBrain().setMemoryWithExpiry(net.minecraft.world.entity.ai.memory.MemoryModuleType.DIG_COOLDOWN, net.minecraft.util.Unit.INSTANCE, 12000L);
+                w.increaseAngerAt(ma, 150, false);
+                if (w.getTarget() != ma) w.setAttackTarget(ma);
+            }
+            if (ma instanceof net.minecraft.world.entity.monster.warden.Warden w) {
+                w.getBrain().setMemoryWithExpiry(net.minecraft.world.entity.ai.memory.MemoryModuleType.DIG_COOLDOWN, net.minecraft.util.Unit.INSTANCE, 12000L);
+                w.increaseAngerAt(mb, 150, false);
+                if (w.getTarget() != mb) w.setAttackTarget(mb);
+            }
+        }
+        if (elapsed > 0 && elapsed % 80 == 0) {
+            TempleNihilityMod.LOGGER.info("[DUEL TICK {}s] {} HP={}/{} | {} HP={}/{} | dist={}",
+                String.format("%.1f", elapsed / 20.0),
+                duelNameA, Math.round(ma.getHealth()), Math.round(ma.getMaxHealth()),
+                duelNameB, Math.round(mb.getHealth()), Math.round(mb.getMaxHealth()),
+                String.format("%.1f", Math.sqrt(ma.distanceToSqr(mb))));
         }
     }
 

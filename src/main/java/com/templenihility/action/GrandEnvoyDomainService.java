@@ -48,7 +48,7 @@ public final class GrandEnvoyDomainService {
                     NihilityVisualEffects.grandEnvoyDomainDrag(player, center);
                 }
                 if (pulseDamageTick && (envoy.getTarget() == player || envoy.getDisposition().isCombat())) {
-                    envoy.dealVoidStrike(level, player, GrandEnvoyActionPolicy.DOMAIN_PULSE_DAMAGE * 0.65F, 0.8F, false);
+                    envoy.dealVoidStrike(level, player, GrandEnvoyActionPolicy.DOMAIN_PULSE_DAMAGE * 0.65F, 0.0F, false);
                 }
             } else if (entity == envoy.getTarget()
                 || (entity instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() instanceof NihilityCreature)) {
@@ -61,7 +61,7 @@ public final class GrandEnvoyDomainService {
                 entity.hurtMarked = true;
                 entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 1, false, false));
                 if (pulseDamageTick) {
-                    envoy.dealVoidStrike(level, entity, GrandEnvoyActionPolicy.DOMAIN_PULSE_DAMAGE, 0.9F, false);
+                    envoy.dealVoidStrike(level, entity, GrandEnvoyActionPolicy.DOMAIN_PULSE_DAMAGE, 0.0F, false);
                 }
             }
         }
