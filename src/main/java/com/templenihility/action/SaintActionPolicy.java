@@ -5,18 +5,18 @@ import com.templenihility.action.CreatureActionPolicy.ActionType;
 public final class SaintActionPolicy {
     public static final double ERASURE_LINE_LENGTH = 22.0;
     public static final double ERASURE_LINE_HALF_WIDTH = 1.75;
-    public static final float ERASURE_LINE_DAMAGE = 44.0F;
+    public static final float ERASURE_LINE_DAMAGE = 16.0F;
     public static final double MISSING_ZONE_RADIUS = 2.4;
     public static final int MISSING_ZONE_DURATION_TICKS = 6 * 20;
-    public static final float MISSING_ZONE_BURST_DAMAGE = 24.0F;
-    public static final float MISSING_ZONE_DAMAGE = 16.0F;
+    public static final float MISSING_ZONE_BURST_DAMAGE = 11.0F;
+    public static final float MISSING_ZONE_DAMAGE = 6.5F;
 
     // 归零终式：半血觉醒阶段招式。多段安全区逐步缩小，玩家需随安全区收缩切入中心。
     public static final double LOW_HEALTH_FRACTION = 0.55;
     public static final double TERMINUS_START_RADIUS = 12.0;
     public static final double TERMINUS_END_RADIUS = 2.0;
     public static final int TERMINUS_DURATION_TICKS = 6 * 20;
-    public static final float TERMINUS_MAX_DAMAGE = 26.0F;
+    public static final float TERMINUS_MAX_DAMAGE = 14.0F;
     public static final int TERMINUS_ACTIVE_EVERY = 3;
 
     public static ActionType select(int sequence, double targetDistanceSquared) {

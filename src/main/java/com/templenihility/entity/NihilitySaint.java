@@ -281,7 +281,7 @@ public class NihilitySaint extends NihilityCreature {
             LivingEntity target = getTarget();
             if (target != null && target.isAlive()) {
                 int index = wingSalvoTotal - pendingWingFeathers;
-                fireSingleWingFeather(level, target, index, wingSalvoTotal, 18.0F);
+                fireSingleWingFeather(level, target, index, wingSalvoTotal, isSwordLiberation() ? 7.5F : 6.0F);
                 pendingWingFeathers--;
             } else {
                 pendingWingFeathers = 0;
@@ -294,7 +294,7 @@ public class NihilitySaint extends NihilityCreature {
             if (target != null && target.isAlive()) {
                 Vec3 predicted = target.position().add(target.getDeltaMovement().multiply(7.0, 0.0, 7.0));
                 VoidSpellEntity lance = VoidSpellEntity.createJudgmentLance(
-                    level, this, predicted, isSwordLiberation() ? 58.0F : 50.0F);
+                    level, this, predicted, isSwordLiberation() ? 19.0F : 15.0F);
                 level.addFreshEntity(lance);
                 pendingAstrolabeLances--;
                 nextAstrolabeLanceGameTime = gameTime + 11L;
@@ -321,10 +321,10 @@ public class NihilitySaint extends NihilityCreature {
     }
 
     private void startWingFeatherSalvo(ServerLevel level, long gameTime) {
-        wingSalvoTotal = isSwordLiberation() ? 8 : 6;
+        wingSalvoTotal = isSwordLiberation() ? 6 : 5;
         pendingWingFeathers = wingSalvoTotal;
         entityData.set(DATA_WING_SALVO_TICKS, wingSalvoTotal * 2 + 8);
-        nextWingSalvoGameTime = gameTime + (isSwordLiberation() ? 52L : 68L);
+        nextWingSalvoGameTime = gameTime + (isSwordLiberation() ? 66L : 88L);
         level.playSound(null, getX(), getY(), getZ(),
             SoundEvents.ELYTRA_FLYING, SoundSource.HOSTILE, 0.85F, 1.65F);
     }
@@ -366,7 +366,7 @@ public class NihilitySaint extends NihilityCreature {
         entityData.set(DATA_WING_SHIELD_TICKS, 38);
         wingShieldAbsorbed = 0.0F;
         recentBurstDamage = 0.0F;
-        nextWingShieldGameTime = gameTime + 180L;
+        nextWingShieldGameTime = gameTime + 240L;
         level.playSound(null, getX(), getY(), getZ(),
             SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 1.1F, 0.72F);
         level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
@@ -377,7 +377,7 @@ public class NihilitySaint extends NihilityCreature {
         LivingEntity primary = getTarget();
         List<LivingEntity> targets = collectCombatTargets(level, position(), 18.0);
         int count = Math.min(8, Math.max(6, 6 + (int) (wingShieldAbsorbed / 40.0F)));
-        float counterDmg = Math.min(34.0F, 18.0F + wingShieldAbsorbed * 0.12F);
+        float counterDmg = Math.min(16.0F, 8.0F + wingShieldAbsorbed * 0.08F);
         for (int i = 0; i < count; i++) {
             LivingEntity chosen = !targets.isEmpty() ? targets.get(i % targets.size()) : primary;
             double angle = i * (Math.PI * 2.0 / count);
@@ -632,10 +632,9 @@ public class NihilitySaint extends NihilityCreature {
     private void startVoidTerminus(ServerLevel level, LivingEntity target) {
         terminusCenter = position();
         terminusStartedGameTime = level.getGameTime();
-        heal(getMaxHealth() * 0.025F);
         // Channel the Astrolabe Halo into an immediate Judgment Lance alongside Void Terminus!
         if (target != null && target.isAlive()) {
-            level.addFreshEntity(VoidSpellEntity.createJudgmentLance(level, this, target.position(), 52.0F));
+            level.addFreshEntity(VoidSpellEntity.createJudgmentLance(level, this, target.position(), 15.0F));
         }
         NihilityVisualEffects.saintVoidTerminusActivate(this, terminusCenter);
         if (target instanceof ServerPlayer player) {
@@ -675,7 +674,7 @@ public class NihilitySaint extends NihilityCreature {
 
     private void applyErasureLine(ServerLevel level, LivingEntity primaryTarget) {
         // Physically detach & launch the Twin Hovering Greatswords in a scissor-cross alongside the Erasure beam!
-        deployTwinFloatingSwords(level, primaryTarget, isSwordLiberation() ? 42.0F : 36.0F);
+        deployTwinFloatingSwords(level, primaryTarget, isSwordLiberation() ? 14.0F : 11.0F);
 
         boolean anyHit = false;
         List<LivingEntity> candidates = collectCombatTargets(level, lockedActionOrigin,
@@ -721,7 +720,7 @@ public class NihilitySaint extends NihilityCreature {
         NihilityVisualEffects.saintMissingZonesActivate(this, missingZoneCenters);
         // Drop an Astrolabe Judgment Lance on the center Missing Zone for dramatic synergy!
         if (missingZoneCenters.length > 0) {
-            level.addFreshEntity(VoidSpellEntity.createJudgmentLance(level, this, missingZoneCenters[0], 44.0F));
+            level.addFreshEntity(VoidSpellEntity.createJudgmentLance(level, this, missingZoneCenters[0], 14.0F));
         }
         for (Vec3 center : missingZoneCenters) {
             for (LivingEntity victim : collectCombatTargets(level, center, SaintActionPolicy.MISSING_ZONE_RADIUS + 0.5)) {
@@ -778,7 +777,7 @@ public class NihilitySaint extends NihilityCreature {
         this.swing(InteractionHand.MAIN_HAND);
         entityData.set(DATA_SWORDS_GUARD_TICKS, 16);
         float baseAtk = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
-        float slashDmg = baseAtk * (isSwordLiberation() ? 1.15F : 0.95F);
+        float slashDmg = baseAtk * (isSwordLiberation() ? 0.95F : 0.80F);
         List<LivingEntity> nearby = collectCombatTargets(level, position(), 4.8);
         for (LivingEntity enemy : nearby) {
             if (dealVoidStrike(level, enemy, slashDmg, 1.05F, true)) {
@@ -787,7 +786,7 @@ public class NihilitySaint extends NihilityCreature {
             Vec3 away = enemy.position().subtract(position()).multiply(1.0, 0.0, 1.0);
             if (away.lengthSqr() > 1.0E-5) {
                 away = away.normalize();
-                enemy.setDeltaMovement(away.x * 0.85, Math.max(0.24, enemy.getDeltaMovement().y + 0.14), away.z * 0.85);
+                enemy.setDeltaMovement(away.x * 0.45, Math.max(0.18, enemy.getDeltaMovement().y + 0.10), away.z * 0.45);
                 enemy.hurtMarked = true;
             }
         }
@@ -940,7 +939,7 @@ public class NihilitySaint extends NihilityCreature {
                 recentBurstDamage += lost;
             }
             // Organic pressure response: heavy burst triggers 6-Wing Phase Refraction Cocoon!
-            if (recentBurstDamage >= 130.0F && gameTime >= nextWingShieldGameTime && !hasActiveCreatureAction()) {
+            if (recentBurstDamage >= 75.0F && gameTime >= nextWingShieldGameTime && !hasActiveCreatureAction()) {
                 activateWingRefractionShield(level, gameTime);
             }
         }
@@ -1067,11 +1066,11 @@ public class NihilitySaint extends NihilityCreature {
             if (dist <= CLOSE_GUARD_RANGE) {
                 // Snap Twin Hovering Greatswords into spinning X-Guard slash!
                 if (!saint.areSwordsDeployed() && gameTime >= saint.nextSwordGuardGameTime) {
-                    saint.nextSwordGuardGameTime = gameTime + (saint.isSwordLiberation() ? 18L : 22L);
+                    saint.nextSwordGuardGameTime = gameTime + (saint.isSwordLiberation() ? 26L : 32L);
                     saint.performTwinSwordGuardSlash(serverLevel, target);
                 }
                 if (gameTime >= saint.nextPhaseBlinkGameTime) {
-                    saint.nextPhaseBlinkGameTime = gameTime + (saint.isSwordLiberation() ? 38L : 48L);
+                    saint.nextPhaseBlinkGameTime = gameTime + (saint.isSwordLiberation() ? 68L : 85L);
                     if (saint.tryPhaseBlinkAround(serverLevel, target, 6.8)) {
                         return;
                     }

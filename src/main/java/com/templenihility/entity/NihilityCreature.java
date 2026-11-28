@@ -63,6 +63,7 @@ public abstract class NihilityCreature extends PathfinderMob {
     private long lastPressureHitGameTime;
     private int rapidPressureHits;
     private long nextVoidRepulseGameTime;
+    private long nextVoidErosionGameTime;
 
     protected NihilityCreature(EntityType<? extends PathfinderMob> entityType, Level level) {
         super(entityType, level);
@@ -71,32 +72,32 @@ public abstract class NihilityCreature extends PathfinderMob {
     public static AttributeSupplier.Builder createAttributes(int tier) {
         return PathfinderMob.createMobAttributes()
             .add(Attributes.MAX_HEALTH, switch (tier) {
-                case 1 -> 80.0;
-                case 2 -> 160.0;
-                case 3 -> 280.0;
-                case 4 -> 520.0;
-                default -> 960.0;
+                case 1 -> 60.0;
+                case 2 -> 120.0;
+                case 3 -> 200.0;
+                case 4 -> 340.0;
+                default -> 460.0;
             })
             .add(Attributes.ATTACK_DAMAGE, switch (tier) {
-                case 1 -> 10.0;
-                case 2 -> 16.0;
-                case 3 -> 24.0;
-                case 4 -> 34.0;
-                default -> 48.0;
+                case 1 -> 7.0;
+                case 2 -> 11.0;
+                case 3 -> 14.0;
+                case 4 -> 16.0;
+                default -> 17.0;
             })
             .add(Attributes.ARMOR, switch (tier) {
-                case 1 -> 8.0;
-                case 2 -> 12.0;
-                case 3 -> 16.0;
-                case 4 -> 20.0;
-                default -> 24.0;
+                case 1 -> 4.0;
+                case 2 -> 8.0;
+                case 3 -> 10.0;
+                case 4 -> 12.0;
+                default -> 11.0;
             })
             .add(Attributes.ARMOR_TOUGHNESS, switch (tier) {
-                case 1 -> 2.0;
-                case 2 -> 4.0;
-                case 3 -> 8.0;
-                case 4 -> 12.0;
-                default -> 16.0;
+                case 1 -> 0.0;
+                case 2 -> 2.0;
+                case 3 -> 4.0;
+                case 4 -> 6.0;
+                default -> 6.0;
             })
             .add(Attributes.ATTACK_KNOCKBACK, tier >= 2 ? tier * 0.22 : 0.1)
             .add(Attributes.KNOCKBACK_RESISTANCE, switch (tier) {
@@ -159,18 +160,12 @@ public abstract class NihilityCreature extends PathfinderMob {
 
     private void tickVoidResilience() {
         int tier = getTier();
-        if (tier >= 4 && tickCount % 40 == 0) {
-            // High-tier guardians cleanse crippling status spam (Wither / Poison / Slowness / Weakness / Levitation)
+        if (tier >= 4 && tickCount % 60 == 0) {
             removeEffect(MobEffects.WITHER);
             removeEffect(MobEffects.POISON);
-            removeEffect(MobEffects.WEAKNESS);
             removeEffect(MobEffects.LEVITATION);
-            if (tier >= 5) {
-                removeEffect(MobEffects.SLOWNESS);
-                removeEffect(MobEffects.MINING_FATIGUE);
-            }
             if (getHealth() < getMaxHealth()) {
-                float regen = tier >= 5 ? getMaxHealth() * 0.012F : getMaxHealth() * 0.008F;
+                float regen = tier >= 5 ? getMaxHealth() * 0.002F : getMaxHealth() * 0.003F;
                 heal(regen);
             }
         }
@@ -359,23 +354,23 @@ public abstract class NihilityCreature extends PathfinderMob {
         }
         lastPressureHitGameTime = gameTime;
 
-        if (rapidPressureHits < 2 || gameTime < nextVoidRepulseGameTime) {
+        if (rapidPressureHits < 4 || gameTime < nextVoidRepulseGameTime) {
             return;
         }
         rapidPressureHits = 0;
-        nextVoidRepulseGameTime = gameTime + (getTier() >= 5 ? 55L : 75L);
+        nextVoidRepulseGameTime = gameTime + 110L;
 
-        double radius = getTier() >= 5 ? 5.5 : 4.5;
+        double radius = getTier() >= 5 ? 5.0 : 4.2;
         float baseAtk = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
         float burstDmg = CreatureCombatPolicy.retaliationBurstDamage(getTier(), baseAtk);
-        AABB box = getBoundingBox().inflate(radius, 3.0, radius);
+        AABB box = getBoundingBox().inflate(radius, 2.5, radius);
         List<LivingEntity> enemies = level.getEntitiesOfClass(LivingEntity.class, box,
             e -> e.isAlive() && e != this && !(e instanceof NihilityCreature) && canAttack(e));
         for (LivingEntity enemy : enemies) {
             if (enemy instanceof ServerPlayer sp && (sp.isCreative() || sp.isSpectator())) {
                 continue;
             }
-            dealVoidStrike(level, enemy, burstDmg, 1.0F, true);
+            dealVoidStrike(level, enemy, burstDmg, 0.0F, false);
             Vec3 away = enemy.position().subtract(position()).multiply(1.0, 0.0, 1.0);
             if (away.lengthSqr() > 1.0E-5) {
                 away = away.normalize();
@@ -399,16 +394,22 @@ public abstract class NihilityCreature extends PathfinderMob {
         if (target == null || !target.isAlive() || target instanceof NihilityCreature) {
             return false;
         }
-        if (resetInvuln) {
+        // Respect standard Minecraft hurt i-frames (only allow minor cadence override if i-frames nearly expired)
+        if (resetInvuln && target.invulnerableTime <= 6) {
             target.invulnerableTime = 0;
         }
         boolean hit = target.hurtServer(level, damageSources().mobAttack(this), Math.max(1.0F, baseDamage));
-        float erosion = CreatureCombatPolicy.voidErosionBonus(
-            getTier(), target.getMaxHealth(), target instanceof Player, erosionMultiplier);
-        if (erosion > 0.0F && target.isAlive()) {
-            target.invulnerableTime = 0;
-            boolean magicHit = target.hurtServer(level, damageSources().indirectMagic(this, this), erosion);
-            hit = hit || magicHit;
+        long gameTime = level.getGameTime();
+        if (hit && erosionMultiplier > 0.01F && target.isAlive() && gameTime >= nextVoidErosionGameTime) {
+            float erosion = CreatureCombatPolicy.voidErosionBonus(
+                getTier(), target.getMaxHealth(), target instanceof Player, erosionMultiplier);
+            if (erosion > 0.0F) {
+                nextVoidErosionGameTime = gameTime + 20L;
+                int savedInvuln = target.invulnerableTime;
+                target.invulnerableTime = 0;
+                target.hurtServer(level, damageSources().indirectMagic(this, this), erosion);
+                target.invulnerableTime = Math.max(savedInvuln, 10);
+            }
         }
         if (hit) {
             NihilityVisualEffects.creatureMeleeStrike(this, target);
