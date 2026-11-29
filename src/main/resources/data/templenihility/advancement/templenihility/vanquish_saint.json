@@ -1,0 +1,34 @@
+{
+  "parent": "templenihility:templenihility/defeat_grand_envoy",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_crown"
+    },
+    "title": {
+      "translate": "advancement.templenihility.vanquish_saint.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.vanquish_saint.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "vanquish_saint": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "templenihility:nihility_saint"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 500
+  }
+}

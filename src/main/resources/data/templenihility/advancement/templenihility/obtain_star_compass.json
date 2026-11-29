@@ -1,0 +1,43 @@
+{
+  "parent": "templenihility:templenihility/discover_landmark",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_star_compass"
+    },
+    "title": {
+      "translate": "advancement.templenihility.obtain_star_compass.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.obtain_star_compass.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "star_compass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_star_compass"
+          }
+        ]
+      }
+    },
+    "wayfinder": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_wayfinder"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "star_compass",
+      "wayfinder"
+    ]
+  ]
+}

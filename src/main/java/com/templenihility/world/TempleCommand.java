@@ -10,11 +10,13 @@ import com.templenihility.entity.*;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.init.ModEntities;
 import com.templenihility.init.ModItems;
+import com.templenihility.init.ModTags;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -66,6 +68,7 @@ public class TempleCommand {
             .then(Commands.literal("temple").executes(ctx -> spawn(ctx.getSource(), TempleType.TEMPLE)))
             .then(Commands.literal("complex").executes(ctx -> spawn(ctx.getSource(), TempleType.TEMPLE_COMPLEX)))
             .then(Commands.literal("audit_structures").executes(ctx -> auditStructures(ctx.getSource())))
+            .then(Commands.literal("audit_progression").executes(ctx -> auditProgression(ctx.getSource())))
             .then(Commands.literal("demo").executes(ctx -> setupScene(ctx.getSource(), SceneMode.CREATURES)))
             .then(Commands.literal("scene")
                 .then(Commands.literal("structure").executes(ctx -> setupScene(ctx.getSource(), SceneMode.STRUCTURE)))
@@ -178,6 +181,40 @@ public class TempleCommand {
         String done = String.format(
             "[STRUCT AUDIT DONE] archetypes=%d totalContainers=%d totalNonEmpty=%d totalStacks=%d totalItems=%d",
             types.length, totalContainers, totalNonEmpty, totalStacks, totalItems);
+        TempleNihilityMod.LOGGER.info(done);
+        src.sendSuccess(() -> Component.literal(done), false);
+        return 1;
+    }
+
+    private static int auditProgression(CommandSourceStack src) {
+        if (!(src.getLevel() instanceof ServerLevel level)) return 0;
+
+        int count = 0;
+        for (var holder : level.getServer().getAdvancements().getAllAdvancements()) {
+            var id = holder.id();
+            if (id.getNamespace().equals(TempleNihilityMod.MOD_ID) && id.getPath().startsWith("templenihility/")) {
+                count++;
+            }
+        }
+
+        int tagSize = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+            .get(ModTags.Structures.NIHILITY_LANDMARKS)
+            .map(holders -> holders.size())
+            .orElse(0);
+        BlockPos nearest = level.findNearestMapStructure(
+            ModTags.Structures.NIHILITY_LANDMARKS, new BlockPos(0, 80, 0),
+            com.templenihility.item.StarCompassPolicy.SEARCH_RADIUS_CHUNKS, false);
+        var bearing = com.templenihility.item.StarCompassPolicy.resolveBearing(
+            0, 0, nearest != null ? nearest.getX() : 120, nearest != null ? nearest.getZ() : -80);
+
+        String line = String.format(
+            "[PROGRESSION AUDIT] advancements=%d landmarkTagSize=%d nearestFound=%s nearestPos=%s sampleDir=%s sampleDist=%d",
+            count, tagSize, nearest != null, nearest != null ? nearest : "none", bearing.direction(),
+            bearing.horizontalDistance());
+        TempleNihilityMod.LOGGER.info(line);
+        src.sendSuccess(() -> Component.literal(line), false);
+
+        String done = String.format("[PROGRESSION AUDIT DONE] ok=%s", count >= 14 && tagSize >= 1);
         TempleNihilityMod.LOGGER.info(done);
         src.sendSuccess(() -> Component.literal(done), false);
         return 1;

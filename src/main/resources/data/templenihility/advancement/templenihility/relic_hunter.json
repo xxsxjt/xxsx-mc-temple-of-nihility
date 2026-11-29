@@ -1,0 +1,30 @@
+{
+  "parent": "templenihility:templenihility/discover_landmark",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_relic_fragment"
+    },
+    "title": {
+      "translate": "advancement.templenihility.relic_hunter.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.relic_hunter.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtain_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_relic_fragment"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 80
+  }
+}

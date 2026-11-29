@@ -1,0 +1,27 @@
+{
+  "parent": "templenihility:templenihility/refine_crystal",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_rune"
+    },
+    "title": {
+      "translate": "advancement.templenihility.inscribe_rune.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.inscribe_rune.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "obtain_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_rune"
+          }
+        ]
+      }
+    }
+  }
+}

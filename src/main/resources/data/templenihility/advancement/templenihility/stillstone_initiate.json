@@ -1,0 +1,35 @@
+{
+  "parent": "templenihility:templenihility/root",
+  "display": {
+    "icon": {
+      "id": "templenihility:ashen_sword"
+    },
+    "title": {
+      "translate": "advancement.templenihility.stillstone_initiate.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.stillstone_initiate.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "stillstone_gear": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "templenihility:ashen_sword",
+              "templenihility:ashen_axe",
+              "templenihility:ashen_pickaxe",
+              "templenihility:stillstone_helmet",
+              "templenihility:stillstone_chestplate",
+              "templenihility:stillstone_leggings",
+              "templenihility:stillstone_boots"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

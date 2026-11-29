@@ -264,7 +264,7 @@ public class ModItems {
             true, "tooltip.templenihility.nihility_wayfinder"));
 
     public static final DeferredItem<Item> NIHILITY_STAR_COMPASS = ITEMS.register("nihility_star_compass",
-        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(1).rarity(Rarity.RARE),
+        id -> new NihilityStarCompassItem(itemProperties(id).stacksTo(1).rarity(Rarity.RARE),
             true, "tooltip.templenihility.nihility_star_compass"));
 
     public static final DeferredItem<Item> NIHILITY_CROWN = ITEMS.register("nihility_crown",

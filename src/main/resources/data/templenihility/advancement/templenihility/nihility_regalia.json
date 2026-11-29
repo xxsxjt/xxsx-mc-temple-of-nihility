@@ -1,0 +1,39 @@
+{
+  "parent": "templenihility:templenihility/rift_adept",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_chestplate"
+    },
+    "title": {
+      "translate": "advancement.templenihility.nihility_regalia.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.nihility_regalia.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "full_regalia": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_helmet"
+          },
+          {
+            "items": "templenihility:nihility_chestplate"
+          },
+          {
+            "items": "templenihility:nihility_leggings"
+          },
+          {
+            "items": "templenihility:nihility_boots"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 250
+  }
+}

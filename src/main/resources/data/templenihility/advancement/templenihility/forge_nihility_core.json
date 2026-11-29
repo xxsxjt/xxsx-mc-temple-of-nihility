@@ -1,0 +1,30 @@
+{
+  "parent": "templenihility:templenihility/inscribe_rune",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_core"
+    },
+    "title": {
+      "translate": "advancement.templenihility.forge_nihility_core.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.forge_nihility_core.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "obtain_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_core"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 200
+  }
+}

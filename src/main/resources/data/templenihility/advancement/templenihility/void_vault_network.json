@@ -1,0 +1,33 @@
+{
+  "parent": "templenihility:templenihility/refine_crystal",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_terminal"
+    },
+    "title": {
+      "translate": "advancement.templenihility.void_vault_network.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.void_vault_network.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "vault_and_terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_vault"
+          },
+          {
+            "items": "templenihility:nihility_terminal"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "parent": "templenihility:templenihility/stillstone_initiate",
+  "display": {
+    "icon": {
+      "id": "templenihility:rift_blade"
+    },
+    "title": {
+      "translate": "advancement.templenihility.rift_adept.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.rift_adept.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "rift_gear": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "templenihility:rift_blade",
+              "templenihility:rift_axe",
+              "templenihility:rift_pickaxe",
+              "templenihility:shade_helmet",
+              "templenihility:shade_chestplate",
+              "templenihility:shade_leggings",
+              "templenihility:shade_boots"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
