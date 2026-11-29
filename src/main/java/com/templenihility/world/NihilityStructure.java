@@ -9,10 +9,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+
 import java.util.Optional;
 
-/** 虚无圣殿结构 — 地表生成，三种规模 */
+/** 虚无圣殿多形态随机结构 — 地表与地下六类遗迹 */
 public class NihilityStructure extends Structure {
     public static final MapCodec<NihilityStructure> CODEC = RecordCodecBuilder.mapCodec(instance ->
         instance.group(Structure.settingsCodec(instance))
@@ -34,15 +34,14 @@ public class NihilityStructure extends Structure {
 
         if (pos.getY() < 60) return Optional.empty();
 
-        int shrineWeight = ModConfig.SHRINE_WEIGHT.get();
-        int templeWeight = ModConfig.TEMPLE_WEIGHT.get();
-        int complexWeight = ModConfig.COMPLEX_WEIGHT.get();
-        int totalWeight = shrineWeight + templeWeight + complexWeight;
-        final TempleType type;
-        int r = ctx.random().nextInt(totalWeight);
-        if (r < complexWeight) type = TempleType.TEMPLE_COMPLEX;
-        else if (r < complexWeight + templeWeight) type = TempleType.TEMPLE;
-        else type = TempleType.SHRINE;
+        TempleType type = TempleVariationPolicy.selectType(
+            ctx.random().nextInt(Integer.MAX_VALUE),
+            ModConfig.SHRINE_WEIGHT.get(),
+            ModConfig.WAYSTATION_WEIGHT.get(),
+            ModConfig.CRYPT_WEIGHT.get(),
+            ModConfig.OBSERVATORY_WEIGHT.get(),
+            ModConfig.TEMPLE_WEIGHT.get(),
+            ModConfig.COMPLEX_WEIGHT.get());
 
         return Optional.of(new GenerationStub(pos, builder ->
             builder.addPiece(new TemplePiece(type, pos))));

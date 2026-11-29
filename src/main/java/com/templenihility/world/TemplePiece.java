@@ -13,19 +13,20 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 public class TemplePiece extends StructurePiece {
-    private static final int BOUNDING_BOX_FORMAT = 3;
+    private static final int BOUNDING_BOX_FORMAT = 4;
     private static final int LEGACY_X_SPAN = 33;
     private static final int LEGACY_Y_SPAN = 17;
     private static final int LEGACY_Z_SPAN = 33;
     private static final int HALF_XZ_SPAN = 18;
-    private static final int DEPTH_BELOW = 4;
-    private static final int HEIGHT_ABOVE = 26;
-
-    private TempleType templeType;
+    private static final int DEPTH_BELOW = 10;
+    private static final int HEIGHT_ABOVE = 28;
+    private final TempleType templeType;
 
     public TemplePiece(CompoundTag tag) {
         super(ModStructures.TEMPLE_PIECE.get(), 0, makeBoundingBox(tag));
-        this.templeType = TempleType.valueOf(tag.getString("templeType").orElse(TempleType.SHRINE.name()));
+        this.templeType = TempleType.byNameOrDefault(
+            tag.getString("templeType").orElse(TempleType.SHRINE.name()),
+            TempleType.SHRINE);
     }
 
     public TemplePiece(TempleType type, BlockPos pos) {
@@ -73,7 +74,9 @@ public class TemplePiece extends StructurePiece {
                             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pos) {
         int centerX = (boundingBox.minX() + boundingBox.maxX()) / 2;
         int centerZ = (boundingBox.minZ() + boundingBox.maxZ()) / 2;
-        int baseY = boundingBox.getYSpan() >= 28 ? boundingBox.minY() + DEPTH_BELOW : boundingBox.minY() + 1;
+        int ySpan = boundingBox.getYSpan();
+        int baseY = ySpan >= 37 ? boundingBox.minY() + DEPTH_BELOW
+            : (ySpan >= 28 ? boundingBox.minY() + 4 : boundingBox.minY() + 1);
         BlockPos center = new BlockPos(centerX, baseY, centerZ);
         RandomSource structureRandom = RandomSource.create(center.asLong() ^ ((long) templeType.ordinal() << 48));
         TempleGenerator.generateTemple(level, center, templeType, structureRandom, box);
