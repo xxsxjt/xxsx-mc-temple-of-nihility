@@ -60,8 +60,12 @@ public class TempleCommand {
         dispatcher.register(Commands.literal("temple")
             .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || src.getServer().isSingleplayer())
             .then(Commands.literal("shrine").executes(ctx -> spawn(ctx.getSource(), TempleType.SHRINE)))
+            .then(Commands.literal("waystation").executes(ctx -> spawn(ctx.getSource(), TempleType.WAYSTATION)))
+            .then(Commands.literal("crypt").executes(ctx -> spawn(ctx.getSource(), TempleType.CRYPT)))
+            .then(Commands.literal("observatory").executes(ctx -> spawn(ctx.getSource(), TempleType.OBSERVATORY)))
             .then(Commands.literal("temple").executes(ctx -> spawn(ctx.getSource(), TempleType.TEMPLE)))
             .then(Commands.literal("complex").executes(ctx -> spawn(ctx.getSource(), TempleType.TEMPLE_COMPLEX)))
+            .then(Commands.literal("audit_structures").executes(ctx -> auditStructures(ctx.getSource())))
             .then(Commands.literal("demo").executes(ctx -> setupScene(ctx.getSource(), SceneMode.CREATURES)))
             .then(Commands.literal("scene")
                 .then(Commands.literal("structure").executes(ctx -> setupScene(ctx.getSource(), SceneMode.STRUCTURE)))
@@ -94,6 +98,88 @@ public class TempleCommand {
         } catch (Exception e) {
             src.sendFailure(Component.literal("§c生成失败: " + e.getMessage()));
         }
+        return 1;
+    }
+
+    private static int auditStructures(CommandSourceStack src) {
+        if (!(src.getLevel() instanceof ServerLevel level)) return 0;
+        TempleType[] types = TempleType.values();
+        int totalContainers = 0;
+        int totalNonEmpty = 0;
+        int totalStacks = 0;
+        int totalItems = 0;
+
+        for (int i = 0; i < types.length; i++) {
+            TempleType type = types[i];
+            BlockPos origin = new BlockPos(2000 + i * 80, 120, 2000);
+            // Force-load surrounding chunks so block entities & loot tables resolve cleanly
+            int cx0 = (origin.getX() - 20) >> 4;
+            int cx1 = (origin.getX() + 20) >> 4;
+            int cz0 = (origin.getZ() - 20) >> 4;
+            int cz1 = (origin.getZ() + 20) >> 4;
+            for (int cx = cx0; cx <= cx1; cx++) {
+                for (int cz = cz0; cz <= cz1; cz++) {
+                    level.getChunk(cx, cz);
+                }
+            }
+
+            TempleVariationPolicy.Blueprint bp = TempleVariationPolicy.blueprintFor(
+                origin.asLong() ^ ((long) type.ordinal() << 48), type);
+            TempleGenerator.generateTemple(level, origin, type);
+
+            int containers = 0;
+            int nonEmpty = 0;
+            int stacks = 0;
+            int items = 0;
+            java.util.List<String> samples = new java.util.ArrayList<>();
+
+            for (int dx = -18; dx <= 18; dx++) {
+                for (int dy = -10; dy <= 24; dy++) {
+                    for (int dz = -18; dz <= 18; dz++) {
+                        BlockPos p = origin.offset(dx, dy, dz);
+                        if (level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity box) {
+                            containers++;
+                            box.unpackLootTable(null);
+                            int boxStacks = 0;
+                            for (int slot = 0; slot < box.getContainerSize(); slot++) {
+                                ItemStack st = box.getItem(slot);
+                                if (!st.isEmpty()) {
+                                    boxStacks++;
+                                    items += st.getCount();
+                                    if (samples.size() < 8) {
+                                        String id = BuiltInRegistries.ITEM.getKey(st.getItem()).toString();
+                                        samples.add(id + "x" + st.getCount());
+                                    }
+                                }
+                            }
+                            if (boxStacks > 0) {
+                                nonEmpty++;
+                                stacks += boxStacks;
+                            }
+                        }
+                    }
+                }
+            }
+
+            totalContainers += containers;
+            totalNonEmpty += nonEmpty;
+            totalStacks += stacks;
+            totalItems += items;
+
+            String line = String.format(
+                "[STRUCT AUDIT] type=%s rot=%d mirror=%s style=%d theme=%s crypt=%s wings=%s/%s containers=%d nonEmpty=%d stacks=%d items=%d samples=%s",
+                type.name(), bp.quarterTurns() * 90, bp.mirrorX(), bp.styleVariant(), bp.theme().name(),
+                bp.hasSecretCrypt(), bp.westModule().name(), bp.eastModule().name(),
+                containers, nonEmpty, stacks, items, String.join(",", samples));
+            TempleNihilityMod.LOGGER.info(line);
+            src.sendSuccess(() -> Component.literal(line), false);
+        }
+
+        String done = String.format(
+            "[STRUCT AUDIT DONE] archetypes=%d totalContainers=%d totalNonEmpty=%d totalStacks=%d totalItems=%d",
+            types.length, totalContainers, totalNonEmpty, totalStacks, totalItems);
+        TempleNihilityMod.LOGGER.info(done);
+        src.sendSuccess(() -> Component.literal(done), false);
         return 1;
     }
 

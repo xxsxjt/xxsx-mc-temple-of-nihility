@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.0.0-beta.12'
+version = '1.0.0-beta.13'
 group = 'com.templenihility'
 base.archivesName = 'temple-of-nihility-neoforge-26.1.2'
 
@@ -292,6 +292,17 @@ def verifyExplorationDefinitions = tasks.register('verifyExplorationDefinitions'
         def complexRequired = ['templenihility:nihility_crystal', 'templenihility:nihility_relic_fragment'] as Set
         if (complex.type != 'minecraft:chest' || !complexItems.containsAll(complexRequired)) {
             throw new GradleException("Nihility complex relic cache is missing progression entries: ${complexRequired - complexItems}")
+        }
+        def extraTables = ['nihility_armory.json', 'nihility_arcane_study.json', 'nihility_vault_stash.json']
+        extraTables.each { fileName ->
+            def f = file("src/main/resources/data/templenihility/loot_table/chests/${fileName}")
+            if (!f.exists()) {
+                throw new GradleException("Missing themed chest loot table: ${fileName}")
+            }
+            def tbl = parser.parseText(f.getText('UTF-8')) as Map
+            if (tbl.type != 'minecraft:chest' || !(tbl.pools instanceof List) || tbl.pools.isEmpty()) {
+                throw new GradleException("Invalid themed chest loot table: ${fileName}")
+            }
         }
     }
 }

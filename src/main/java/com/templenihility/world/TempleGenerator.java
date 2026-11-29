@@ -2,7 +2,6 @@ package com.templenihility.world;
 
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.config.ModConfig;
-import com.templenihility.entity.*;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.init.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -13,12 +12,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -26,23 +30,27 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
- * 虚无圣殿三阶建筑生成器 — 暗黑黑曜石哥特星盘圣殿架构。
- * 保持与 TempleLayoutPolicy / TempleComplexLayoutPolicy 的功能分区和门洞完全一致，
- * 并通过高耸尖塔、挑檐穹顶、悬垂灯柱、雕花扶壁与浮空星环建立鲜明剪影。
+ * Procedural multi-archetype structure generator for Temple of Nihility.
+ * Generates 6 distinct landmarks (Shrine, Waystation, Crypt, Observatory, Temple, Complex)
+ * with deterministic 4-way orientation, mirroring, architectural style variants,
+ * weathering/overgrowth themes, dynamic wing modules, secret sub-crypts, and 6 loot tiers.
  */
 public class TempleGenerator {
-    private static final ResourceKey<LootTable> SHRINE_CACHE_LOOT = ResourceKey.create(
-        Registries.LOOT_TABLE,
-        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_shrine"));
-    private static final ResourceKey<LootTable> TEMPLE_SUPPLIES_LOOT = ResourceKey.create(
-        Registries.LOOT_TABLE,
-        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_temple_supplies"));
-    private static final ResourceKey<LootTable> COMPLEX_RELICS_LOOT = ResourceKey.create(
-        Registries.LOOT_TABLE,
-        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_complex_relics"));
+    public static final ResourceKey<LootTable> SHRINE_CACHE_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_shrine"));
+    public static final ResourceKey<LootTable> TEMPLE_SUPPLIES_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_temple_supplies"));
+    public static final ResourceKey<LootTable> ARMORY_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_armory"));
+    public static final ResourceKey<LootTable> ARCANE_STUDY_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_arcane_study"));
+    public static final ResourceKey<LootTable> VAULT_STASH_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_vault_stash"));
+    public static final ResourceKey<LootTable> COMPLEX_RELICS_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_complex_relics"));
 
     public static void generateTemple(ServerLevelAccessor level, BlockPos pos, TempleType type) {
-        generateTemple(level, pos, type, RandomSource.create(pos.asLong()));
+        generateTemple(level, pos, type, RandomSource.create(pos.asLong() ^ ((long) type.ordinal() << 48)));
     }
 
     public static void generateTemple(ServerLevelAccessor level, BlockPos pos, TempleType type, RandomSource random) {
@@ -51,587 +59,1004 @@ public class TempleGenerator {
 
     public static void generateTemple(ServerLevelAccessor level, BlockPos pos, TempleType type,
                                       RandomSource random, BoundingBox placementBounds) {
+        long seed = pos.asLong() ^ ((long) type.ordinal() << 48);
+        TempleVariationPolicy.Blueprint bp = TempleVariationPolicy.blueprintFor(seed, type);
+        StructureFrame frame = new StructureFrame(level, pos, placementBounds, random, bp);
+
         switch (type) {
-            case SHRINE -> generateShrine(level, pos, random, placementBounds);
-            case TEMPLE -> generateTempleStructure(level, pos, random, placementBounds);
-            case TEMPLE_COMPLEX -> generateTempleComplex(level, pos, random, placementBounds);
+            case SHRINE -> generateShrine(frame);
+            case WAYSTATION -> generateWaystation(frame);
+            case CRYPT -> generateCrypt(frame);
+            case OBSERVATORY -> generateObservatory(frame);
+            case TEMPLE -> generateTempleStructure(frame);
+            case TEMPLE_COMPLEX -> generateTempleComplex(frame);
         }
     }
 
-    // ==================== TIER 1: SHRINE (虚无祭坛祠) ====================
-    private static void generateShrine(ServerLevelAccessor level, BlockPos pos, RandomSource random, BoundingBox bounds) {
+    // ==================== 1. SHRINE (虚无祭坛祠 — 3 变体 + 50% 隐藏地窖) ====================
+    private static void generateShrine(StructureFrame f) {
         int size = 4;
-        clearVolume(level, bounds, pos, -6, 6, 1, 13, -8, 6);
+        int style = f.bp.styleVariant();
+        f.clear(-6, 6, 1, 14, -8, 6);
 
-        // Stepped plinth foundation (y=-2..0)
+        // Stepped plinth foundation
         for (int x = -size - 1; x <= size + 1; x++) {
             for (int z = -size - 1; z <= size + 1; z++) {
-                fillFoundationColumn(level, bounds, pos.offset(x, -1, z), 3);
-                boolean skirt = Math.abs(x) == size + 1 || Math.abs(z) == size + 1;
-                if (skirt) {
-                    placeBlock(level, bounds, pos.offset(x, 0, z), slab(Blocks.DEEPSLATE_TILE_SLAB));
+                boolean skipCorner = style == 1 && Math.abs(x) == size + 1 && Math.abs(z) == size + 1;
+                if (skipCorner) continue;
+                f.foundation(x, -1, z, 4);
+                if (Math.abs(x) == size + 1 || Math.abs(z) == size + 1) {
+                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
                 }
             }
         }
 
-        // Ceremonial inlaid floor
+        // Ceremonial floor
         for (int x = -size; x <= size; x++) {
             for (int z = -size; z <= size; z++) {
                 boolean outer = Math.abs(x) == size || Math.abs(z) == size;
                 BlockState floor = outer
-                    ? (((x + z) & 1) == 0 ? bricks() : chiseled())
+                    ? (((x + z) & 1) == 0 ? f.themedBrick(x, 0, z) : chiseled())
                     : (Math.abs(x) <= 1 && Math.abs(z) <= 1)
                         ? runeBricks()
                         : (((x + z) & 1) == 0 ? tiles() : stone());
-                placeBlock(level, bounds, pos.offset(x, 0, z), floor);
+                f.put(x, 0, z, floor);
             }
         }
 
-        // South ceremonial approach avenue with low braziers
-        for (int z = -8; z < -size; z++) {
+        // South approach avenue
+        for (int z = -7; z < -size; z++) {
             for (int x = -2; x <= 2; x++) {
-                fillFoundationColumn(level, bounds, pos.offset(x, -1, z), 3);
+                f.foundation(x, -1, z, 3);
                 if (Math.abs(x) <= 1) {
-                    placeBlock(level, bounds, pos.offset(x, 0, z), x == 0 ? runeBricks() : bricks());
-                } else if (z == -7) {
-                    placeBlock(level, bounds, pos.offset(x, 0, z), chiseled());
-                    placeBlock(level, bounds, pos.offset(x, 1, z), pillar());
-                    placeBlock(level, bounds, pos.offset(x, 2, z), Blocks.SOUL_LANTERN.defaultBlockState());
+                    f.put(x, 0, z, x == 0 ? runeBricks() : f.themedBrick(x, 0, z));
+                } else if (z == -6) {
+                    f.put(x, 0, z, chiseled());
+                    f.put(x, 1, z, blackstoneWall());
+                    f.put(x, 2, z, Blocks.SOUL_LANTERN.defaultBlockState());
                 }
             }
         }
 
-        // 4 Sculpted Corner Monolith Pillars (height 6) + Overhanging Arched Ribs
-        for (int dx : new int[] {-4, 4}) {
-            for (int dz : new int[] {-4, 4}) {
-                buildSculptedPillar(level, bounds, pos.offset(dx, 0, dz), 6, true);
-                // Corner buttress walls
-                placeBlock(level, bounds, pos.offset(dx + (dx < 0 ? -1 : 1), 1, dz), blackstoneWall());
-                placeBlock(level, bounds, pos.offset(dx, 1, dz + (dz < 0 ? -1 : 1)), blackstoneWall());
-                // Hanging corner lantern inside
-                placeBlock(level, bounds, pos.offset(dx + (dx < 0 ? 1 : -1), 5, dz + (dz < 0 ? 1 : -1)),
-                    hangingLantern());
+        if (style == 0) {
+            // Style 0: Four-Pillar Gothic Pavilion
+            int[][] corners = {{-size, -size}, {size, -size}, {-size, size}, {size, size}};
+            for (int[] c : corners) {
+                for (int y = 1; y <= 6; y++) {
+                    if (f.bp.isWeatheredGapAt(c[0], y, c[1]) && y >= 5) continue;
+                    f.put(c[0], y, c[1], y == 1 || y == 6 ? chiseled() : pillar());
+                }
+                f.put(c[0], 7, c[1], f.accentTrim());
+                f.put(c[0], 8, c[1], blackstoneWall());
+                f.put(c[0], 9, c[1], lamp());
             }
-        }
-
-        // Overhead arched canopy connecting the 4 corner monoliths (y=6..8)
-        for (int i = -3; i <= 3; i++) {
-            int archY = Math.abs(i) <= 1 ? 7 : 6;
-            BlockState archMat = Math.abs(i) == 0 ? gilded() : bricks();
-            placeBlock(level, bounds, pos.offset(i, archY, -4), archMat);
-            placeBlock(level, bounds, pos.offset(i, archY, 4), archMat);
-            placeBlock(level, bounds, pos.offset(-4, archY, i), archMat);
-            placeBlock(level, bounds, pos.offset(4, archY, i), archMat);
-            if (Math.abs(i) <= 2) {
-                placeBlock(level, bounds, pos.offset(i, 7, 0), tiles());
-                placeBlock(level, bounds, pos.offset(0, 7, i), tiles());
+            for (int i = -size; i <= size; i++) {
+                if (Math.abs(i) < size) {
+                    f.put(i, 6, -size, f.themedBrick(i, 6, -size));
+                    f.put(i, 6, size, f.themedBrick(i, 6, size));
+                    f.put(-size, 6, i, f.themedBrick(-size, 6, i));
+                    f.put(size, 6, i, f.themedBrick(size, 6, i));
+                }
             }
+            for (int x = -3; x <= 3; x++) {
+                for (int z = -3; z <= 3; z++) {
+                    if (Math.abs(x) == 3 || Math.abs(z) == 3) {
+                        if (!f.bp.isWeatheredGapAt(x, 7, z)) {
+                            f.put(x, 7, z, f.themedBrick(x, 7, z));
+                        }
+                    } else if (Math.abs(x) == 2 || Math.abs(z) == 2) {
+                        f.put(x, 8, z, glass());
+                    }
+                }
+            }
+            f.put(0, 9, 0, crystal());
+            f.put(0, 10, 0, lamp());
+            f.put(0, 11, 0, blackstoneWall());
+        } else if (style == 1) {
+            // Style 1: Open Monolith Circle
+            int[][] monoliths = {{-4, -2}, {-4, 2}, {4, -2}, {4, 2}, {-2, 4}, {2, 4}};
+            for (int[] m : monoliths) {
+                int h = 5 + ((Math.abs(m[0] + m[1]) % 2) * 2);
+                for (int y = 1; y <= h; y++) {
+                    if (f.bp.isWeatheredGapAt(m[0], y, m[1]) && y >= h - 1) continue;
+                    f.put(m[0], y, m[1], y == 1 ? chiseled() : (y == h ? f.accentTrim() : pillar()));
+                }
+                f.put(m[0], h + 1, m[1], f.bp.theme() == TempleVariationPolicy.Theme.CRYSTAL_OVERGROWN ? crystal() : lamp());
+            }
+            for (int y = 1; y <= 7; y++) {
+                f.put(0, y, 4, y <= 2 ? chiseled() : (y == 7 ? crystal() : pillar()));
+            }
+            f.put(0, 8, 4, lamp());
+        } else {
+            // Style 2: Terraced Spire Dais with Rear Wall Screen
+            for (int x = -size; x <= size; x++) {
+                for (int y = 1; y <= 5; y++) {
+                    if (f.bp.isWeatheredGapAt(x, y, size) && y >= 4) continue;
+                    boolean pillarCol = Math.abs(x) == size || Math.abs(x) == 2;
+                    f.put(x, y, size, pillarCol ? pillar() : (y == 3 ? glass() : f.themedBrick(x, y, size)));
+                }
+                f.put(x, 6, size, f.accentTrim());
+            }
+            for (int s : new int[]{-size, size}) {
+                for (int y = 1; y <= 4; y++) {
+                    f.put(s, y, -size, y == 4 ? lamp() : pillar());
+                }
+                f.put(s, 1, 0, chiseled());
+                f.put(s, 2, 0, Blocks.SOUL_LANTERN.defaultBlockState());
+            }
+            f.put(0, 6, 4, crystal());
+            f.put(0, 7, 4, lamp());
         }
 
-        // Central Floating Crystal Spire Crown (y=4..11)
-        placeBlock(level, bounds, pos, altar());
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            placeBlock(level, bounds, pos.relative(d), runeBricks());
-            placeBlock(level, bounds, pos.relative(d, 2).above(1), blackstoneWall());
-        }
-        placeBlock(level, bounds, pos.above(4), crystal());
-        placeBlock(level, bounds, pos.above(5), crystal());
-        placeBlock(level, bounds, pos.above(6), lamp());
-        placeBlock(level, bounds, pos.above(7), gilded());
-        placeBlock(level, bounds, pos.above(8), pillar());
-        placeBlock(level, bounds, pos.above(9), crystal());
-        placeBlock(level, bounds, pos.above(10), blackstoneWall());
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            placeBlock(level, bounds, pos.relative(d, 2).above(8), cryingObsidian());
-            placeBlock(level, bounds, pos.relative(d, 1).above(7), stairs(d.getOpposite(), Half.BOTTOM));
+        // Central dais + altar
+        f.put(0, 1, 0, altar());
+        f.put(-1, 1, 0, f.stairs(Direction.EAST, Half.BOTTOM));
+        f.put(1, 1, 0, f.stairs(Direction.WEST, Half.BOTTOM));
+        f.put(0, 1, -1, f.stairs(Direction.SOUTH, Half.BOTTOM));
+        f.put(0, 1, 1, f.stairs(Direction.NORTH, Half.BOTTOM));
+
+        // Guaranteed multi-container loot (2 surface + optional 2 sub-crypt = 2-4 containers)
+        f.chest(-2, 1, 2, Direction.SOUTH, SHRINE_CACHE_LOOT);
+        f.barrel(2, 1, 2, Direction.UP, style == 2 ? ARMORY_LOOT : SHRINE_CACHE_LOOT);
+        if (f.bp.hasSecretCrypt()) {
+            carveSecretSubCrypt(f, 0, 3, SHRINE_CACHE_LOOT, ARCANE_STUDY_LOOT);
         }
 
-        placeLootBarrel(level, bounds, pos.offset(3, 1, 0), Direction.WEST, SHRINE_CACHE_LOOT, random);
-        spawnCreature(level, bounds, pos.offset(-2, 1, 2), pos,
-            CreatureDispositionPolicy.homeRadius(1), ModEntities.NIHILITY_BELIEVER.get(), random,
-            ModConfig.BELIEVER_SPAWN_CHANCE.get());
+        f.decorateThemeAccents(-size, size, 1, 5, -size, size);
+
+        // Shrine guardians
+        f.spawn(0, 1, -2, 10, ModEntities.NIHILITY_BELIEVER.get(), Math.max(70, ModConfig.BELIEVER_SPAWN_CHANCE.get()));
+        f.spawn(-2, 1, 0, 10, ModEntities.NIHILITY_BELIEVER.get(), ModConfig.BELIEVER_SPAWN_CHANCE.get());
+        f.spawn(2, 1, 0, 10, ModEntities.NIHILITY_FOLLOWER.get(), Math.max(40, ModConfig.FOLLOWER_SPAWN_CHANCE.get()));
     }
 
-    // ==================== TIER 2: TEMPLE (虚无圣殿主殿) ====================
-    private static void generateTempleStructure(ServerLevelAccessor level, BlockPos pos, RandomSource random, BoundingBox bounds) {
-        int size = TempleLayoutPolicy.RADIUS; // 8
-        clearVolume(level, bounds, pos, -size - 2, size + 2, 1, 19, -size - 3, size + 2);
+    // ==================== 2. WAYSTATION (守望哨塔 — 2~3 层塔楼 + 侧翼营地 + 55% 地下密室) ====================
+    private static void generateWaystation(StructureFrame f) {
+        int stories = f.bp.storyCount(); // 2 or 3
+        int floorH = 4;
+        int topY = stories * floorH;
+        f.clear(-8, 8, 1, topY + 9, -8, 8);
 
-        // Grounded foundation & inlaid floor
+        // Main tower plinth (-4..4) + side supply camp (5..7, -2..2)
+        for (int x = -5; x <= 7; x++) {
+            for (int z = -5; z <= 5; z++) {
+                boolean inTower = Math.abs(x) <= 4 && Math.abs(z) <= 4;
+                boolean inCamp = x >= 5 && x <= 7 && Math.abs(z) <= 3;
+                boolean skirt = Math.abs(x) == 5 && Math.abs(z) <= 5 || Math.abs(z) == 5 && Math.abs(x) <= 5;
+                if (inTower || inCamp || skirt) {
+                    f.foundation(x, -1, z, 4);
+                }
+                if (inTower) {
+                    f.put(x, 0, z, (Math.abs(x) == 4 || Math.abs(z) == 4) ? f.themedBrick(x, 0, z) : tiles());
+                } else if (inCamp) {
+                    f.put(x, 0, z, ((x + z) & 1) == 0 ? stone() : f.themedBrick(x, 0, z));
+                } else if (skirt) {
+                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                }
+            }
+        }
+
+        // Build each tower story
+        for (int s = 0; s < stories; s++) {
+            int y0 = s * floorH;
+            for (int y = y0 + 1; y <= y0 + floorH; y++) {
+                for (int x = -4; x <= 4; x++) {
+                    for (int z = -4; z <= 4; z++) {
+                        boolean perimeter = Math.abs(x) == 4 || Math.abs(z) == 4;
+                        if (!perimeter) continue;
+                        if (s == 0 && z == -4 && Math.abs(x) <= 1 && y <= 3) continue; // South entrance
+                        if (s == 0 && x == 4 && z == 0 && y <= 2) continue; // Camp side doorway
+
+                        boolean corner = Math.abs(x) == 4 && Math.abs(z) == 4;
+                        boolean slit = (y == y0 + 2 || y == y0 + 3) && (x == 0 || z == 0);
+                        if (f.bp.isWeatheredGapAt(x, y, z) && !corner && y > 3) continue;
+
+                        BlockState wall = corner ? pillar()
+                            : (slit ? glass() : (y == y0 + floorH ? f.accentTrim() : f.themedBrick(x, y, z)));
+                        f.put(x, y, z, wall);
+                    }
+                }
+            }
+
+            // Story ceiling / next floor
+            int ceilY = y0 + floorH;
+            for (int x = -3; x <= 3; x++) {
+                for (int z = -3; z <= 3; z++) {
+                    if (x == -3 && z == 3) continue; // Ladder shaft
+                    f.put(x, ceilY, z, ((x + z) & 1) == 0 ? tiles() : f.themedBrick(x, ceilY, z));
+                }
+            }
+
+            // Hanging lantern in center of each floor
+            f.put(0, ceilY - 1, 0, hangingLantern());
+        }
+
+        // Ladder shaft climbing all stories to the roof
+        for (int y = 1; y <= topY; y++) {
+            f.ladder(-3, y, 3, Direction.SOUTH);
+        }
+
+        // Roof battlements + Void Beacon spire
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) {
+                if (Math.abs(x) == 4 || Math.abs(z) == 4) {
+                    if (((x + z) & 1) == 0) {
+                        f.put(x, topY + 1, z, f.themedBrick(x, topY + 1, z));
+                    } else {
+                        f.put(x, topY + 1, z, blackstoneWall());
+                    }
+                }
+            }
+        }
+        int[][] roofCorners = {{-4, -4}, {4, -4}, {-4, 4}, {4, 4}};
+        for (int[] c : roofCorners) {
+            f.put(c[0], topY + 1, c[1], pillar());
+            f.put(c[0], topY + 2, c[1], lamp());
+        }
+        f.put(0, topY + 1, 0, chiseled());
+        f.put(0, topY + 2, 0, crystal());
+        f.put(0, topY + 3, 0, lamp());
+        f.put(0, topY + 4, 0, blackstoneWall());
+
+        // Ground floor furnishing + loot
+        f.put(0, 1, 2, altar());
+        f.chest(-2, 1, 2, Direction.SOUTH, TEMPLE_SUPPLIES_LOOT);
+        f.barrel(2, 1, 2, Direction.UP, ARMORY_LOOT);
+
+        // Side armory camp awning + loot
+        for (int z = -2; z <= 2; z++) {
+            f.put(7, 1, z, z == 0 ? chiseled() : blackstoneWall());
+            f.put(7, 2, z, blackstoneWall());
+            f.put(7, 3, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+            f.put(6, 3, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+            f.put(5, 3, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+        }
+        f.put(6, 1, -2, Blocks.SMITHING_TABLE.defaultBlockState());
+        f.put(6, 1, 2, Blocks.ANVIL.defaultBlockState());
+        f.chest(6, 1, 0, Direction.WEST, ARMORY_LOOT);
+
+        // Second floor furnishing + loot
+        f.put(2, floorH + 1, -2, Blocks.BOOKSHELF.defaultBlockState());
+        f.put(2, floorH + 2, -2, Blocks.BOOKSHELF.defaultBlockState());
+        f.put(2, floorH + 1, -1, Blocks.LECTERN.defaultBlockState());
+        f.chest(2, floorH + 1, 2, Direction.WEST, ARCANE_STUDY_LOOT);
+
+        // Third floor (when storyCount == 3) watchman vault
+        if (stories >= 3) {
+            int y3 = floorH * 2 + 1;
+            f.chest(2, y3, 0, Direction.WEST, VAULT_STASH_LOOT);
+            f.barrel(-2, y3, -2, Direction.UP, TEMPLE_SUPPLIES_LOOT);
+        }
+
+        // Roof lookout cache
+        f.barrel(2, topY + 1, 2, Direction.UP, SHRINE_CACHE_LOOT);
+
+        // Optional secret sub-crypt under ground floor
+        if (f.bp.hasSecretCrypt()) {
+            carveSecretSubCrypt(f, 0, 0, ARMORY_LOOT, VAULT_STASH_LOOT);
+        }
+
+        f.decorateThemeAccents(-4, 4, 1, topY, -4, 4);
+
+        // Garrison
+        f.spawn(0, 1, -2, 12, ModEntities.NIHILITY_BELIEVER.get(), 75);
+        f.spawn(5, 1, 0, 12, ModEntities.NIHILITY_FOLLOWER.get(), 70);
+        f.spawn(0, floorH + 1, 0, 10, ModEntities.NIHILITY_FOLLOWER.get(), 65);
+        f.spawn(0, topY + 1, -1, 10, ModEntities.NIHILITY_ENVOY.get(), 50);
+    }
+
+    // ==================== 3. CRYPT (虚空地窖 — 地表残垣 + 阶梯甬道 + 石棺主墓室 + 内殿宝库 + 暗门密室) ====================
+    private static void generateCrypt(StructureFrame f) {
+        f.clear(-6, 6, 1, 10, -7, 5);
+
+        // Surface ruined gatehouse (-4..4, -4..2)
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 3; z++) {
+                f.foundation(x, -1, z, 3);
+                if (Math.abs(x) <= 4 && z >= -4 && z <= 2) {
+                    f.put(x, 0, z, ((x + z) & 1) == 0 ? f.themedBrick(x, 0, z) : tiles());
+                } else {
+                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                }
+            }
+        }
+        // Ruined gatehouse arches
+        for (int s : new int[]{-3, 3}) {
+            for (int y = 1; y <= 5; y++) {
+                f.put(s, y, -4, y == 5 ? f.accentTrim() : pillar());
+                f.put(s, y, 2, y == 5 ? f.accentTrim() : pillar());
+            }
+            f.put(s, 6, -4, lamp());
+            f.put(s, 6, 2, blackstoneWall());
+        }
+        for (int x = -3; x <= 3; x++) {
+            f.put(x, 5, -4, f.themedBrick(x, 5, -4));
+            f.put(x, 5, 2, f.themedBrick(x, 5, 2));
+        }
+        f.put(0, 6, -4, crystal());
+        f.barrel(-3, 1, -1, Direction.UP, SHRINE_CACHE_LOOT);
+
+        // Descending stairwell from z=-2..3 down to y=-6
+        for (int step = 0; step <= 6; step++) {
+            int z = -2 + step;
+            int floorY = -step;
+            for (int x = -2; x <= 2; x++) {
+                for (int y = floorY; y <= floorY + 4; y++) {
+                    boolean sideWall = Math.abs(x) == 2;
+                    boolean ceiling = y == floorY + 4;
+                    if (sideWall || ceiling) {
+                        f.put(x, y, z, f.themedBrick(x, y, z));
+                    } else if (y == floorY) {
+                        f.put(x, y, z, step == 0 ? tiles() : f.stairs(Direction.NORTH, Half.BOTTOM));
+                    } else {
+                        f.put(x, y, z, Blocks.AIR.defaultBlockState());
+                    }
+                }
+                f.put(x, floorY - 1, z, stone());
+            }
+            if (step == 3) {
+                f.put(-1, floorY + 3, z, hangingLantern());
+                f.put(1, floorY + 3, z, hangingLantern());
+            }
+        }
+
+        // Main Underground Sarcophagus Hall (x=-6..6, y=-7..-1, z=3..11)
+        carveChamber(f, -6, 6, -7, -1, 3, 11);
+        // Re-open the stairwell doorway at z=3 so passage from stairwell to hall is 100% clear
+        for (int x = -1; x <= 1; x++) {
+            for (int y = -6; y <= -3; y++) {
+                f.put(x, y, 3, Blocks.AIR.defaultBlockState());
+            }
+        }
+
+        // Pillars & alcoves in Sarcophagus Hall
+        for (int z : new int[]{5, 9}) {
+            for (int x : new int[]{-4, 4}) {
+                for (int y = -6; y <= -2; y++) {
+                    f.put(x, y, z, y == -6 ? chiseled() : pillar());
+                }
+            }
+        }
+        // Central Ritual Sarcophagus
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 6; z <= 8; z++) {
+                f.put(x, -6, z, runeBricks());
+            }
+        }
+        f.put(0, -6, 7, altar());
+        f.put(0, -2, 7, hangingLantern());
+        f.put(-3, -2, 7, hangingLantern());
+        f.put(3, -2, 7, hangingLantern());
+
+        // Sarcophagus Hall side caches
+        f.chest(-5, -6, 7, Direction.EAST, ARMORY_LOOT);
+        f.chest(5, -6, 7, Direction.WEST, ARCANE_STUDY_LOOT);
+
+        // Inner Relic Vault behind Sarcophagus Hall (x=-4..4, y=-7..-2, z=11..16)
+        carveChamber(f, -4, 4, -7, -2, 11, 16);
+        // Archway connecting Hall -> Inner Vault at z=11
+        for (int x = -1; x <= 1; x++) {
+            for (int y = -6; y <= -4; y++) {
+                f.put(x, y, 11, Blocks.AIR.defaultBlockState());
+            }
+        }
+        f.put(0, -3, 14, hangingLantern());
+        f.put(0, -6, 15, crystal());
+        f.chest(-2, -6, 14, Direction.SOUTH, VAULT_STASH_LOOT);
+        f.chest(2, -6, 14, Direction.SOUTH, COMPLEX_RELICS_LOOT);
+
+        // Hidden Secret Room behind cracked bricks on the west wall (x=-10..-6, y=-7..-3, z=5..9)
+        carveChamber(f, -10, -6, -7, -3, 5, 9);
+        f.put(-6, -6, 7, crackedBricks());
+        f.put(-6, -5, 7, crackedBricks());
+        f.put(-8, -4, 7, hangingLantern());
+        f.chest(-9, -6, 7, Direction.EAST, VAULT_STASH_LOOT);
+
+        // Crypt guardians
+        f.spawn(0, 1, -2, 10, ModEntities.NIHILITY_BELIEVER.get(), 75);
+        f.spawn(-2, -6, 6, 12, ModEntities.NIHILITY_FOLLOWER.get(), 80);
+        f.spawn(2, -6, 8, 12, ModEntities.NIHILITY_ENVOY.get(), 75);
+        f.spawn(0, -6, 13, 10, ModEntities.NIHILITY_GRAND_ENVOY.get(), 55);
+    }
+
+    // ==================== 4. OBSERVATORY (星盘观星台 — 圆形台阶基座 + 浮空星环 + 典籍秘龛 + 65% 地窖) ====================
+    private static void generateObservatory(StructureFrame f) {
+        int r = 7;
+        f.clear(-9, 9, 1, 18, -9, 9);
+
+        // Circular stepped dais
+        for (int x = -r - 1; x <= r + 1; x++) {
+            for (int z = -r - 1; z <= r + 1; z++) {
+                double d = Math.hypot(x, z);
+                if (d > r + 1.2) continue;
+                f.foundation(x, -1, z, 4);
+                if (d > r) {
+                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                } else if (d <= 2.4) {
+                    f.put(x, 0, z, runeBricks());
+                } else if (d <= 5.2) {
+                    f.put(x, 0, z, ((x + z) & 1) == 0 ? tiles() : stone());
+                } else {
+                    f.put(x, 0, z, f.themedBrick(x, 0, z));
+                }
+            }
+        }
+
+        // Raised inner astrolabe podium (y=1)
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                if (Math.abs(x) == 2 && Math.abs(z) == 2) continue;
+                f.put(x, 1, z, Math.abs(x) <= 1 && Math.abs(z) <= 1 ? runeBricks() : chiseled());
+            }
+        }
+        f.put(0, 2, 0, altar());
+
+        // Outer pylons (4 cardinal or 8 octagonal depending on style)
+        int[][] pylons = f.bp.styleVariant() == 0
+            ? new int[][]{{-6, 0}, {6, 0}, {0, -6}, {0, 6}}
+            : new int[][]{{-6, 0}, {6, 0}, {0, -6}, {0, 6}, {-4, -4}, {4, -4}, {-4, 4}, {4, 4}};
+        for (int[] p : pylons) {
+            boolean cardinal = p[0] == 0 || p[1] == 0;
+            int h = cardinal ? 8 : 6;
+            for (int y = 1; y <= h; y++) {
+                if (f.bp.isWeatheredGapAt(p[0], y, p[1]) && y >= h - 1) continue;
+                f.put(p[0], y, p[1], y == 1 ? chiseled() : (y == h ? f.accentTrim() : pillar()));
+            }
+            f.put(p[0], h + 1, p[1], cardinal ? crystal() : lamp());
+            if (cardinal) {
+                f.put(p[0], h + 2, p[1], lamp());
+            }
+        }
+
+        // Floating equatorial astrolabe ring at y=10 (radius ~5)
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
+                double d = Math.hypot(x, z);
+                if (d >= 4.4 && d <= 5.5) {
+                    BlockState ringBlock = (Math.abs(x) == 5 || Math.abs(z) == 5)
+                        ? f.accentTrim()
+                        : (((x + z) & 1) == 0 ? glass() : f.themedBrick(x, 10, z));
+                    f.put(x, 10, z, ringBlock);
+                }
+            }
+        }
+        // Floating tilted crystal orrery core at y=10..14
+        f.put(0, 10, 0, crystal());
+        f.put(0, 11, 0, lamp());
+        f.put(0, 12, 0, crystal());
+        f.put(-2, 11, 0, glass());
+        f.put(2, 11, 0, glass());
+        f.put(0, 11, -2, glass());
+        f.put(0, 11, 2, glass());
+
+        // Scholar study alcoves (west & east)
+        for (int side : new int[]{-1, 1}) {
+            int ax = side * 4;
+            f.put(ax, 1, -2, Blocks.BOOKSHELF.defaultBlockState());
+            f.put(ax, 2, -2, Blocks.BOOKSHELF.defaultBlockState());
+            f.put(ax, 1, 2, Blocks.BOOKSHELF.defaultBlockState());
+            f.put(ax, 2, 2, Blocks.BOOKSHELF.defaultBlockState());
+            f.put(ax, 1, 0, Blocks.LECTERN.defaultBlockState());
+        }
+
+        // Rich Observatory Loot (4 surface + optional 2 sub-crypt = 4-6 containers)
+        f.chest(-4, 1, -1, Direction.EAST, ARCANE_STUDY_LOOT);
+        f.chest(4, 1, -1, Direction.WEST, ARCANE_STUDY_LOOT);
+        f.barrel(-4, 1, 1, Direction.UP, TEMPLE_SUPPLIES_LOOT);
+        f.chest(0, 1, 5, Direction.NORTH, VAULT_STASH_LOOT);
+
+        if (f.bp.hasSecretCrypt()) {
+            carveSecretSubCrypt(f, 0, -4, ARCANE_STUDY_LOOT, VAULT_STASH_LOOT);
+        }
+
+        f.decorateThemeAccents(-6, 6, 1, 8, -6, 6);
+
+        // Observatory guardians
+        f.spawn(-3, 1, 3, 12, ModEntities.NIHILITY_FOLLOWER.get(), 75);
+        f.spawn(3, 1, 3, 12, ModEntities.NIHILITY_ENVOY.get(), 70);
+        f.spawn(0, 1, -4, 12, ModEntities.NIHILITY_ENVOY.get(), 60);
+    }
+
+    // ==================== 5. TEMPLE (虚无圣殿 — 旋转/镜像 + 4 主题 + 动态左右翼功能室 + 65% 地窖) ====================
+    private static void generateTempleStructure(StructureFrame f) {
+        int size = TempleLayoutPolicy.RADIUS; // 8
+        f.clear(-size - 2, size + 2, 1, 18, -size - 4, size + 2);
+
+        // Stepped plinth foundation & floor
         for (int x = -size - 1; x <= size + 1; x++) {
             for (int z = -size - 1; z <= size + 1; z++) {
-                fillFoundationColumn(level, bounds, pos.offset(x, -1, z), 3);
+                f.foundation(x, -1, z, 4);
                 if (Math.abs(x) > size || Math.abs(z) > size) {
-                    placeBlock(level, bounds, pos.offset(x, 0, z), slab(Blocks.DEEPSLATE_TILE_SLAB));
+                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                } else {
+                    TempleLayoutPolicy.FloorZone zone = TempleLayoutPolicy.floorZone(x, z);
+                    BlockState floor = switch (zone) {
+                        case AISLE -> (Math.abs(x) == 0 ? runeBricks() : tiles());
+                        case RITUAL_HALL -> ((x + z) & 1) == 0 ? runeBricks() : tiles();
+                        case TRADE_WING, ARCHIVE_WING -> ((x + z) & 1) == 0 ? chiseled() : tiles();
+                        case PERIMETER -> f.themedBrick(x, 0, z);
+                    };
+                    f.put(x, 0, z, floor);
                 }
             }
         }
-        for (int x = -size; x <= size; x++) {
-            for (int z = -size; z <= size; z++) {
-                BlockState floor = switch (TempleLayoutPolicy.floorZone(x, z)) {
-                    case PERIMETER -> (((x + z) & 1) == 0 ? bricks() : crackedBricks());
-                    case AISLE -> x == 0 ? runeBricks() : tiles();
-                    case TRADE_WING -> (((x + z) & 1) == 0 ? bricks() : tiles());
-                    case ARCHIVE_WING -> chiseled();
-                    case RITUAL_HALL -> ((x + z) & 1) == 0 ? runeBricks() : stone();
-                };
-                placeBlock(level, bounds, pos.offset(x, 0, z), floor);
-            }
-        }
 
-        // 6-block high Cathedral Outer Walls + Lancet Windows + Gilded Cornice
-        for (int y = 1; y <= 6; y++) {
+        // Perimeter Gothic cathedral walls (y=1..7)
+        for (int y = 1; y <= 7; y++) {
             for (int x = -size; x <= size; x++) {
                 for (int z = -size; z <= size; z++) {
-                    boolean onPerimeter = Math.abs(x) == size || Math.abs(z) == size;
-                    boolean entranceGap = z == -size && Math.abs(x) <= 1 && y <= 4;
-                    if (onPerimeter && !entranceGap) {
-                        boolean corner = Math.abs(x) == size && Math.abs(z) == size;
-                        boolean buttress = (Math.abs(x) == size && Math.floorMod(z, 4) == 0)
-                            || (Math.abs(z) == size && Math.floorMod(x, 4) == 0);
-                        boolean lancet = (y >= 2 && y <= 4) && !corner && !buttress
-                            && ((Math.abs(x) == size && Math.floorMod(z + 2, 4) == 0)
-                                || (Math.abs(z) == size && Math.floorMod(x + 2, 4) == 0));
-                        BlockState wallMat;
-                        if (corner) {
-                            wallMat = (y == 1 || y == 6) ? gilded() : pillar();
-                        } else if (lancet) {
-                            wallMat = glass();
-                        } else if (y == 1) {
-                            wallMat = chiseled();
-                        } else if (y == 6) {
-                            wallMat = gilded();
-                        } else if (buttress) {
-                            wallMat = pillar();
-                        } else {
-                            wallMat = (y == 3 && ((x + z) & 1) == 0) ? runeBricks() : bricks();
-                        }
-                        placeBlock(level, bounds, pos.offset(x, y, z), wallMat);
-                    } else if (y <= 4 && TempleLayoutPolicy.isInternalWall(x, z, Math.min(y, 3))) {
-                        placeBlock(level, bounds, pos.offset(x, y, z),
-                            y == 2 ? runeBricks() : (y == 4 ? chiseled() : bricks()));
+                    if (Math.abs(x) != size && Math.abs(z) != size) continue;
+                    if (TempleLayoutPolicy.isEntranceOpening(x, z, y)) continue;
+                    boolean corner = Math.abs(x) == size && Math.abs(z) == size;
+                    boolean buttress = (Math.abs(x) == size && (z == -4 || z == 0 || z == 4))
+                        || (Math.abs(z) == size && (x == -4 || x == 0 || x == 4));
+                    boolean lancet = (y >= 2 && y <= 5) && (
+                        (Math.abs(x) == size && (z == -6 || z == -2 || z == 2 || z == 6))
+                            || (z == size && (x == -6 || x == -2 || x == 2 || x == 6))
+                            || (z == -size && (x == -6 || x == 6)));
+                    if (f.bp.isWeatheredGapAt(x, y, z) && !corner && y >= 5) continue;
+
+                    BlockState wall;
+                    if (corner) wall = y == 7 ? f.accentTrim() : pillar();
+                    else if (buttress) wall = y == 1 || y == 7 ? chiseled() : pillar();
+                    else if (lancet) wall = glass();
+                    else wall = y == 7 ? f.accentTrim() : f.themedBrick(x, y, z);
+                    f.put(x, y, z, wall);
+                }
+            }
+        }
+
+        // Entrance portal frame
+        for (int y = 1; y <= 5; y++) {
+            f.put(-2, y, -size, y == 5 ? f.accentTrim() : pillar());
+            f.put(2, y, -size, y == 5 ? f.accentTrim() : pillar());
+        }
+        for (int x = -2; x <= 2; x++) {
+            f.put(x, 4, -size, chiseled());
+            f.put(x, 5, -size, f.accentTrim());
+        }
+        f.put(0, 6, -size, crystal());
+        f.put(0, 7, -size, lamp());
+
+        // Internal partition walls (respecting TempleLayoutPolicy)
+        for (int y = 1; y <= 3; y++) {
+            for (int x = -7; x <= 7; x++) {
+                for (int z = -7; z <= 7; z++) {
+                    if (TempleLayoutPolicy.isInternalWall(x, z, y)) {
+                        f.put(x, y, z, y == 2 ? glass() : f.themedBrick(x, y, z));
                     }
                 }
             }
         }
 
-        // Exterior Gothic Flying Buttresses on all 4 facades
-        for (int i = -size; i <= size; i += 4) {
-            for (int y = 1; y <= 5; y++) {
-                BlockState mat = (y == 5) ? stairs(Direction.EAST, Half.BOTTOM) : chiseled();
-                placeBlock(level, bounds, pos.offset(-size - 1, y, i), y <= 4 ? (y == 1 ? gilded() : pillar()) : mat);
-                placeBlock(level, bounds, pos.offset(size + 1, y, i),
-                    y <= 4 ? (y == 1 ? gilded() : pillar()) : stairs(Direction.WEST, Half.BOTTOM));
-                if (Math.abs(i) >= 4) {
-                    placeBlock(level, bounds, pos.offset(i, y, -size - 1),
-                        y <= 4 ? (y == 1 ? gilded() : pillar()) : stairs(Direction.SOUTH, Half.BOTTOM));
-                    placeBlock(level, bounds, pos.offset(i, y, size + 1),
-                        y <= 4 ? (y == 1 ? gilded() : pillar()) : stairs(Direction.NORTH, Half.BOTTOM));
-                }
-            }
-        }
-
-        // Monumental South Triumphal Portal Arch (z=-8..-10)
-        buildSouthPortalArch(level, bounds, pos.offset(0, 0, -size), 9);
-
-        // Stepped Cathedral Pitched Roof (y=7..10) running along Z-axis
+        // Vaulted stepped roof + central lantern spire
         for (int step = 0; step <= 4; step++) {
-            int roofY = 7 + step;
-            int minX = -size - 1 + step * 2;
-            int maxX = size + 1 - step * 2;
-            for (int z = -size - 1; z <= size + 1; z++) {
-                if (step < 4) {
-                    placeBlock(level, bounds, pos.offset(minX, roofY, z), stairs(Direction.EAST, Half.BOTTOM));
-                    placeBlock(level, bounds, pos.offset(minX + 1, roofY, z), tiles());
-                    placeBlock(level, bounds, pos.offset(maxX, roofY, z), stairs(Direction.WEST, Half.BOTTOM));
-                    placeBlock(level, bounds, pos.offset(maxX - 1, roofY, z), tiles());
-                } else {
-                    for (int rx = -1; rx <= 1; rx++) {
-                        placeBlock(level, bounds, pos.offset(rx, roofY, z),
-                            rx == 0 ? gilded() : tiles());
+            int y = 8 + step;
+            int r = size - step;
+            for (int x = -r; x <= r; x++) {
+                for (int z = -r; z <= r; z++) {
+                    if (Math.abs(x) == r || Math.abs(z) == r) {
+                        if (f.bp.isWeatheredGapAt(x, y, z) && step >= 2) continue;
+                        f.put(x, y, z, step == 4 ? f.accentTrim() : f.themedBrick(x, y, z));
                     }
                 }
             }
         }
-
-        // Soaring Sanctum Spire Crown above Ritual Hall Altar (0, 0, 5)
-        buildFloatingAstralSpire(level, bounds, pos.offset(0, 0, 5), 11, 7);
-
-        // Interior sculpted pillars & chandeliers
-        for (int x : new int[] {-4, 4}) {
-            for (int z : new int[] {-5, 0, 5}) {
-                buildSculptedPillar(level, bounds, pos.offset(x, 0, z), 5, true);
-            }
-        }
-        for (int z : new int[] {-4, 0, 4}) {
-            placeBlock(level, bounds, pos.offset(0, 9, z), Blocks.IRON_CHAIN.defaultBlockState());
-            placeBlock(level, bounds, pos.offset(0, 8, z), hangingLantern());
-        }
-
-        // Ritual Hall Altar & functional blocks (preserving exact coordinates/roles)
-        BlockPos ritualCenter = pos.offset(0, 0, 5);
-        placeBlock(level, bounds, ritualCenter, altar());
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            placeBlock(level, bounds, ritualCenter.relative(d), runeBricks());
-        }
-        for (int dx : new int[] {-1, 1}) {
-            for (int dz : new int[] {-1, 1}) {
-                placeBlock(level, bounds, ritualCenter.offset(dx, 0, dz), crystal());
-            }
-        }
-        placeBlock(level, bounds, pos.offset(6, 1, -1), ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
-        placeLootBarrel(level, bounds, pos.offset(6, 1, 1), Direction.WEST, TEMPLE_SUPPLIES_LOOT, random);
-
-        spawnCreature(level, bounds, pos.offset(-5, 1, -1), pos.offset(-5, 0, -1),
-            CreatureDispositionPolicy.homeRadius(1), ModEntities.NIHILITY_BELIEVER.get(), random,
-            ModConfig.BELIEVER_SPAWN_CHANCE.get());
-        spawnCreature(level, bounds, pos.offset(0, 1, -3), pos,
-            CreatureDispositionPolicy.homeRadius(2), ModEntities.NIHILITY_FOLLOWER.get(), random,
-            ModConfig.FOLLOWER_SPAWN_CHANCE.get());
-        spawnCreature(level, bounds, pos.offset(0, 1, 6), ritualCenter,
-            CreatureDispositionPolicy.homeRadius(3), ModEntities.NIHILITY_ENVOY.get(), random,
-            ModConfig.ENVOY_SPAWN_CHANCE.get());
-    }
-
-    // ==================== TIER 3: TEMPLE COMPLEX (虚无圣殿圣域建筑群) ====================
-    private static void generateTempleComplex(ServerLevelAccessor level, BlockPos pos, RandomSource random, BoundingBox bounds) {
-        int size = TempleComplexLayoutPolicy.RADIUS; // 15
-        clearVolume(level, bounds, pos, -size - 2, size + 2, 1, 24, -size - 2, size + 2);
-
-        // 1. Grounded foundation & inlaid floors for every policy zone
-        for (int x = -size; x <= size; x++) {
-            for (int z = -size; z <= size; z++) {
-                TempleComplexLayoutPolicy.Zone zone = TempleComplexLayoutPolicy.zone(x, z);
-                if (zone == TempleComplexLayoutPolicy.Zone.NONE) {
-                    continue;
-                }
-                fillFoundationColumn(level, bounds, pos.offset(x, -1, z), 3);
-                BlockState floor = switch (zone) {
-                    case CONNECTOR -> (x == 0 || z == 0) ? runeBricks() : tiles();
-                    case SANCTUM -> ((x + z) & 1) == 0 ? tiles() : runeBricks();
-                    case VAULT_WING -> ((x + z) & 1) == 0 ? chiseled() : tiles();
-                    case ENERGY_WING -> ((x + z) & 1) == 0 ? bricks() : runeBricks();
-                    case CHALLENGE_COURT -> (Math.abs(x) <= 1 && Math.abs(z - 11) <= 1)
-                        ? runeBricks()
-                        : (((x + z) & 1) == 0 ? tiles() : stone());
-                    case NONE -> stone();
-                };
-                placeBlock(level, bounds, pos.offset(x, 0, z), floor);
-
-                // Architectural room walls (replacing 1-block curbs with multi-story cathedral masonry!)
-                if (TempleComplexLayoutPolicy.isRoomEdge(zone, x, z)) {
-                    boolean door = TempleComplexLayoutPolicy.isDoor(zone, x, z);
-                    if (zone == TempleComplexLayoutPolicy.Zone.CHALLENGE_COURT) {
-                        // Open-air grand Colosseum balustrade with gilded merlons
-                        if (!door) {
-                            placeBlock(level, bounds, pos.offset(x, 1, z), chiseled());
-                            placeBlock(level, bounds, pos.offset(x, 2, z),
-                                ((x + z) & 1) == 0 ? blackstoneWall() : slab(Blocks.DEEPSLATE_TILE_SLAB));
-                        }
-                    } else {
-                        int wallHeight = (zone == TempleComplexLayoutPolicy.Zone.SANCTUM) ? 7 : 5;
-                        for (int y = 1; y <= wallHeight; y++) {
-                            if (door && y <= 3) {
-                                continue; // Preserve exact 3-wide × 3-tall connector doorway
-                            }
-                            boolean lintel = door && y == 4;
-                            boolean window = !door && y >= 2 && y <= Math.min(4, wallHeight - 1)
-                                && ((Math.abs(x) == 10 || Math.abs(x) == 0 || Math.abs(z) == 0));
-                            BlockState mat;
-                            if (lintel) {
-                                mat = (x == 0 || z == 0) ? crystal() : gilded();
-                            } else if (window) {
-                                mat = glass();
-                            } else if (y == 1) {
-                                mat = chiseled();
-                            } else if (y == wallHeight) {
-                                mat = gilded();
-                            } else {
-                                mat = (y == 3 && ((x + z) & 1) == 0) ? runeBricks() : bricks();
-                            }
-                            placeBlock(level, bounds, pos.offset(x, y, z), mat);
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. Monumental South Processional Avenue & Triumphal Entry Gate (z=-15..-5)
-        buildSouthPortalArch(level, bounds, pos.offset(0, 0, -14), 8);
-        for (int z = -12; z <= -6; z += 3) {
-            for (int side : new int[] {-2, 2}) {
-                fillFoundationColumn(level, bounds, pos.offset(side, -1, z), 3);
-                placeBlock(level, bounds, pos.offset(side, 0, z), chiseled());
-                buildSculptedPillar(level, bounds, pos.offset(side, 0, z), 4, true);
-            }
-            // Overhead processional arch rib
-            for (int ax = -2; ax <= 2; ax++) {
-                placeBlock(level, bounds, pos.offset(ax, 5, z), ax == 0 ? gilded() : bricks());
-            }
-            placeBlock(level, bounds, pos.offset(0, 4, z), hangingLantern());
-        }
-
-        // 3. Central Sanctum Cathedral Dome (y=8..13) + 22-Block Floating Astral Spire (y=14..22)
-        for (int[] corner : new int[][] {{-4, -4}, {-4, 4}, {4, -4}, {4, 4}}) {
-            buildSculptedPillar(level, bounds, pos.offset(corner[0], 0, corner[1]), 9, true);
-            placeBlock(level, bounds, pos.offset(corner[0], 10, corner[1]), crystal());
-            placeBlock(level, bounds, pos.offset(corner[0], 11, corner[1]), blackstoneWall());
-        }
-        // Stepped pyramid/octagonal Sanctum Dome (y=8..12)
-        for (int tier = 0; tier <= 4; tier++) {
-            int r = 5 - tier;
-            int y = 8 + tier;
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    boolean edge = Math.abs(dx) == r || Math.abs(dz) == r;
-                    boolean cutCorner = Math.abs(dx) == r && Math.abs(dz) == r && r >= 3;
-                    if (edge && !cutCorner) {
-                        BlockState domeMat = (tier == 4 || Math.abs(dx) == 0 || Math.abs(dz) == 0)
-                            ? gilded()
-                            : (tier % 2 == 0 ? tiles() : bricks());
-                        placeBlock(level, bounds, pos.offset(dx, y, dz), domeMat);
-                    }
-                }
-            }
-        }
-        // Floating Astral Ring & Crystal Spire soaring above the Central Sanctum (y=13..22)
-        buildFloatingAstralSpire(level, bounds, pos, 13, 9);
-        // Hanging grand Sanctum chandelier
-        for (int y = 10; y >= 7; y--) {
-            placeBlock(level, bounds, pos.above(y), Blocks.IRON_CHAIN.defaultBlockState());
-        }
-        placeBlock(level, bounds, pos.above(6), lamp());
-
-        // 4. Vaulted Cathedral Roofs over West Vault Wing (-14..-6) & East Energy Wing (6..14)
-        buildWingRoof(level, bounds, pos, -14, -6, -4, 4, 6);
-        buildWingRoof(level, bounds, pos, 6, 14, -4, 4, 6);
-        for (int[] corner : new int[][] {{-14, -4}, {-14, 4}, {-6, -4}, {-6, 4}, {6, -4}, {6, 4}, {14, -4}, {14, 4}}) {
-            buildSculptedPillar(level, bounds, pos.offset(corner[0], 0, corner[1]), 6, true);
-        }
-
-        // Covered bridge archways on East/West & North Connectors
-        for (int cx : new int[] {-5, 5}) {
-            for (int cz = -2; cz <= 2; cz++) {
-                if (Math.abs(cz) == 2) {
-                    fillFoundationColumn(level, bounds, pos.offset(cx, -1, cz), 3);
-                    placeBlock(level, bounds, pos.offset(cx, 0, cz), chiseled());
-                    placeBlock(level, bounds, pos.offset(cx, 1, cz), blackstoneWall());
-                    placeBlock(level, bounds, pos.offset(cx, 4, cz), bricks());
-                } else {
-                    placeBlock(level, bounds, pos.offset(cx, 5, cz), cz == 0 ? gilded() : tiles());
-                }
-            }
-            placeBlock(level, bounds, pos.offset(cx, 4, 0), hangingLantern());
-        }
-        for (int cz : new int[] {5, 6}) {
-            for (int cx = -2; cx <= 2; cx++) {
-                if (Math.abs(cx) == 2) {
-                    fillFoundationColumn(level, bounds, pos.offset(cx, -1, cz), 3);
-                    placeBlock(level, bounds, pos.offset(cx, 0, cz), chiseled());
-                    placeBlock(level, bounds, pos.offset(cx, 1, cz), blackstoneWall());
-                }
-            }
-            placeBlock(level, bounds, pos.offset(-2, 2, cz), cz == 5 ? pillar() : blackstoneWall());
-            placeBlock(level, bounds, pos.offset(2, 2, cz), cz == 5 ? pillar() : blackstoneWall());
-        }
-
-        // 5. North Boss Challenge Court: 4 Towering 10-Block Arena Obelisks + Sovereign Throne Arch
-        for (int[] obelisk : new int[][] {{-4, 7}, {4, 7}, {-4, 15}, {4, 15}}) {
-            buildArenaObelisk(level, bounds, pos.offset(obelisk[0], 0, obelisk[1]), 10);
-        }
-        // Monumental Throne Backdrop Arch behind Saint (z=15, x=-3..3)
         for (int x = -3; x <= 3; x++) {
-            int h = 6 - Math.abs(x);
-            for (int y = 1; y <= h; y++) {
-                boolean core = x == 0 && (y == 3 || y == 4);
-                BlockState mat = core ? crystal()
-                    : (y == h ? gilded() : (Math.abs(x) == 2 && y >= 2 && y <= 3 ? glass() : bricks()));
-                placeBlock(level, bounds, pos.offset(x, y, 15), mat);
+            for (int z = -3; z <= 3; z++) {
+                f.put(x, 12, z, (Math.abs(x) <= 1 && Math.abs(z) <= 1) ? glass() : tiles());
             }
         }
-        placeBlock(level, bounds, pos.offset(0, 7, 15), lamp());
-        placeBlock(level, bounds, pos.offset(0, 8, 15), crystal());
+        f.put(0, 13, 0, crystal());
+        f.put(0, 14, 0, lamp());
+        f.put(0, 15, 0, blackstoneWall());
 
-        // 6. Central Ritual Altar, Vault Wing, Energy Wing, Loot & Guardians (exact gameplay parity!)
-        BlockPos ritualCenter = pos;
-        placeBlock(level, bounds, ritualCenter, altar());
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            placeBlock(level, bounds, ritualCenter.relative(d), runeBricks());
-            placeBlock(level, bounds, ritualCenter.relative(d, 2), pillar());
-        }
-        for (int dx : new int[] {-1, 1}) {
-            for (int dz : new int[] {-1, 1}) {
-                placeBlock(level, bounds, ritualCenter.offset(dx, 0, dz), crystal());
-            }
-        }
-        for (int dx : new int[] {-2, 2}) {
-            for (int dz : new int[] {-2, 2}) {
-                placeBlock(level, bounds, ritualCenter.offset(dx, 0, dz), chiseled());
+        // Corner roof pinnacles
+        for (int sx : new int[]{-size, size}) {
+            for (int sz : new int[]{-size, size}) {
+                f.put(sx, 8, sz, pillar());
+                f.put(sx, 9, sz, lamp());
+                f.put(sx, 10, sz, blackstoneWall());
             }
         }
 
-        placeBlock(level, bounds, pos.offset(-10, 1, 0), ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
-        placeBlock(level, bounds, pos.offset(9, 1, 0), ModBlocks.NIHILITY_ENERGY_PRISM.get().defaultBlockState());
-        placeBlock(level, bounds, pos.offset(10, 1, 0), ModBlocks.NIHILITY_TRANSPORT_CORE.get().defaultBlockState());
-        placeBlock(level, bounds, pos.offset(11, 1, 0), ModBlocks.NIHILITY_ENERGY_CELL.get().defaultBlockState());
-        placeLootBarrel(level, bounds, pos.offset(3, 1, 11), Direction.WEST, COMPLEX_RELICS_LOOT, random);
+        // Hanging nave lanterns
+        f.put(0, 7, -4, hangingLantern());
+        f.put(0, 7, 0, hangingLantern());
+        f.put(0, 7, 5, hangingLantern());
 
-        spawnCreature(level, bounds, pos.offset(0, 1, -10), pos,
-            CreatureDispositionPolicy.homeRadius(2), ModEntities.NIHILITY_FOLLOWER.get(), random,
-            ModConfig.FOLLOWER_SPAWN_CHANCE.get());
-        spawnCreature(level, bounds, pos.offset(-10, 1, 2), pos.offset(-10, 0, 0),
-            CreatureDispositionPolicy.homeRadius(3), ModEntities.NIHILITY_ENVOY.get(), random,
-            ModConfig.ENVOY_SPAWN_CHANCE.get());
-        spawnCreature(level, bounds, pos.offset(10, 1, 2), pos.offset(10, 0, 0),
-            CreatureDispositionPolicy.homeRadius(3), ModEntities.NIHILITY_ENVOY.get(), random,
-            ModConfig.ENVOY_SPAWN_CHANCE.get());
-        spawnCreature(level, bounds, pos.offset(0, 1, 2), pos,
-            CreatureDispositionPolicy.homeRadius(4), ModEntities.NIHILITY_GRAND_ENVOY.get(), random,
-            ModConfig.GRAND_ENVOY_SPAWN_CHANCE.get());
-        spawnCreature(level, bounds, pos.offset(0, 1, 11), pos.offset(0, 0, 11),
-            CreatureDispositionPolicy.homeRadius(5), ModEntities.NIHILITY_SAINT.get(), random,
-            ModConfig.SAINT_SPAWN_CHANCE.get());
+        // Dynamic Left & Right Side Wing Modules (strictly inside x = ±7, z = -3..1!)
+        furnishTempleWing(f, -1, f.bp.westModule());
+        furnishTempleWing(f, 1, f.bp.eastModule());
+
+        // Ritual Hall Tier-II Altar + rear offering chests (away from trapdoor at (2,0,7))
+        f.put(0, 1, 5, altar());
+        for (int x = -2; x <= 2; x++) {
+            f.put(x, 1, 7, Math.abs(x) == 2 ? pillar() : chiseled());
+        }
+        f.put(0, 2, 7, crystal());
+        f.chest(-3, 1, 7, Direction.NORTH, TEMPLE_SUPPLIES_LOOT);
+        f.chest(3, 1, 7, Direction.NORTH, VAULT_STASH_LOOT);
+
+        // Optional secret sub-crypt beneath Ritual Hall (trapdoor at (2, 0, 7) -> wait, (2,1,7) has pillar! Put trapdoor at (0,0,3)!)
+        if (f.bp.hasSecretCrypt()) {
+            carveSecretSubCrypt(f, 0, 3, VAULT_STASH_LOOT, COMPLEX_RELICS_LOOT);
+        }
+
+        f.decorateThemeAccents(-size, size, 1, 7, -size, size);
+
+        // Temple residents & defenders
+        f.spawn(-5, 1, -1, 14, ModEntities.NIHILITY_BELIEVER.get(), Math.max(75, ModConfig.BELIEVER_SPAWN_CHANCE.get()));
+        f.spawn(5, 1, -1, 14, ModEntities.NIHILITY_FOLLOWER.get(), Math.max(70, ModConfig.FOLLOWER_SPAWN_CHANCE.get()));
+        f.spawn(0, 1, 0, 14, ModEntities.NIHILITY_FOLLOWER.get(), ModConfig.FOLLOWER_SPAWN_CHANCE.get());
+        f.spawn(-2, 1, 5, 14, ModEntities.NIHILITY_ENVOY.get(), Math.max(60, ModConfig.ENVOY_SPAWN_CHANCE.get()));
+        f.spawn(2, 1, 5, 14, ModEntities.NIHILITY_GRAND_ENVOY.get(), Math.max(40, ModConfig.GRAND_ENVOY_SPAWN_CHANCE.get()));
     }
 
-    // ==================== ARCHITECTURAL PRIMITIVES ====================
+    private static void furnishTempleWing(StructureFrame f, int side, TempleVariationPolicy.SideModule module) {
+        int wallX = side * 7;
+        int innerX = side * 6;
+        Direction towardCenter = side < 0 ? Direction.EAST : Direction.WEST;
+        f.put(innerX, 4, -1, hangingLantern());
 
-    private static void buildSculptedPillar(ServerLevelAccessor level, BoundingBox bounds, BlockPos base, int height, boolean crownLamp) {
-        placeBlock(level, bounds, base.above(1), chiseled());
-        for (int y = 2; y < height; y++) {
-            placeBlock(level, bounds, base.above(y), pillar());
-        }
-        placeBlock(level, bounds, base.above(height), gilded());
-        if (crownLamp) {
-            placeBlock(level, bounds, base.above(height + 1), lamp());
+        switch (module) {
+            case ARCHIVE_LIBRARY -> {
+                f.put(wallX, 1, -3, Blocks.BOOKSHELF.defaultBlockState());
+                f.put(wallX, 2, -3, Blocks.BOOKSHELF.defaultBlockState());
+                f.put(wallX, 1, 1, Blocks.BOOKSHELF.defaultBlockState());
+                f.put(wallX, 2, 1, Blocks.BOOKSHELF.defaultBlockState());
+                f.put(wallX, 1, -1, Blocks.LECTERN.defaultBlockState());
+                f.chest(wallX, 1, -2, towardCenter, ARCANE_STUDY_LOOT);
+                f.barrel(wallX, 1, 0, Direction.UP, TEMPLE_SUPPLIES_LOOT);
+            }
+            case ARMORY_RACK -> {
+                f.put(wallX, 1, -3, Blocks.SMITHING_TABLE.defaultBlockState());
+                f.put(wallX, 1, 1, Blocks.ANVIL.defaultBlockState());
+                f.put(wallX, 1, -1, chiseled());
+                f.put(wallX, 2, -1, lamp());
+                f.chest(wallX, 1, -2, towardCenter, ARMORY_LOOT);
+                f.chest(wallX, 1, 0, towardCenter, ARMORY_LOOT);
+            }
+            case RELIQUARY_SHRINE -> {
+                f.put(wallX, 1, -3, pillar());
+                f.put(wallX, 2, -3, crystal());
+                f.put(wallX, 1, 1, pillar());
+                f.put(wallX, 2, 1, crystal());
+                f.put(wallX, 1, -1, altar());
+                f.chest(wallX, 1, -2, towardCenter, TEMPLE_SUPPLIES_LOOT);
+                f.chest(wallX, 1, 0, towardCenter, VAULT_STASH_LOOT);
+            }
+            case VAULT_DEPOT -> {
+                f.put(wallX, 1, -3, ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
+                f.put(wallX, 1, 1, ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
+                f.put(wallX, 1, -1, chiseled());
+                f.put(wallX, 2, -1, crystal());
+                f.chest(wallX, 1, -2, towardCenter, VAULT_STASH_LOOT);
+                f.barrel(wallX, 1, 0, Direction.UP, TEMPLE_SUPPLIES_LOOT);
+            }
         }
     }
 
-    private static void buildArenaObelisk(ServerLevelAccessor level, BoundingBox bounds, BlockPos base, int height) {
-        fillFoundationColumn(level, bounds, base.below(), 3);
-        placeBlock(level, bounds, base, gilded());
-        placeBlock(level, bounds, base.above(1), chiseled());
-        for (int y = 2; y <= height - 3; y++) {
-            placeBlock(level, bounds, base.above(y), y % 3 == 0 ? runeBricks() : pillar());
-        }
-        placeBlock(level, bounds, base.above(height - 2), gilded());
-        placeBlock(level, bounds, base.above(height - 1), crystal());
-        placeBlock(level, bounds, base.above(height), lamp());
-        placeBlock(level, bounds, base.above(height + 1), blackstoneWall());
-    }
+    // ==================== 6. TEMPLE COMPLEX (虚无圣殿群 — 4 大殿 + 中央地库 + 12 战利品容器) ====================
+    private static void generateTempleComplex(StructureFrame f) {
+        int radius = TempleComplexLayoutPolicy.RADIUS; // 15
+        f.clear(-radius - 1, radius + 1, 1, 22, -radius - 1, radius + 1);
 
-    private static void buildSouthPortalArch(ServerLevelAccessor level, BoundingBox bounds, BlockPos gateCenter, int apexHeight) {
-        // Flanking monumental pylons at x=±2
-        for (int side : new int[] {-2, 2}) {
-            fillFoundationColumn(level, bounds, gateCenter.offset(side, -1, 0), 3);
-            fillFoundationColumn(level, bounds, gateCenter.offset(side, -1, -1), 3);
-            for (int y = 1; y <= apexHeight - 2; y++) {
-                placeBlock(level, bounds, gateCenter.offset(side, y, 0),
-                    (y == 1 || y == apexHeight - 2) ? gilded() : pillar());
-                if (y <= 4) {
-                    placeBlock(level, bounds, gateCenter.offset(side, y, -1),
-                        y == 1 ? chiseled() : blackstoneWall());
+        // Floor & foundation across all zones
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                TempleComplexLayoutPolicy.Zone zone = TempleComplexLayoutPolicy.zone(x, z);
+                if (zone == TempleComplexLayoutPolicy.Zone.NONE) continue;
+                f.foundation(x, -1, z, 5);
+                BlockState floor = switch (zone) {
+                    case SANCTUM -> ((x + z) & 1) == 0 ? runeBricks() : tiles();
+                    case VAULT_WING -> ((x + z) & 1) == 0 ? chiseled() : tiles();
+                    case ENERGY_WING -> ((x + z) & 1) == 0 ? tiles() : stone();
+                    case CHALLENGE_COURT -> Math.abs(x) <= 2 && z >= 9 && z <= 13 ? runeBricks() : f.themedBrick(x, 0, z);
+                    case CONNECTOR -> (x == 0 || z == 0) ? runeBricks() : f.themedBrick(x, 0, z);
+                    default -> stone();
+                };
+                f.put(x, 0, z, floor);
+            }
+        }
+
+        // Room perimeter walls
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                TempleComplexLayoutPolicy.Zone zone = TempleComplexLayoutPolicy.zone(x, z);
+                if (zone == TempleComplexLayoutPolicy.Zone.NONE || zone == TempleComplexLayoutPolicy.Zone.CONNECTOR) continue;
+                if (!TempleComplexLayoutPolicy.isRoomEdge(zone, x, z)) continue;
+
+                boolean door = TempleComplexLayoutPolicy.isDoor(zone, x, z);
+                int wallH = zone == TempleComplexLayoutPolicy.Zone.SANCTUM ? 9
+                    : (zone == TempleComplexLayoutPolicy.Zone.CHALLENGE_COURT ? 7 : 6);
+
+                for (int y = 1; y <= wallH; y++) {
+                    if (door && y <= 3) continue;
+                    boolean corner = isComplexRoomCorner(zone, x, z);
+                    boolean window = !door && !corner && (y >= 2 && y <= wallH - 2) && (((x + z) & 1) == 0);
+                    if (f.bp.isWeatheredGapAt(x, y, z) && !corner && y >= wallH - 1) continue;
+
+                    BlockState wall = corner ? pillar()
+                        : (y == wallH ? f.accentTrim() : (window ? glass() : f.themedBrick(x, y, z)));
+                    f.put(x, y, z, wall);
                 }
             }
-            placeBlock(level, bounds, gateCenter.offset(side, apexHeight - 1, 0), lamp());
-            placeBlock(level, bounds, gateCenter.offset(side, apexHeight, 0), blackstoneWall());
-            placeBlock(level, bounds, gateCenter.offset(side, 5, -1), Blocks.SOUL_LANTERN.defaultBlockState());
         }
-        // Stepped pointed arch gable spanning x=-1..1
-        for (int x = -1; x <= 1; x++) {
-            placeBlock(level, bounds, gateCenter.offset(x, 5, 0), x == 0 ? crystal() : gilded());
-            placeBlock(level, bounds, gateCenter.offset(x, 6, 0), x == 0 ? lamp() : bricks());
-            placeBlock(level, bounds, gateCenter.offset(x, 0, -1), stairs(Direction.NORTH, Half.BOTTOM));
-            fillFoundationColumn(level, bounds, gateCenter.offset(x, -1, -1), 3);
+
+        // Roofs for Sanctum, Vault Wing, Energy Wing, Challenge Court
+        buildComplexRoof(f, -4, 4, -4, 4, 10, true);
+        buildComplexRoof(f, -14, -6, -4, 4, 7, false);
+        buildComplexRoof(f, 6, 14, -4, 4, 7, false);
+        buildComplexRoof(f, -4, 4, 7, 15, 8, false);
+
+        // Grand Sanctum floating spire & celestial halo
+        f.put(0, 12, 0, crystal());
+        f.put(0, 13, 0, lamp());
+        f.put(0, 14, 0, crystal());
+        f.put(0, 15, 0, blackstoneWall());
+        for (int i = -2; i <= 2; i++) {
+            f.put(i, 12, -2, glass());
+            f.put(i, 12, 2, glass());
+            f.put(-2, 12, i, glass());
+            f.put(2, 12, i, glass());
         }
-        placeBlock(level, bounds, gateCenter.offset(-1, 7, 0), stairs(Direction.EAST, Half.BOTTOM));
-        placeBlock(level, bounds, gateCenter.offset(1, 7, 0), stairs(Direction.WEST, Half.BOTTOM));
-        placeBlock(level, bounds, gateCenter.offset(0, 7, 0), gilded());
-        placeBlock(level, bounds, gateCenter.offset(0, 8, 0), crystal());
-        placeBlock(level, bounds, gateCenter.offset(0, 9, 0), blackstoneWall());
+
+        // South approach braziers
+        for (int z = -14; z <= -6; z += 4) {
+            f.put(-2, 1, z, chiseled());
+            f.put(-2, 2, z, Blocks.SOUL_LANTERN.defaultBlockState());
+            f.put(2, 1, z, chiseled());
+            f.put(2, 2, z, Blocks.SOUL_LANTERN.defaultBlockState());
+        }
+
+        // Central Sanctum Tier-III Altar + 2 Sanctum Chests
+        f.put(0, 1, 0, altar());
+        f.put(0, 9, 0, hangingLantern());
+        f.chest(-3, 1, 3, Direction.NORTH, ARCANE_STUDY_LOOT);
+        f.chest(3, 1, 3, Direction.NORTH, TEMPLE_SUPPLIES_LOOT);
+
+        // West Vault Wing (Functional Nihility Vault + 3 containers)
+        f.put(-10, 1, 0, ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
+        f.put(-10, 2, 0, crystal());
+        f.put(-10, 6, 0, hangingLantern());
+        f.chest(-13, 1, -2, Direction.EAST, VAULT_STASH_LOOT);
+        f.chest(-13, 1, 2, Direction.EAST, VAULT_STASH_LOOT);
+        f.barrel(-13, 1, 0, Direction.UP, ARMORY_LOOT);
+
+        // East Energy Wing (Energy Prism + Transport Core + Energy Cell + 2 containers)
+        f.put(9, 1, 0, ModBlocks.NIHILITY_ENERGY_PRISM.get().defaultBlockState());
+        f.put(10, 1, 0, ModBlocks.NIHILITY_TRANSPORT_CORE.get().defaultBlockState());
+        f.put(11, 1, 0, ModBlocks.NIHILITY_ENERGY_CELL.get().defaultBlockState());
+        f.put(10, 6, 0, hangingLantern());
+        f.chest(13, 1, -2, Direction.WEST, ARCANE_STUDY_LOOT);
+        f.barrel(13, 1, 2, Direction.UP, TEMPLE_SUPPLIES_LOOT);
+
+        // North Challenge Court (Throne Victory Hoard — 3 high-tier containers)
+        f.put(0, 1, 14, chiseled());
+        f.put(0, 2, 14, crystal());
+        f.put(0, 7, 11, hangingLantern());
+        f.chest(-2, 1, 14, Direction.SOUTH, COMPLEX_RELICS_LOOT);
+        f.chest(2, 1, 14, Direction.SOUTH, COMPLEX_RELICS_LOOT);
+        f.barrel(0, 1, 13, Direction.UP, ARMORY_LOOT);
+
+        // Guaranteed Sub-Sanctum Treasury beneath Central Sanctum (2 elite chests -> 12 total!)
+        carveSecretSubCrypt(f, 0, -2, VAULT_STASH_LOOT, COMPLEX_RELICS_LOOT);
+
+        f.decorateThemeAccents(-14, 14, 1, 8, -14, 14);
+
+        // Complex guardians (full tiered roster!)
+        f.spawn(-2, 1, -8, 16, ModEntities.NIHILITY_BELIEVER.get(), 80);
+        f.spawn(2, 1, -8, 16, ModEntities.NIHILITY_FOLLOWER.get(), 80);
+        f.spawn(-9, 1, 2, 14, ModEntities.NIHILITY_ENVOY.get(), 75);
+        f.spawn(9, 1, -2, 14, ModEntities.NIHILITY_ENVOY.get(), 75);
+        f.spawn(0, 1, 2, 16, ModEntities.NIHILITY_GRAND_ENVOY.get(), 70);
+        f.spawn(0, 1, 11, 14, ModEntities.NIHILITY_SAINT.get(), Math.max(45, ModConfig.SAINT_SPAWN_CHANCE.get()));
     }
 
-    private static void buildWingRoof(ServerLevelAccessor level, BoundingBox bounds, BlockPos origin,
-                                      int minX, int maxX, int minZ, int maxZ, int startY) {
-        // Pitched cathedral roof along X-axis with overhanging eaves on North/South (minZ..maxZ)
-        for (int step = 0; step <= 3; step++) {
-            int y = startY + step;
-            int zNorth = maxZ + 1 - step;
-            int zSouth = minZ - 1 + step;
-            for (int x = minX; x <= maxX; x++) {
-                if (zSouth < zNorth) {
-                    placeBlock(level, bounds, origin.offset(x, y, zSouth), stairs(Direction.SOUTH, Half.BOTTOM));
-                    placeBlock(level, bounds, origin.offset(x, y, zNorth), stairs(Direction.NORTH, Half.BOTTOM));
-                }
-                if (step == 3) {
-                    for (int rz = zSouth + 1; rz <= zNorth - 1; rz++) {
-                        placeBlock(level, bounds, origin.offset(x, y, rz),
-                            rz == 0 ? gilded() : tiles());
-                    }
-                }
-            }
-        }
-        // Finials at wing roof peaks
-        int midX = (minX + maxX) / 2;
-        placeBlock(level, bounds, origin.offset(midX, startY + 4, 0), crystal());
-        placeBlock(level, bounds, origin.offset(midX, startY + 5, 0), lamp());
-        // Interior hanging chandelier
-        placeBlock(level, bounds, origin.offset(midX, startY + 2, 0), Blocks.IRON_CHAIN.defaultBlockState());
-        placeBlock(level, bounds, origin.offset(midX, startY + 1, 0), hangingLantern());
-    }
-
-    private static void buildFloatingAstralSpire(ServerLevelAccessor level, BoundingBox bounds, BlockPos center,
-                                                 int baseY, int height) {
-        // Central glowing crystal needle
-        for (int i = 0; i < height; i++) {
-            BlockState mat = switch (i) {
-                case 0 -> gilded();
-                case 1, 2 -> crystal();
-                case 3 -> lamp();
-                case 4, 5 -> pillar();
-                case 6 -> crystal();
-                default -> (i == height - 1) ? blackstoneWall() : gilded();
-            };
-            placeBlock(level, bounds, center.above(baseY + i), mat);
-        }
-        // Floating Astral Halo Ring hovering around spire mid-section!
-        int ringY = baseY + 3;
-        int[][] halo = {
-            {-3, 0}, {3, 0}, {0, -3}, {0, 3},
-            {-2, -2}, {-2, 2}, {2, -2}, {2, 2}
+    private static boolean isComplexRoomCorner(TempleComplexLayoutPolicy.Zone zone, int x, int z) {
+        return switch (zone) {
+            case SANCTUM -> Math.abs(x) == 4 && Math.abs(z) == 4;
+            case VAULT_WING -> (x == -14 || x == -6) && Math.abs(z) == 4;
+            case ENERGY_WING -> (x == 6 || x == 14) && Math.abs(z) == 4;
+            case CHALLENGE_COURT -> Math.abs(x) == 4 && (z == 7 || z == 15);
+            default -> false;
         };
-        for (int i = 0; i < halo.length; i++) {
-            int[] pt = halo[i];
-            BlockState ringMat = (i < 4) ? crystal() : cryingObsidian();
-            placeBlock(level, bounds, center.offset(pt[0], ringY, pt[1]), ringMat);
-            if (i < 4) {
-                placeBlock(level, bounds, center.offset(pt[0], ringY + 1, pt[1]), gilded());
-            }
-        }
     }
 
-    private static void clearVolume(ServerLevelAccessor level, BoundingBox bounds, BlockPos origin,
-                                    int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+    private static void buildComplexRoof(StructureFrame f, int minX, int maxX, int minZ, int maxZ, int roofY, boolean tall) {
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                for (int y = minY; y <= maxY; y++) {
-                    placeBlock(level, bounds, origin.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                boolean edge = x == minX || x == maxX || z == minZ || z == maxZ;
+                if (edge) {
+                    f.put(x, roofY, z, f.accentTrim());
+                } else {
+                    f.put(x, roofY, z, ((x + z) & 1) == 0 ? tiles() : f.themedBrick(x, roofY, z));
+                }
+            }
+        }
+        if (tall) {
+            for (int x = minX + 1; x <= maxX - 1; x++) {
+                for (int z = minZ + 1; z <= maxZ - 1; z++) {
+                    boolean edge = x == minX + 1 || x == maxX - 1 || z == minZ + 1 || z == maxZ - 1;
+                    f.put(x, roofY + 1, z, edge ? f.themedBrick(x, roofY + 1, z) : glass());
                 }
             }
         }
     }
 
-    private static void fillFoundationColumn(ServerLevelAccessor level, BoundingBox bounds, BlockPos start, int depth) {
-        for (int d = 0; d < depth; d++) {
-            BlockPos p = start.below(d);
-            if (!isInside(bounds, p)) continue;
-            BlockState existing = level.getBlockState(p);
-            if (existing.isAir() || existing.liquid() || existing.canBeReplaced()) {
-                level.setBlock(p, d == 0 ? Blocks.DEEPSLATE_BRICKS.defaultBlockState() : Blocks.DEEPSLATE.defaultBlockState(), 2);
+    // ==================== SHARED UNDERGROUND HELPERS ====================
+    private static void carveSecretSubCrypt(StructureFrame f, int shaftX, int shaftZ,
+                                            ResourceKey<LootTable> lootA, ResourceKey<LootTable> lootB) {
+        // Hidden trapdoor at floor level (y=0) leading to a 5x4x5 vaulted chamber (y=-6..-2)
+        f.put(shaftX, 0, shaftZ, Blocks.DARK_OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP));
+        carveChamber(f, shaftX - 3, shaftX + 3, -6, -2, shaftZ - 3, shaftZ + 3);
+        for (int y = -5; y <= -1; y++) {
+            f.put(shaftX, y, shaftZ, Blocks.AIR.defaultBlockState());
+            f.ladder(shaftX, y, shaftZ, Direction.SOUTH);
+        }
+        f.put(shaftX, -3, shaftZ + 2, hangingLantern());
+        f.chest(shaftX - 2, -5, shaftZ, Direction.EAST, lootA);
+        f.chest(shaftX + 2, -5, shaftZ, Direction.WEST, lootB);
+        f.put(shaftX, -5, shaftZ + 2, crystal());
+    }
+
+    private static void carveChamber(StructureFrame f, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    boolean shell = x == minX || x == maxX || y == minY || y == maxY || z == minZ || z == maxZ;
+                    if (shell) {
+                        BlockState st = (y == minY)
+                            ? (((x + z) & 1) == 0 ? tiles() : stone())
+                            : f.themedBrick(x, y, z);
+                        f.put(x, y, z, st);
+                    } else {
+                        f.put(x, y, z, Blocks.AIR.defaultBlockState());
+                    }
+                }
             }
         }
     }
 
-    // Block state helpers
+    // ==================== STRUCTURE FRAME (ROTATION + MIRROR + THEME + LOOT) ====================
+    private static final class StructureFrame {
+        final ServerLevelAccessor level;
+        final BlockPos origin;
+        final BoundingBox bounds;
+        final RandomSource random;
+        final TempleVariationPolicy.Blueprint bp;
+
+        StructureFrame(ServerLevelAccessor level, BlockPos origin, BoundingBox bounds,
+                       RandomSource random, TempleVariationPolicy.Blueprint bp) {
+            this.level = level;
+            this.origin = origin;
+            this.bounds = bounds;
+            this.random = random;
+            this.bp = bp;
+        }
+
+        BlockPos map(int lx, int ly, int lz) {
+            return origin.offset(bp.transformX(lx, lz), ly, bp.transformZ(lx, lz));
+        }
+
+        Direction mapDir(Direction local) {
+            if (local.getAxis() == Direction.Axis.Y) return local;
+            Direction d = local;
+            if (bp.mirrorX() && d.getAxis() == Direction.Axis.X) {
+                d = d.getOpposite();
+            }
+            int turns = bp.quarterTurns() & 3;
+            for (int i = 0; i < turns; i++) {
+                d = d.getClockWise();
+            }
+            return d;
+        }
+
+        void put(int lx, int ly, int lz, BlockState state) {
+            placeBlock(level, bounds, map(lx, ly, lz), state);
+        }
+
+        void clear(int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+            BlockState air = Blocks.AIR.defaultBlockState();
+            for (int x = minX; x <= maxX; x++) {
+                for (int y = minY; y <= maxY; y++) {
+                    for (int z = minZ; z <= maxZ; z++) {
+                        put(x, y, z, air);
+                    }
+                }
+            }
+        }
+
+        void foundation(int lx, int startY, int lz, int depth) {
+            BlockPos top = map(lx, startY, lz);
+            for (int dy = 0; dy < depth; dy++) {
+                BlockPos p = top.below(dy);
+                if (!isInside(bounds, p)) continue;
+                if (level.getBlockState(p).isAir() || level.getBlockState(p).canBeReplaced()) {
+                    level.setBlock(p, dy == 0 ? bricks() : stone(), 2);
+                }
+            }
+        }
+
+        BlockState themedBrick(int lx, int ly, int lz) {
+            if (bp.hasCrystalAccentAt(lx, ly, lz)) {
+                return cryingObsidian();
+            }
+            if (bp.isCrackedAt(lx, ly, lz)) {
+                return crackedBricks();
+            }
+            return bricks();
+        }
+
+        BlockState accentTrim() {
+            return switch (bp.theme()) {
+                case INTACT_GILDED -> gilded();
+                case WEATHERED_RUIN -> chiseled();
+                case CRYSTAL_OVERGROWN -> cryingObsidian();
+                case ABYSSAL_SEALED -> runeBricks();
+            };
+        }
+
+        BlockState stairs(Direction localFacing, Half half) {
+            return Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
+                .setValue(StairBlock.FACING, mapDir(localFacing))
+                .setValue(StairBlock.HALF, half);
+        }
+
+        void ladder(int lx, int ly, int lz, Direction localFacing) {
+            put(lx, ly, lz, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, mapDir(localFacing)));
+        }
+
+        void chest(int lx, int ly, int lz, Direction localFacing, ResourceKey<LootTable> lootTable) {
+            BlockPos p = map(lx, ly, lz);
+            BlockState state = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, mapDir(localFacing));
+            placeBlock(level, bounds, p, state);
+            if (isInside(bounds, p) && level.getBlockEntity(p) instanceof RandomizableContainerBlockEntity container) {
+                container.setLootTable(lootTable);
+                container.setLootTableSeed(random.nextLong());
+            }
+        }
+
+        void barrel(int lx, int ly, int lz, Direction localFacing, ResourceKey<LootTable> lootTable) {
+            BlockPos p = map(lx, ly, lz);
+            BlockState state = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, mapDir(localFacing));
+            placeBlock(level, bounds, p, state);
+            if (isInside(bounds, p) && level.getBlockEntity(p) instanceof RandomizableContainerBlockEntity container) {
+                container.setLootTable(lootTable);
+                container.setLootTableSeed(random.nextLong());
+            }
+        }
+
+        void decorateThemeAccents(int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+            if (bp.theme() == TempleVariationPolicy.Theme.CRYSTAL_OVERGROWN) {
+                int[] xs = {minX + 1, maxX - 1};
+                int[] zs = {minZ + 1, maxZ - 1};
+                for (int x : xs) {
+                    for (int z : zs) {
+                        BlockPos p = map(x, minY, z);
+                        if (isInside(bounds, p) && level.getBlockState(p).isAir()) {
+                            level.setBlock(p, Blocks.AMETHYST_CLUSTER.defaultBlockState(), 2);
+                        }
+                    }
+                }
+            } else if (bp.theme() == TempleVariationPolicy.Theme.WEATHERED_RUIN) {
+                int[] xs = {minX + 1, maxX - 1};
+                for (int x : xs) {
+                    BlockPos p = map(x, Math.min(maxY, 3), maxZ - 1);
+                    if (isInside(bounds, p) && level.getBlockState(p).isAir()) {
+                        level.setBlock(p, Blocks.COBWEB.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+
+        <T extends Entity> void spawn(int lx, int ly, int lz, int homeRadius, EntityType<T> type, int spawnChance) {
+            spawnCreature(level, bounds, map(lx, ly, lz), origin, homeRadius, type, random, spawnChance);
+        }
+    }
+
+    // ==================== BLOCK PALETTE HELPERS ====================
     private static BlockState stone() { return ModBlocks.NIHILITY_STONE.get().defaultBlockState(); }
     private static BlockState bricks() { return ModBlocks.NIHILITY_BRICKS.get().defaultBlockState(); }
     private static BlockState crackedBricks() { return ModBlocks.CRACKED_NIHILITY_BRICKS.get().defaultBlockState(); }
@@ -646,26 +1071,9 @@ public class TempleGenerator {
     private static BlockState gilded() { return Blocks.GILDED_BLACKSTONE.defaultBlockState(); }
     private static BlockState cryingObsidian() { return Blocks.CRYING_OBSIDIAN.defaultBlockState(); }
     private static BlockState blackstoneWall() { return Blocks.POLISHED_BLACKSTONE_BRICK_WALL.defaultBlockState(); }
-    private static BlockState slab(net.minecraft.world.level.block.Block block) { return block.defaultBlockState(); }
-    private static BlockState stairs(Direction facing, Half half) {
-        return Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
-            .setValue(StairBlock.FACING, facing)
-            .setValue(StairBlock.HALF, half);
-    }
+    private static BlockState slab(Block block) { return block.defaultBlockState(); }
     private static BlockState hangingLantern() {
         return Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
-    }
-
-    private static void placeLootBarrel(ServerLevelAccessor level, BoundingBox placementBounds,
-                                        BlockPos pos, Direction facing, ResourceKey<LootTable> lootTable,
-                                        RandomSource random) {
-        BlockState barrel = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, facing);
-        placeBlock(level, placementBounds, pos, barrel);
-        if (isInside(placementBounds, pos)
-            && level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity container) {
-            container.setLootTable(lootTable);
-            container.setLootTableSeed(random.nextLong());
-        }
     }
 
     private static void placeBlock(ServerLevelAccessor level, BoundingBox placementBounds, BlockPos pos, BlockState state) {
@@ -683,7 +1091,7 @@ public class TempleGenerator {
 
     private static <T extends Entity> void spawnCreature(ServerLevelAccessor level, BoundingBox placementBounds,
                                                          BlockPos pos, BlockPos home, int homeRadius,
-                                                         net.minecraft.world.entity.EntityType<T> type,
+                                                         EntityType<T> type,
                                                          RandomSource random, int spawnChance) {
         int chanceRoll = random.nextInt(100);
         float yaw = random.nextFloat() * 360.0F;

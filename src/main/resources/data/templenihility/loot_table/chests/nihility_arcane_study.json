@@ -1,0 +1,288 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 4
+      },
+      "bonus_rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_dust",
+          "weight": 14,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 6,
+                "max": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_shard",
+          "weight": 14,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_rune",
+          "weight": 12,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_crystal",
+          "weight": 9,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:lapis_lazuli",
+          "weight": 12,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 5,
+                "max": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:amethyst_shard",
+          "weight": 11,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 9
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:experience_bottle",
+          "weight": 12,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 9
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:glowstone_dust",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:ender_pearl",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "bonus_rolls": 0.5,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_guide",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_null_scroll",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_echo_lens",
+          "weight": 9
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_star_compass",
+          "weight": 9
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_wayfinder",
+          "weight": 8
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_gravity_sigil",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_shadow_sigil",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_purifying_bell",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_stasis_watch",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_hourglass",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_conduit_charm",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "bonus_rolls": 0.5,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.55
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_amulet",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_eclipse_amulet",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_resonance_core",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_soul_anchor",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_relic_fragment",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_regenerator",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "templenihility:nihility_core",
+          "weight": 3
+        }
+      ]
+    }
+  ],
+  "random_sequence": "templenihility:chests/nihility_arcane_study"
+}
