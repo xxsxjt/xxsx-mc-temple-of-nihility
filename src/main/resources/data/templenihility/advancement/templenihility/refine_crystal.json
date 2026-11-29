@@ -1,0 +1,27 @@
+{
+  "parent": "templenihility:templenihility/build_altar",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_crystal"
+    },
+    "title": {
+      "translate": "advancement.templenihility.refine_crystal.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.refine_crystal.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "obtain_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_crystal"
+          }
+        ]
+      }
+    }
+  }
+}

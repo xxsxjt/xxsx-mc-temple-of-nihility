@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.0.0-beta.13'
+version = '1.0.0-beta.14'
 group = 'com.templenihility'
 base.archivesName = 'temple-of-nihility-neoforge-26.1.2'
 
@@ -307,7 +307,64 @@ def verifyExplorationDefinitions = tasks.register('verifyExplorationDefinitions'
     }
 }
 
+def verifyAdvancementDefinitions = tasks.register('verifyAdvancementDefinitions') {
+    def advancementIds = [
+        'root', 'discover_landmark', 'obtain_star_compass', 'relic_hunter',
+        'build_altar', 'refine_crystal', 'inscribe_rune', 'void_vault_network',
+        'forge_nihility_core', 'stillstone_initiate', 'rift_adept', 'nihility_regalia',
+        'defeat_grand_envoy', 'vanquish_saint'
+    ]
+    def advancementDirectory = file('src/main/resources/data/templenihility/advancement/templenihility')
+    def advancementFiles = advancementIds.collect { id -> new File(advancementDirectory, "${id}.json") }
+    def languageFiles = ['zh_cn', 'en_us'].collectEntries { locale ->
+        [(locale): file("src/main/resources/assets/templenihility/lang/${locale}.json")]
+    }
+    inputs.files(advancementFiles, languageFiles.values())
+    doLast {
+        def parser = new groovy.json.JsonSlurper()
+        def parseJson = { resource ->
+            if (!resource.isFile()) {
+                throw new GradleException("Missing advancement verification resource: ${resource}")
+            }
+            try {
+                return parser.parseText(resource.getText('UTF-8'))
+            } catch (Exception exception) {
+                throw new GradleException("Invalid JSON resource: ${resource}", exception)
+            }
+        }
+        def languages = languageFiles.collectEntries { locale, resource ->
+            def language = parseJson(resource)
+            if (!(language instanceof Map)) {
+                throw new GradleException("Language resource must be a JSON object: ${resource}")
+            }
+            [(locale): language]
+        }
+        advancementIds.each { id ->
+            def resource = new File(advancementDirectory, "${id}.json")
+            def advancement = parseJson(resource)
+            if (!(advancement instanceof Map)
+                || !(advancement.display instanceof Map)
+                || !(advancement.criteria instanceof Map)
+                || advancement.criteria.isEmpty()) {
+                throw new GradleException("Advancement must have display and nonempty criteria: ${resource}")
+            }
+            [title: 'title', description: 'desc'].each { field, suffix ->
+                def component = advancement.display[field]
+                def expectedKey = "advancement.templenihility.${id}.${suffix}".toString()
+                if (!(component instanceof Map) || component.translate != expectedKey) {
+                    throw new GradleException("Invalid ${field} translation in ${resource}: expected ${expectedKey}")
+                }
+                languages.each { locale, language ->
+                    if (!language.containsKey(expectedKey)) {
+                        throw new GradleException("Missing ${locale} advancement translation: ${expectedKey}")
+                    }
+                }
+            }
+        }
+    }
+}
+
 tasks.named('check') {
     dependsOn(verifyNoGameplayCommandRouting, verifyResourcesAndLanguages,
-        verifyRitualDefinitions, verifyExplorationDefinitions)
+        verifyRitualDefinitions, verifyExplorationDefinitions, verifyAdvancementDefinitions)
 }

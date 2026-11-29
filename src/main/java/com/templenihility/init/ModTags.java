@@ -7,6 +7,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.structure.Structure;
 
 public final class ModTags {
     private ModTags() {
@@ -34,6 +35,14 @@ public final class ModTags {
 
         private static TagKey<Block> tag(String name) {
             return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, name));
+        }
+    }
+
+    public static final class Structures {
+        public static final TagKey<Structure> NIHILITY_LANDMARKS = TagKey.create(Registries.STRUCTURE,
+            Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "nihility_landmarks"));
+
+        private Structures() {
         }
     }
 

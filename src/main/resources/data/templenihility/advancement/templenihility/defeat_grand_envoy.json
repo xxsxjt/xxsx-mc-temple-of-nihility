@@ -1,0 +1,34 @@
+{
+  "parent": "templenihility:templenihility/rift_adept",
+  "display": {
+    "icon": {
+      "id": "templenihility:temple_seal"
+    },
+    "title": {
+      "translate": "advancement.templenihility.defeat_grand_envoy.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.defeat_grand_envoy.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "defeat_grand_envoy": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "templenihility:nihility_grand_envoy"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 150
+  }
+}

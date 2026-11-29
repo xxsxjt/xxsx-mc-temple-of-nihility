@@ -1,0 +1,27 @@
+{
+  "parent": "templenihility:templenihility/root",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_altar"
+    },
+    "title": {
+      "translate": "advancement.templenihility.build_altar.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.build_altar.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "obtain_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_altar"
+          }
+        ]
+      }
+    }
+  }
+}

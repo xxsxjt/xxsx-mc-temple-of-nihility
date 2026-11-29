@@ -1,0 +1,36 @@
+{
+  "parent": "templenihility:templenihility/root",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_star_compass"
+    },
+    "title": {
+      "translate": "advancement.templenihility.discover_landmark.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.discover_landmark.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "discover_landmark": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "#templenihility:nihility_landmarks"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}
