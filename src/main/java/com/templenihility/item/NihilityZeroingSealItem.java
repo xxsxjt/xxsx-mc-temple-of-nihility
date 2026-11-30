@@ -4,9 +4,9 @@ import com.templenihility.TempleNihilityMod;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModEffects;
+import com.templenihility.init.ModParticles;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -74,8 +74,10 @@ public class NihilityZeroingSealItem extends Item {
                 mob.getNavigation().stop();
             }
             target.addEffect(new MobEffectInstance(ModEffects.ZEROED, 160));
-            serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
-                target.getX(), target.getY() + 0.8, target.getZ(), 16, 0.35, 0.5, 0.35, 0.02);
+            serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                target.getX(), target.getY() + 0.65, target.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+            serverLevel.sendParticles(ModParticles.CHAOS_GLINT.get(),
+                target.getX(), target.getY() + 0.5, target.getZ(), 4, 0.25, 0.3, 0.25, 0.015);
         }
 
         int maxPower = VoidPower.getMax(player);
@@ -97,14 +99,17 @@ public class NihilityZeroingSealItem extends Item {
             }
         }
         player.addEffect(new MobEffectInstance(ModEffects.STILLNESS, 120));
-        for (int i = 0; i < 48; i++) {
-            double angle = i * Math.PI * 2.0 / 48.0;
-            serverLevel.sendParticles(ParticleTypes.END_ROD,
-                player.getX() + Math.cos(angle) * PULSE_RADIUS, player.getY() + 0.3,
-                player.getZ() + Math.sin(angle) * PULSE_RADIUS, 1, 0.0, 0.1, 0.0, 0.01);
+        for (int i = 0; i < 24; i++) {
+            double angle = i * Math.PI * 2.0 / 24.0;
+            serverLevel.sendParticles(i % 4 == 0 ? ModParticles.ZERO_SIGIL.get() : ModParticles.NIHILITY_RIPPLE.get(),
+                player.getX() + Math.cos(angle) * PULSE_RADIUS, player.getY() + 0.18,
+                player.getZ() + Math.sin(angle) * PULSE_RADIUS, 0,
+                Math.cos(angle) * 0.025, 0.0, Math.sin(angle) * 0.025, 1.0);
         }
-        serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
-            player.getX(), player.getY() + 0.8, player.getZ(), 40, 1.0, 0.6, 1.0, 0.04);
+        serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
+            player.getX(), player.getY() + 0.55, player.getZ(), 3, 0.4, 0.18, 0.4, 0.008);
+        serverLevel.sendParticles(ModParticles.CHAOS_GLINT.get(),
+            player.getX(), player.getY() + 0.45, player.getZ(), 10, 0.7, 0.25, 0.7, 0.025);
         serverLevel.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
             SoundSource.PLAYERS, 1.0F, 0.65F);
         player.swing(hand, true);

@@ -67,7 +67,8 @@ public final class VoidPhaseEvents {
             applyServerFullPhase(player);
             clearNearbyMobTargets(player);
             keepAboveVoidFloor(player);
-            if (player.tickCount % 8 == 0) {
+            if (player.tickCount % 28 == 0
+                && (player.getDeltaMovement().horizontalDistanceSqr() > 0.0025 || player.tickCount % 84 == 0)) {
                 NihilityVisualEffects.voidPhaseTrail(player);
             }
         } else if (isPhaseActive(player)) {

@@ -156,7 +156,7 @@ public abstract class NihilityCreature extends PathfinderMob {
             updateDispositionState();
             tickCreatureAction();
             tickVoidResilience();
-            if (tickCount % 6 == 0) {
+            if (tickCount % 18 == 0) {
                 NihilityVisualEffects.creatureFlow(this);
             }
         }

@@ -11,6 +11,7 @@ import com.templenihility.client.screen.NihilityAltarScreen;
 import com.templenihility.client.screen.NihilityTerminalScreen;
 import com.templenihility.client.screen.NihilityTransportCoreScreen;
 import com.templenihility.client.screen.NihilityTradeScreen;
+import com.templenihility.effect.VoidPhaseEvents;
 import com.templenihility.init.ModEntities;
 import com.templenihility.init.ModItems;
 import com.templenihility.init.ModMenus;
@@ -118,6 +119,10 @@ public class ModClientEvents {
             sprites -> new NihilityParticle.Provider(sprites, NihilityParticle.Style.ABYSS));
         event.registerSpriteSet(ModParticles.CHAOS_GLINT.get(),
             sprites -> new NihilityParticle.Provider(sprites, NihilityParticle.Style.CHAOS));
+        event.registerSpriteSet(ModParticles.VOID_SLASH.get(),
+            sprites -> new NihilityParticle.Provider(sprites, NihilityParticle.Style.VOID_SLASH));
+        event.registerSpriteSet(ModParticles.ZERO_SIGIL.get(),
+            sprites -> new NihilityParticle.Provider(sprites, NihilityParticle.Style.ZERO_SIGIL));
     }
 
     private static void clientTick(ClientTickEvent.Post event) {
@@ -127,7 +132,7 @@ public class ModClientEvents {
                 ClientPacketDistributor.sendToServer(OpenTerminalPayload.INSTANCE);
             }
         }
-        // Subtle held-weapon Nihility erasure motes (restrained: 1 crisp mote flaking off weapon tip every 5 ticks)
+        // One weapon-matched accent below the sightline every 24 ticks, suppressed during full phase.
         if (!minecraft.isPaused() && minecraft.player != null && minecraft.level != null) {
             NihilityHudState.clientTick();
             var player = minecraft.player;
@@ -137,19 +142,18 @@ public class ModClientEvents {
                 || mainItem instanceof NihilityDagger
                 || mainItem instanceof NihilityAxe;
             long tick = minecraft.level.getGameTime();
-            if (holdingNihilityWeapon && tick % 5L == 0L) {
+            if (holdingNihilityWeapon && tick % 24L == 0L && !VoidPhaseEvents.hasFullPhase(player)) {
                 var look = player.getLookAngle();
-                double rightX = -look.z;
-                double rightZ = look.x;
-                double len = Math.max(0.001, Math.hypot(rightX, rightZ));
-                rightX /= len;
-                rightZ /= len;
-                double fwd = (mainItem instanceof NihilityGreatsword) ? 0.95 : 0.72;
-                double px = player.getX() + look.x * fwd + rightX * 0.42 + (minecraft.level.getRandom().nextDouble() - 0.5) * 0.14;
-                double py = player.getY() + 1.05 + (minecraft.level.getRandom().nextDouble() - 0.35) * 0.28;
-                double pz = player.getZ() + look.z * fwd + rightZ * 0.42 + (minecraft.level.getRandom().nextDouble() - 0.5) * 0.14;
-                var particle = (tick % 15L == 0L) ? ModParticles.NIHILITY_SHARD.get() : ModParticles.NIHILITY_MOTE.get();
-                minecraft.level.addParticle(particle, px, py, pz, 0.0, 0.018, 0.0);
+                double horizontalLength = Math.hypot(look.x, look.z);
+                double fwdX = horizontalLength > 0.001 ? look.x / horizontalLength : 0.0;
+                double fwdZ = horizontalLength > 0.001 ? look.z / horizontalLength : 1.0;
+                double px = player.getX() + fwdX * 0.82 - fwdZ * 0.48;
+                double py = player.getY() + 0.68;
+                double pz = player.getZ() + fwdZ * 0.82 + fwdX * 0.48;
+                var particle = mainItem instanceof NihilityGreatsword ? ModParticles.ABYSS_EMBER.get()
+                    : mainItem instanceof NihilityDagger ? ModParticles.CHAOS_GLINT.get()
+                    : ModParticles.NIHILITY_MOTE.get();
+                minecraft.level.addParticle(particle, px, py, pz, 0.0, 0.008, 0.0);
             }
         }
     }

@@ -1,0 +1,108 @@
+package com.templenihility;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+
+class VisualAssetsIntegrityTest {
+    private static final Path ASSETS = Path.of("src/main/resources/assets/templenihility");
+    private static final Pattern TEXTURES_ARRAY_PATTERN = Pattern.compile("\"textures\"\\s*:\\s*\\[([^\\]]*)\\]");
+    private static final Pattern QUOTED_STRING_PATTERN = Pattern.compile("\"([^\"]+)\"");
+    private static final List<String> EFFECTS = List.of(
+            "into_nihility", "melt_into_nihility", "hidden_in_nihility", "stillness", "zeroed");
+    private static final List<String> PARTICLES = List.of(
+            "nihility_mote", "nihility_ripple", "nihility_shard", "abyss_ember",
+            "chaos_glint", "void_slash", "zero_sigil");
+
+    @Test
+    void everyEffectHasAn18PixelGuiAtlasSpriteAndMatchingLegacyTexture() throws IOException {
+        for (String effect : EFFECTS) {
+            Path sprite = ASSETS.resolve("textures/gui/sprites/mob_effect/" + effect + ".png");
+            assertTransparentImage(sprite, 18);
+            Path legacy = ASSETS.resolve("textures/mob_effect/" + effect + ".png");
+            assertTrue(Files.isRegularFile(legacy), "Missing legacy effect texture: " + legacy);
+            assertArrayEquals(Files.readAllBytes(sprite), Files.readAllBytes(legacy),
+                    "GUI and legacy effect textures must match: " + effect);
+        }
+    }
+
+    @Test
+    void everyParticleReferencesItsOwnUnique32PixelTexture() throws IOException {
+        Set<String> textureIds = new HashSet<>();
+        Set<List<Integer>> imagePixels = new HashSet<>();
+        for (String particle : PARTICLES) {
+            Path definition = ASSETS.resolve("particles/" + particle + ".json");
+            assertTrue(Files.isRegularFile(definition), "Missing particle JSON: " + definition);
+            String raw = Files.readString(definition);
+            Matcher arrayMatcher = TEXTURES_ARRAY_PATTERN.matcher(raw);
+            assertTrue(arrayMatcher.find(), "Particle must declare a textures array: " + definition);
+            List<String> textures = new ArrayList<>();
+            Matcher strMatcher = QUOTED_STRING_PATTERN.matcher(arrayMatcher.group(1));
+            while (strMatcher.find()) {
+                textures.add(strMatcher.group(1));
+            }
+            assertEquals(1, textures.size(), "Expected one dedicated texture: " + definition);
+            String textureId = textures.get(0);
+            assertEquals("templenihility:" + particle, textureId,
+                    "Particle must reference its matching texture: " + definition);
+            assertTrue(textureIds.add(textureId), "Reused particle texture ID: " + textureId);
+            String textureName = textureId.substring("templenihility:".length());
+            BufferedImage image = assertTransparentImage(
+                    ASSETS.resolve("textures/particle/" + textureName + ".png"), 32);
+            List<Integer> pixels = java.util.Arrays.stream(
+                    image.getRGB(0, 0, 32, 32, null, 0, 32)).boxed().toList();
+            assertTrue(imagePixels.add(pixels), "Particle artwork must be distinct: " + textureId);
+        }
+        assertEquals(7, textureIds.size(), "Seven particles need seven unique textures");
+    }
+
+    private static BufferedImage assertTransparentImage(Path path, int size) throws IOException {
+        assertTrue(Files.isRegularFile(path), "Missing PNG: " + path);
+        BufferedImage image = ImageIO.read(path.toFile());
+        assertNotNull(image, "PNG must decode cleanly: " + path);
+        assertEquals(size, image.getWidth(), "Wrong PNG width: " + path);
+        assertEquals(size, image.getHeight(), "Wrong PNG height: " + path);
+        assertTrue(image.getColorModel().hasAlpha(), "PNG requires an alpha channel: " + path);
+        int transparent = 0;
+        int opaque = 0;
+        Set<Integer> visibleColors = new HashSet<>();
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int pixel = image.getRGB(x, y);
+                int alpha = pixel >>> 24;
+                if (alpha == 0) {
+                    transparent++;
+                }
+                if (alpha == 255) {
+                    opaque++;
+                }
+                if (alpha >= 128) {
+                    visibleColors.add(pixel & 0xFFFFFF);
+                }
+            }
+        }
+        assertTrue(transparent >= size * size / 8, "Needs a transparent background: " + path);
+        assertTrue(opaque >= 8, "Needs non-trivial opaque artwork: " + path);
+        assertTrue(visibleColors.size() >= 8, "Needs shaded, multicolor artwork: " + path);
+        for (int x : new int[] {0, size - 1}) {
+            for (int y : new int[] {0, size - 1}) {
+                assertEquals(0, image.getRGB(x, y) >>> 24, "Corner must be transparent: " + path);
+            }
+        }
+        return image;
+    }
+}

@@ -63,10 +63,10 @@ public class NihilityEnergyPrismBlock extends BaseEntityBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(3) != 0) {
+        if (random.nextInt(6) != 0) {
             return;
         }
-        level.addParticle(random.nextBoolean() ? ModParticles.NIHILITY_MOTE.get() : ModParticles.NIHILITY_RIPPLE.get(),
+        level.addParticle(random.nextBoolean() ? ModParticles.CHAOS_GLINT.get() : ModParticles.NIHILITY_RIPPLE.get(),
             pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.35,
             pos.getY() + 1.02 + random.nextDouble() * 0.22,
             pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.35,

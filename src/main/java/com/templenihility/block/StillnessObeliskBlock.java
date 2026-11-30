@@ -95,8 +95,9 @@ public class StillnessObeliskBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (random.nextInt(6) != 0) return;
         if (state.getValue(ACTIVE)) {
-            level.addParticle(ModParticles.NIHILITY_MOTE.get(),
+            level.addParticle(ModParticles.NIHILITY_RIPPLE.get(),
                 pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 1.2,
                 pos.getY() + 0.6 + random.nextDouble() * 0.8,
                 pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 1.2,
