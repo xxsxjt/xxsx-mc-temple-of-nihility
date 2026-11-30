@@ -4,7 +4,7 @@ license="AGPL-3.0-only"
 
 [[mods]]
 modId="templenihility"
-version="1.0.0-beta.14"
+version="1.0.0-beta.15"
 displayName="Temple of Nihility"
 logoFile="logo.png"
 logoBlur=false
@@ -13,6 +13,9 @@ description='''
 开发中测试版：内容、数值、结构与存档格式仍可能调整。
 '''
 authors="xxsx"
+
+[[mixins]]
+config="templenihility.mixins.json"
 
 [[dependencies.templenihility]]
 modId="neoforge"

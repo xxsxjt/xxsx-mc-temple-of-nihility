@@ -3,15 +3,16 @@
   "category": "equipment",
   "pattern": [
     "FTF",
-    "OAO",
+    "ZAO",
     "N N"
   ],
   "key": {
     "F": "templenihility:nihility_relic_fragment",
-    "T": "templenihility:temple_seal",
+    "T": "templenihility:nihility_singularity",
     "O": "templenihility:nihility_core",
     "A": "templenihility:shade_leggings",
-    "N": "minecraft:netherite_ingot"
+    "N": "minecraft:netherite_ingot",
+    "Z": "templenihility:abyssal_catalyst"
   },
   "result": {
     "id": "templenihility:nihility_leggings"

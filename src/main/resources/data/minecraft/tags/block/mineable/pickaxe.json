@@ -14,6 +14,15 @@
     "templenihility:nihility_vault",
     "templenihility:nihility_energy_prism",
     "templenihility:nihility_energy_cell",
-    "templenihility:nihility_transport_core"
+    "templenihility:nihility_transport_core",
+    "templenihility:stillness_obsidian",
+    "templenihility:void_rift_stone",
+    "templenihility:abyssal_basalt",
+    "templenihility:chaos_prism_block",
+    "templenihility:nihility_brick_stairs",
+    "templenihility:nihility_brick_slab",
+    "templenihility:nihility_brick_wall",
+    "templenihility:stillness_lantern",
+    "templenihility:stillness_obelisk"
   ]
 }

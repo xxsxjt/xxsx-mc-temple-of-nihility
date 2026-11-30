@@ -523,7 +523,7 @@ public final class PlayerWeaponActions {
                             living.getHealth(), living.getMaxHealth(), Math.max(stacksBefore, stacksAfter), interruptImmune);
 
                     if (executeTriggered && living.isAlive()) {
-                        float trueExecuteDmg = Math.max(6.0F, executeBonus);
+                        float trueExecuteDmg = executeBonus;
                         if (RelicBuildPolicy.shouldLethalZeroExecute(
                                 living.getHealth(), living.getMaxHealth(), Math.max(stacksBefore, stacksAfter), interruptImmune)) {
                             trueExecuteDmg = Math.max(trueExecuteDmg * 1.6F, living.getHealth() + 8.0F);
@@ -587,7 +587,7 @@ public final class PlayerWeaponActions {
         Set<Integer> waveHitIds = new HashSet<>();
         int hits = 0;
         float mult = RelicBuildPolicy.boundaryWaveDamageMultiplier(wave);
-        float flatBonus = RelicBuildPolicy.boundaryWaveFlatBonus(wave);
+        float maxHpBonus = RelicBuildPolicy.boundaryWavePercentMaxHpBonus(wave);
         for (LivingEntity living : candidates) {
             if (waveHitIds.contains(living.getId()) || hits >= MAX_ACTION_TARGETS) {
                 continue;
@@ -600,7 +600,7 @@ public final class PlayerWeaponActions {
                 continue;
             }
 
-            float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * mult + flatBonus);
+            float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * mult + living.getMaxHealth() * maxHpBonus);
             if (NihilityRelicEffects.isArmorShattered(living, now) || NihilityRelicEffects.isEchoed(living, now)) {
                 damage *= 1.35F;
             }

@@ -11,6 +11,10 @@ import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -30,10 +34,19 @@ public final class NihilityArmorEvents {
     private static final String ZERO_COUNTER_UNTIL = TempleNihilityMod.MOD_ID + ".ZeroCounterUntil";
     private static final String LAST_DODGE_AUDIO_TICK = TempleNihilityMod.MOD_ID + ".LastDodgeAudioTick";
 
+    private static final Identifier SET_HEALTH = Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "nihility_set_health");
+    private static final Identifier SET_ARMOR = Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "nihility_set_armor");
+
     public static void playerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (player.level().isClientSide()) {
             return;
+        }
+        RelicBuildPolicy.ArmorSetBonus bonus = getArmorSetBonus(player);
+        updateSetModifier(player.getAttribute(Attributes.MAX_HEALTH), SET_HEALTH, bonus.maxHealthBonus());
+        updateSetModifier(player.getAttribute(Attributes.ARMOR), SET_ARMOR, bonus.armorBonus());
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
         }
         if (player.tickCount % 10 == 0) {
             NihilityNetwork.syncHud(player);
@@ -41,10 +54,13 @@ public final class NihilityArmorEvents {
         if (player.tickCount % 20 != 0) {
             return;
         }
-        RelicBuildPolicy.ArmorSetBonus bonus = getArmorSetBonus(player);
         boolean twoSecondBeat = (player.tickCount % 40 == 0);
         if (bonus.twoPieceTier() >= 1) {
-            if (bonus.vpRegenPerTwoSeconds() >= 2) {
+            if (bonus.twoPieceTier() == 3) {
+                if (twoSecondBeat) {
+                    VoidPower.add(player, bonus.voidPowerRegen(VoidPower.getMax(player)));
+                }
+            } else if (bonus.vpRegenPerTwoSeconds() >= 2) {
                 VoidPower.add(player, bonus.vpRegenPerTwoSeconds() / 2);
             } else if (twoSecondBeat && bonus.vpRegenPerTwoSeconds() > 0) {
                 VoidPower.add(player, bonus.vpRegenPerTwoSeconds());
@@ -52,6 +68,9 @@ public final class NihilityArmorEvents {
             if (bonus.hasDebuffDecay()) {
                 accelerateHarmfulEffectDecay(player);
             }
+        }
+        if (bonus.fourPieceTier() == 3 && twoSecondBeat && VoidPower.get(player) > 0) {
+            player.heal(player.getMaxHealth() * 0.04F);
         }
         if (bonus.autoRepairIntervalSeconds() > 0) {
             boolean shouldRepair = bonus.autoRepairIntervalSeconds() == 1 || twoSecondBeat;
@@ -75,7 +94,7 @@ public final class NihilityArmorEvents {
             long counterUntil = attacker.getPersistentData().getLongOr(ZERO_COUNTER_UNTIL, 0L);
             if (counterUntil >= now) {
                 attacker.getPersistentData().remove(ZERO_COUNTER_UNTIL);
-                event.setAmount(event.getAmount() * 1.55F);
+                event.setAmount(event.getAmount() * 1.65F);
                 event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> 0.0F);
                 PlayerWeaponActions.applyExistenceReductionStacks(target, now, 3);
                 if (target.level() instanceof ServerLevel level) {
@@ -93,6 +112,9 @@ public final class NihilityArmorEvents {
             return;
         }
         RelicBuildPolicy.ArmorSetBonus bonus = getArmorSetBonus(player);
+        if (bonus.fourPieceTier() == 3) {
+            event.setAmount(event.getAmount() * 0.70F);
+        }
         if (bonus.fourPieceTier() <= 0 || bonus.dodgeChance() <= 0.0) {
             return;
         }
@@ -104,7 +126,8 @@ public final class NihilityArmorEvents {
             event.setCanceled(true);
             int invulnTicks = bonus.fourPieceTier() == 3 ? 12 : (bonus.fourPieceTier() == 2 ? 10 : 8);
             event.setInvulnerabilityTicks(invulnTicks);
-            VoidPower.add(player, bonus.dodgeRefund());
+            int refund = bonus.phaseDodgeRefund(VoidPower.getMax(player));
+            VoidPower.add(player, refund);
             if (bonus.hasZeroCounter()) {
                 player.getPersistentData().putLong(ZERO_COUNTER_UNTIL, now + 80L);
             }
@@ -117,9 +140,23 @@ public final class NihilityArmorEvents {
                 player.getPersistentData().putLong(LAST_DODGE_AUDIO_TICK, now);
             }
             NihilityVisualEffects.phaseDodgeBurst(player, playAudio);
-            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.PHASE_DODGE, bonus.dodgeRefund() - 1, "");
+            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.PHASE_DODGE, refund - 1, "");
         }
         VoidPower.syncArmorTooltipPower(player);
+    }
+
+    private static void updateSetModifier(AttributeInstance attribute, Identifier id, double amount) {
+        if (attribute == null) {
+            return;
+        }
+        AttributeModifier current = attribute.getModifier(id);
+        if (current != null && current.amount() == amount) {
+            return;
+        }
+        attribute.removeModifier(id);
+        if (amount > 0.0) {
+            attribute.addTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
     }
 
     public static RelicBuildPolicy.ArmorSetBonus getArmorSetBonus(Player player) {

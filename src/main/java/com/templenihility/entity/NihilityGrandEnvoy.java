@@ -221,7 +221,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
 
     private void activateRitualShield() {
         setRitualShieldCharges(GrandEnvoyActionPolicy.SHIELD_CHARGES);
-        heal(getMaxHealth() * 0.06F);
+        heal(getMaxHealth() * 0.035F);
         NihilityVisualEffects.grandEnvoyShieldRaised(this, GrandEnvoyActionPolicy.SHIELD_CHARGES);
     }
 
@@ -309,7 +309,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
                 && attacker.isAlive()
                 && distanceToSqr(attacker) <= 6.5 * 6.5) {
                 nextShieldReflectGameTime = now + 20L;
-                float reflectBase = Math.min(14.0F, Math.max(6.0F, incoming * GrandEnvoyActionPolicy.SHIELD_REFLECT_MULTIPLIER));
+                float reflectBase = Math.min(9.0F, Math.max(6.0F, incoming * GrandEnvoyActionPolicy.SHIELD_REFLECT_MULTIPLIER));
                 dealVoidStrike(level, attacker, reflectBase, 0.0F, false);
             }
         }

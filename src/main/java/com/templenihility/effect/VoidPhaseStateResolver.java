@@ -23,6 +23,10 @@ public final class VoidPhaseStateResolver {
         );
     }
 
+    public static boolean restoreWeakInvisibility(boolean wasInvisible, boolean hasVanillaInvisibility) {
+        return wasInvisible || hasVanillaInvisibility;
+    }
+
     private VoidPhaseStateResolver() {
     }
 }

@@ -5,10 +5,11 @@
     "E": "minecraft:echo_shard",
     "O": "minecraft:crying_obsidian",
     "C": "templenihility:nihility_crystal",
-    "N": "templenihility:nihility_core"
+    "N": "templenihility:nihility_resonance_core",
+    "S": "templenihility:nihility_singularity"
   },
   "pattern": [
-    "OEO",
+    "OSO",
     "CNC",
     "OEO"
   ],

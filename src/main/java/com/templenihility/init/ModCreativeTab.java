@@ -27,6 +27,11 @@ public class ModCreativeTab {
                 output.accept(ModItems.NIHILITY_CORE.get());
                 output.accept(ModItems.NIHILITY_RELIC_FRAGMENT.get());
                 output.accept(ModItems.NIHILITY_RESONANCE_CORE.get());
+                output.accept(ModItems.SAINT_HEART.get());
+                output.accept(ModItems.NIHILITY_SINGULARITY.get());
+                output.accept(ModItems.ABYSSAL_CATALYST.get());
+                output.accept(ModItems.NIHILITY_ZEROING_SEAL.get());
+                output.accept(ModItems.NIHILITY_NEGATIVE_MASS_CHARM.get());
                 output.accept(ModItems.NIHILITY_VAULT_EXPANSION.get());
                 output.accept(ModItems.ASHEN_SWORD.get());
                 output.accept(ModItems.ASHEN_AXE.get());
@@ -101,6 +106,15 @@ public class ModCreativeTab {
                 output.accept(ModItems.NIHILITY_ENVOY_SPAWN_EGG.get());
                 output.accept(ModItems.NIHILITY_GRAND_ENVOY_SPAWN_EGG.get());
                 output.accept(ModItems.NIHILITY_SAINT_SPAWN_EGG.get());
+                output.accept(ModBlocks.STILLNESS_OBSIDIAN.get());
+                output.accept(ModBlocks.VOID_RIFT_STONE.get());
+                output.accept(ModBlocks.ABYSSAL_BASALT.get());
+                output.accept(ModBlocks.CHAOS_PRISM_BLOCK.get());
+                output.accept(ModBlocks.NIHILITY_BRICK_STAIRS.get());
+                output.accept(ModBlocks.NIHILITY_BRICK_SLAB.get());
+                output.accept(ModBlocks.NIHILITY_BRICK_WALL.get());
+                output.accept(ModBlocks.STILLNESS_LANTERN.get());
+                output.accept(ModBlocks.STILLNESS_OBELISK.get());
                 output.accept(ModBlocks.NIHILITY_STONE.get());
                 output.accept(ModBlocks.NIHILITY_CRYSTAL_BLOCK.get());
                 output.accept(ModBlocks.NIHILITY_BRICKS.get());

@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "C": "templenihility:nihility_core",
+    "C": "templenihility:nihility_resonance_core",
     "X": "templenihility:nihility_crystal",
     "O": "minecraft:obsidian",
-    "S": "minecraft:shield"
+    "S": "minecraft:shield",
+    "A": "templenihility:nihility_singularity"
   },
   "pattern": [
-    "OXO",
+    "OAO",
     "XCS",
     "OXO"
   ],

@@ -6,6 +6,7 @@ import com.templenihility.block.NihilityEnergyCellBlock;
 import com.templenihility.block.NihilityEnergyPrismBlock;
 import com.templenihility.block.NihilityTransportCoreBlock;
 import com.templenihility.block.NihilityVaultBlock;
+import com.templenihility.block.StillnessObeliskBlock;
 import com.templenihility.item.NihilityAspect;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +21,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import java.util.function.Function;
@@ -148,6 +153,43 @@ public class ModBlocks {
             .lightLevel(state -> 7)
             .requiresCorrectToolForDrops()));
 
+    public static final DeferredBlock<Block> STILLNESS_OBSIDIAN = registerBlock("stillness_obsidian",
+        id -> new Block(blockProperties(id).strength(12.0f, 1200.0f).sound(SoundType.STONE)
+            .lightLevel(state -> 2).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<Block> VOID_RIFT_STONE = registerBlock("void_rift_stone",
+        id -> new Block(blockProperties(id).strength(4.5f, 12.0f).sound(SoundType.AMETHYST)
+            .lightLevel(state -> 7).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<Block> ABYSSAL_BASALT = registerBlock("abyssal_basalt",
+        id -> new Block(blockProperties(id).strength(4.5f, 12.0f).sound(SoundType.BASALT)
+            .lightLevel(state -> 4).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<Block> CHAOS_PRISM_BLOCK = registerBlock("chaos_prism_block",
+        id -> new Block(blockProperties(id).strength(3.0f, 9.0f).sound(SoundType.AMETHYST)
+            .lightLevel(state -> 11).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<StairBlock> NIHILITY_BRICK_STAIRS = registerBlock("nihility_brick_stairs",
+        id -> new StairBlock(NIHILITY_BRICKS.get().defaultBlockState(), blockProperties(id).strength(3.5f, 7.0f)
+            .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<SlabBlock> NIHILITY_BRICK_SLAB = registerBlock("nihility_brick_slab",
+        id -> new SlabBlock(blockProperties(id).strength(3.5f, 7.0f)
+            .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<WallBlock> NIHILITY_BRICK_WALL = registerBlock("nihility_brick_wall",
+        id -> new WallBlock(blockProperties(id).strength(3.5f, 7.0f)
+            .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<LanternBlock> STILLNESS_LANTERN = registerBlock("stillness_lantern",
+        id -> new LanternBlock(blockProperties(id).strength(3.5f, 7.0f).sound(SoundType.LANTERN)
+            .lightLevel(state -> 14).noOcclusion().requiresCorrectToolForDrops()));
+
+    public static final DeferredBlock<StillnessObeliskBlock> STILLNESS_OBELISK = registerBlock("stillness_obelisk",
+        id -> new StillnessObeliskBlock(blockProperties(id).strength(6.0f, 1200.0f).sound(SoundType.STONE)
+            .lightLevel(state -> state.getValue(StillnessObeliskBlock.ACTIVE) ? 10 : 2)
+            .requiresCorrectToolForDrops()));
+
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Function<Identifier, T> block) {
         DeferredBlock<T> toReturn = BLOCKS.register(name, block);
         registerBlockItem(name, toReturn);
@@ -155,6 +197,24 @@ public class ModBlocks {
     }
 
     private static <T extends Block> void registerBlockItem(String name, DeferredBlock<T> block) {
+        NihilityAspect aspect = switch (name) {
+            case "stillness_obsidian", "stillness_obelisk" -> NihilityAspect.NIHILITY;
+            case "void_rift_stone" -> NihilityAspect.VOID;
+            case "abyssal_basalt" -> NihilityAspect.ABYSS;
+            case "chaos_prism_block" -> NihilityAspect.CHAOS;
+            default -> null;
+        };
+        if (aspect != null) {
+            ModItems.ITEMS.register(name, id -> new BlockItem(block.get(), ModItems.itemProperties(id).useBlockDescriptionPrefix()) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                            Consumer<Component> tooltip, TooltipFlag flag) {
+                    tooltip.accept(aspect.line());
+                    tooltip.accept(Component.translatable("tooltip.templenihility." + name).withStyle(aspect.detailStyle()));
+                }
+            });
+            return;
+        }
         if ("nihility_altar".equals(name)) {
             ModItems.ITEMS.register(name, id -> new BlockItem(block.get(), ModItems.itemProperties(id).useBlockDescriptionPrefix()) {
                 @Override

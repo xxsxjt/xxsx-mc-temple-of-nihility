@@ -71,7 +71,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_core",
+          "name": "templenihility:temple_seal",
           "weight": 7,
           "functions": [
             {
@@ -161,7 +161,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_sword",
+          "name": "templenihility:rift_blade",
           "weight": 7,
           "functions": [
             {
@@ -176,7 +176,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_greatsword",
+          "name": "templenihility:ashen_sword",
           "weight": 6,
           "functions": [
             {
@@ -191,7 +191,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_dagger",
+          "name": "templenihility:ashen_axe",
           "weight": 7,
           "functions": [
             {
@@ -206,7 +206,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_pickaxe",
+          "name": "templenihility:rift_pickaxe",
           "weight": 7,
           "functions": [
             {
@@ -221,7 +221,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_axe",
+          "name": "templenihility:rift_axe",
           "weight": 6,
           "functions": [
             {
@@ -236,7 +236,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_helmet",
+          "name": "templenihility:shade_helmet",
           "weight": 6,
           "functions": [
             {
@@ -251,7 +251,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_chestplate",
+          "name": "templenihility:shade_chestplate",
           "weight": 5,
           "functions": [
             {
@@ -266,7 +266,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_leggings",
+          "name": "templenihility:shade_leggings",
           "weight": 5,
           "functions": [
             {
@@ -281,7 +281,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_boots",
+          "name": "templenihility:shade_boots",
           "weight": 6,
           "functions": [
             {
@@ -296,17 +296,17 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_crown",
+          "name": "templenihility:stillstone_helmet",
           "weight": 5
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_abyss_mantle",
+          "name": "templenihility:stillstone_chestplate",
           "weight": 6
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_eclipse_amulet",
+          "name": "templenihility:stillstone_boots",
           "weight": 6
         }
       ]
@@ -317,7 +317,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_core",
+          "name": "templenihility:temple_seal",
           "weight": 9
         },
         {
@@ -337,32 +337,32 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_hourglass",
+          "name": "minecraft:echo_shard",
           "weight": 7
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_soul_anchor",
+          "name": "templenihility:nihility_crystal",
           "weight": 7
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_resonance_core",
+          "name": "templenihility:nihility_rune",
           "weight": 8
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_barrier_core",
+          "name": "minecraft:diamond",
           "weight": 7
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_void_beacon",
+          "name": "minecraft:netherite_scrap",
           "weight": 7
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_abyssal_drum",
+          "name": "minecraft:golden_apple",
           "weight": 6
         },
         {

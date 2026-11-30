@@ -49,4 +49,24 @@ class VoidPhaseStateResolverTest {
 
         assertEquals(new VoidPhaseStateResolver.RestoredState(false, false, false, false, true), restored);
     }
+
+    @Test
+    void weakPhaseInvisibilityRestoresPreviousVisibility() {
+        assertEquals(false, VoidPhaseStateResolver.restoreWeakInvisibility(false, false));
+        assertEquals(true, VoidPhaseStateResolver.restoreWeakInvisibility(true, false));
+    }
+
+    @Test
+    void weakPhaseInvisibilityPreservesVanillaInvisibilityEffect() {
+        assertEquals(true, VoidPhaseStateResolver.restoreWeakInvisibility(false, true));
+    }
+
+    @Test
+    void fullPhaseRestoresSavedInvisibilityAlongsideVanillaEffect() {
+        var snapshot = new VoidPhaseStateResolver.Snapshot(true, true, true, true, false);
+
+        var restored = VoidPhaseStateResolver.resolve(snapshot, false, true, true, true);
+
+        assertEquals(new VoidPhaseStateResolver.RestoredState(true, true, true, true, true), restored);
+    }
 }

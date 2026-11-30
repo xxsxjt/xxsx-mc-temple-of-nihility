@@ -1,9 +1,14 @@
 package com.templenihility.world;
 
 import com.templenihility.TempleNihilityMod;
+import com.templenihility.blockentity.NihilityVaultBlockEntity;
 import com.templenihility.config.ModConfig;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.init.ModEntities;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -13,6 +18,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.BarrelBlock;
@@ -28,6 +34,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootTable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Procedural multi-archetype structure generator for Temple of Nihility.
@@ -36,6 +43,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * weathering/overgrowth themes, dynamic wing modules, secret sub-crypts, and 6 loot tiers.
  */
 public class TempleGenerator {
+    public static final Identifier WILD_VAULT_LOOT = Identifier.fromNamespaceAndPath(
+        TempleNihilityMod.MOD_ID, "chests/nihility_wild_vault");
     public static final ResourceKey<LootTable> SHRINE_CACHE_LOOT = ResourceKey.create(
         Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/nihility_shrine"));
     public static final ResourceKey<LootTable> TEMPLE_SUPPLIES_LOOT = ResourceKey.create(
@@ -86,7 +95,7 @@ public class TempleGenerator {
                 if (skipCorner) continue;
                 f.foundation(x, -1, z, 4);
                 if (Math.abs(x) == size + 1 || Math.abs(z) == size + 1) {
-                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                    f.put(x, 0, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
                 }
             }
         }
@@ -112,8 +121,8 @@ public class TempleGenerator {
                     f.put(x, 0, z, x == 0 ? runeBricks() : f.themedBrick(x, 0, z));
                 } else if (z == -6) {
                     f.put(x, 0, z, chiseled());
-                    f.put(x, 1, z, blackstoneWall());
-                    f.put(x, 2, z, Blocks.SOUL_LANTERN.defaultBlockState());
+                    f.put(x, 1, z, brickWall());
+                    f.put(x, 2, z, ModBlocks.STILLNESS_LANTERN.get().defaultBlockState());
                 }
             }
         }
@@ -127,7 +136,7 @@ public class TempleGenerator {
                     f.put(c[0], y, c[1], y == 1 || y == 6 ? chiseled() : pillar());
                 }
                 f.put(c[0], 7, c[1], f.accentTrim());
-                f.put(c[0], 8, c[1], blackstoneWall());
+                f.put(c[0], 8, c[1], brickWall());
                 f.put(c[0], 9, c[1], lamp());
             }
             for (int i = -size; i <= size; i++) {
@@ -151,7 +160,7 @@ public class TempleGenerator {
             }
             f.put(0, 9, 0, crystal());
             f.put(0, 10, 0, lamp());
-            f.put(0, 11, 0, blackstoneWall());
+            f.put(0, 11, 0, brickWall());
         } else if (style == 1) {
             // Style 1: Open Monolith Circle
             int[][] monoliths = {{-4, -2}, {-4, 2}, {4, -2}, {4, 2}, {-2, 4}, {2, 4}};
@@ -182,7 +191,7 @@ public class TempleGenerator {
                     f.put(s, y, -size, y == 4 ? lamp() : pillar());
                 }
                 f.put(s, 1, 0, chiseled());
-                f.put(s, 2, 0, Blocks.SOUL_LANTERN.defaultBlockState());
+                f.put(s, 2, 0, ModBlocks.STILLNESS_LANTERN.get().defaultBlockState());
             }
             f.put(0, 6, 4, crystal());
             f.put(0, 7, 4, lamp());
@@ -231,7 +240,7 @@ public class TempleGenerator {
                 } else if (inCamp) {
                     f.put(x, 0, z, ((x + z) & 1) == 0 ? stone() : f.themedBrick(x, 0, z));
                 } else if (skirt) {
-                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                    f.put(x, 0, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
                 }
             }
         }
@@ -283,7 +292,7 @@ public class TempleGenerator {
                     if (((x + z) & 1) == 0) {
                         f.put(x, topY + 1, z, f.themedBrick(x, topY + 1, z));
                     } else {
-                        f.put(x, topY + 1, z, blackstoneWall());
+                        f.put(x, topY + 1, z, brickWall());
                     }
                 }
             }
@@ -296,7 +305,7 @@ public class TempleGenerator {
         f.put(0, topY + 1, 0, chiseled());
         f.put(0, topY + 2, 0, crystal());
         f.put(0, topY + 3, 0, lamp());
-        f.put(0, topY + 4, 0, blackstoneWall());
+        f.put(0, topY + 4, 0, brickWall());
 
         // Ground floor furnishing + loot
         f.put(0, 1, 2, altar());
@@ -305,11 +314,11 @@ public class TempleGenerator {
 
         // Side armory camp awning + loot
         for (int z = -2; z <= 2; z++) {
-            f.put(7, 1, z, z == 0 ? chiseled() : blackstoneWall());
-            f.put(7, 2, z, blackstoneWall());
-            f.put(7, 3, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
-            f.put(6, 3, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
-            f.put(5, 3, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+            f.put(7, 1, z, z == 0 ? chiseled() : brickWall());
+            f.put(7, 2, z, brickWall());
+            f.put(7, 3, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
+            f.put(6, 3, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
+            f.put(5, 3, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
         }
         f.put(6, 1, -2, Blocks.SMITHING_TABLE.defaultBlockState());
         f.put(6, 1, 2, Blocks.ANVIL.defaultBlockState());
@@ -338,6 +347,15 @@ public class TempleGenerator {
 
         f.decorateThemeAccents(-4, 4, 1, topY, -4, 4);
 
+        // Rear smuggler alcove: the tower's rear wall remains a solid sightline break.
+        for (int x = -3; x <= 0; x++) {
+            for (int z = 4; z <= 7; z++) f.foundation(x, -1, z, 4);
+        }
+        carveChamber(f, -3, 0, 0, 4, 4, 7);
+        f.put(-2, 1, 7, crackedBricks());
+        f.put(-2, 2, 7, crackedBricks());
+        f.chest(-1, 1, 5, Direction.WEST, TEMPLE_SUPPLIES_LOOT);
+
         // Garrison
         f.spawn(0, 1, -2, 12, ModEntities.NIHILITY_BELIEVER.get(), 75);
         f.spawn(5, 1, 0, 12, ModEntities.NIHILITY_FOLLOWER.get(), 70);
@@ -356,7 +374,7 @@ public class TempleGenerator {
                 if (Math.abs(x) <= 4 && z >= -4 && z <= 2) {
                     f.put(x, 0, z, ((x + z) & 1) == 0 ? f.themedBrick(x, 0, z) : tiles());
                 } else {
-                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                    f.put(x, 0, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
                 }
             }
         }
@@ -367,7 +385,7 @@ public class TempleGenerator {
                 f.put(s, y, 2, y == 5 ? f.accentTrim() : pillar());
             }
             f.put(s, 6, -4, lamp());
-            f.put(s, 6, 2, blackstoneWall());
+            f.put(s, 6, 2, brickWall());
         }
         for (int x = -3; x <= 3; x++) {
             f.put(x, 5, -4, f.themedBrick(x, 5, -4));
@@ -452,11 +470,27 @@ public class TempleGenerator {
         f.put(-8, -4, 7, hangingLantern());
         f.chest(-9, -6, 7, Direction.EAST, VAULT_STASH_LOOT);
 
+        // Parallel eastern bypass, isolated from the sarcophagus and inner vault.
+        carveChamber(f, 6, 9, -7, -3, -1, 15);
+        for (int y = -6; y <= 1; y++) {
+            f.put(8, y, 0, bricks());
+            f.put(7, y, 0, Blocks.AIR.defaultBlockState());
+            f.ladder(7, y, 0, Direction.WEST);
+        }
+        f.put(7, 2, 0, Blocks.AIR.defaultBlockState());
+        f.put(7, 0, 0, Blocks.DARK_OAK_TRAPDOOR.defaultBlockState()
+            .setValue(TrapDoorBlock.HALF, Half.TOP));
+        f.put(6, -6, 10, crackedBricks());
+        f.put(6, -5, 10, crackedBricks());
+        f.chest(7, -6, 7, Direction.EAST, ARCANE_STUDY_LOOT);
+        f.barrel(8, -6, 13, Direction.UP, TEMPLE_SUPPLIES_LOOT);
+        f.wildVault(0, -6, 14);
+
         // Crypt guardians
         f.spawn(0, 1, -2, 10, ModEntities.NIHILITY_BELIEVER.get(), 75);
         f.spawn(-2, -6, 6, 12, ModEntities.NIHILITY_FOLLOWER.get(), 80);
-        f.spawn(2, -6, 8, 12, ModEntities.NIHILITY_ENVOY.get(), 75);
-        f.spawn(0, -6, 13, 10, ModEntities.NIHILITY_GRAND_ENVOY.get(), 55);
+        Mob boss = f.spawnBoss(0, -6, 13, 10, ModEntities.NIHILITY_ENVOY.get());
+        f.bindAllVaults(boss, ModEntities.NIHILITY_ENVOY.get().getDescriptionId(), f.map(0, -6, 13));
     }
 
     // ==================== 4. OBSERVATORY (星盘观星台 — 圆形台阶基座 + 浮空星环 + 典籍秘龛 + 65% 地窖) ====================
@@ -471,7 +505,7 @@ public class TempleGenerator {
                 if (d > r + 1.2) continue;
                 f.foundation(x, -1, z, 4);
                 if (d > r) {
-                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                    f.put(x, 0, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
                 } else if (d <= 2.4) {
                     f.put(x, 0, z, runeBricks());
                 } else if (d <= 5.2) {
@@ -489,7 +523,7 @@ public class TempleGenerator {
                 f.put(x, 1, z, Math.abs(x) <= 1 && Math.abs(z) <= 1 ? runeBricks() : chiseled());
             }
         }
-        f.put(0, 2, 0, altar());
+        f.put(0, 2, 0, ModBlocks.STILLNESS_OBELISK.get().defaultBlockState());
 
         // Outer pylons (4 cardinal or 8 octagonal depending on style)
         int[][] pylons = f.bp.styleVariant() == 0
@@ -551,13 +585,37 @@ public class TempleGenerator {
 
         f.decorateThemeAccents(-6, 6, 1, 8, -6, 6);
 
+        // Exterior mezzanine galleries: opaque screens separate ladders/caches from the boss.
+        for (int side : new int[]{-1, 1}) {
+            carveChamber(f, side < 0 ? -9 : 6, side < 0 ? -6 : 9, 4, 8, -5, 5);
+            for (int z = -5; z <= 5; z++) {
+                for (int y = 1; y <= 7; y++) f.put(side * 6, y, z, stillnessObsidian());
+            }
+            for (int x = 7; x <= 9; x++) {
+                for (int z = -5; z <= -3; z++) {
+                    f.foundation(side * x, -1, z, 4);
+                    f.put(side * x, 0, z, bricks());
+                }
+            }
+            for (int y = 1; y <= 5; y++) {
+                f.put(side * 9, y, -4, bricks());
+                f.put(side * 8, y, -4, Blocks.AIR.defaultBlockState());
+                f.ladder(side * 8, y, -4, side < 0 ? Direction.EAST : Direction.WEST);
+            }
+            f.put(side * 6, 5, 2, crackedBricks());
+            f.put(side * 6, 6, 2, crackedBricks());
+            f.chest(side * 7, 5, 3, side < 0 ? Direction.WEST : Direction.EAST, ARCANE_STUDY_LOOT);
+        }
+        f.wildVault(0, 2, 1);
+
         // Observatory guardians
         f.spawn(-3, 1, 3, 12, ModEntities.NIHILITY_FOLLOWER.get(), 75);
         f.spawn(3, 1, 3, 12, ModEntities.NIHILITY_ENVOY.get(), 70);
-        f.spawn(0, 1, -4, 12, ModEntities.NIHILITY_ENVOY.get(), 60);
+        Mob boss = f.spawnBoss(0, 1, -3, 10, ModEntities.NIHILITY_GRAND_ENVOY.get());
+        f.bindAllVaults(boss, ModEntities.NIHILITY_GRAND_ENVOY.get().getDescriptionId(), f.map(0, 1, -3));
     }
 
-    // ==================== 5. TEMPLE (虚无圣殿 — 旋转/镜像 + 4 主题 + 动态左右翼功能室 + 65% 地窖) ====================
+    // ==================== 5. TEMPLE / SANCTUM (虚无圣殿 — 旋转/镜像 + 4 主题 + 动态左右翼功能室 + 65% 地窖) ====================
     private static void generateTempleStructure(StructureFrame f) {
         int size = TempleLayoutPolicy.RADIUS; // 8
         f.clear(-size - 2, size + 2, 1, 18, -size - 4, size + 2);
@@ -567,7 +625,7 @@ public class TempleGenerator {
             for (int z = -size - 1; z <= size + 1; z++) {
                 f.foundation(x, -1, z, 4);
                 if (Math.abs(x) > size || Math.abs(z) > size) {
-                    f.put(x, 0, z, slab(Blocks.DEEPSLATE_TILE_SLAB));
+                    f.put(x, 0, z, slab(ModBlocks.NIHILITY_BRICK_SLAB.get()));
                 } else {
                     TempleLayoutPolicy.FloorZone zone = TempleLayoutPolicy.floorZone(x, z);
                     BlockState floor = switch (zone) {
@@ -629,6 +687,20 @@ public class TempleGenerator {
             }
         }
 
+        // Sanctum cloisters: two-block-wide side corridors behind solid stillness screens.
+        for (int side : new int[]{-1, 1}) {
+            f.clear(side < 0 ? -7 : 6, side < 0 ? -6 : 7, 1, 3, -7, 7);
+            for (int z = -7; z <= 7; z++) {
+                for (int y = 1; y <= 4; y++) f.put(side * 5, y, z, stillnessObsidian());
+                for (int x = 6; x <= 7; x++) f.put(side * x, 4, z, bricks());
+            }
+            for (int y = 1; y <= 2; y++) {
+                f.put(side * 6, y, -size, Blocks.AIR.defaultBlockState());
+                f.put(side * 6, y, size, crackedBricks());
+            }
+            f.chest(side * 7, 1, 6, side < 0 ? Direction.EAST : Direction.WEST, VAULT_STASH_LOOT);
+        }
+
         // Vaulted stepped roof + central lantern spire
         for (int step = 0; step <= 4; step++) {
             int y = 8 + step;
@@ -649,14 +721,14 @@ public class TempleGenerator {
         }
         f.put(0, 13, 0, crystal());
         f.put(0, 14, 0, lamp());
-        f.put(0, 15, 0, blackstoneWall());
+        f.put(0, 15, 0, brickWall());
 
         // Corner roof pinnacles
         for (int sx : new int[]{-size, size}) {
             for (int sz : new int[]{-size, size}) {
                 f.put(sx, 8, sz, pillar());
                 f.put(sx, 9, sz, lamp());
-                f.put(sx, 10, sz, blackstoneWall());
+                f.put(sx, 10, sz, brickWall());
             }
         }
 
@@ -669,8 +741,10 @@ public class TempleGenerator {
         furnishTempleWing(f, -1, f.bp.westModule());
         furnishTempleWing(f, 1, f.bp.eastModule());
 
-        // Ritual Hall Tier-II Altar + rear offering chests (away from trapdoor at (2,0,7))
-        f.put(0, 1, 5, altar());
+        // Sanctum obelisk, boss-bound vaults, and rear offering chests.
+        f.put(0, 1, 5, ModBlocks.STILLNESS_OBELISK.get().defaultBlockState());
+        f.wildVault(-1, 1, 5);
+        f.wildVault(1, 1, 5);
         for (int x = -2; x <= 2; x++) {
             f.put(x, 1, 7, Math.abs(x) == 2 ? pillar() : chiseled());
         }
@@ -686,11 +760,12 @@ public class TempleGenerator {
         f.decorateThemeAccents(-size, size, 1, 7, -size, size);
 
         // Temple residents & defenders
-        f.spawn(-5, 1, -1, 14, ModEntities.NIHILITY_BELIEVER.get(), Math.max(75, ModConfig.BELIEVER_SPAWN_CHANCE.get()));
-        f.spawn(5, 1, -1, 14, ModEntities.NIHILITY_FOLLOWER.get(), Math.max(70, ModConfig.FOLLOWER_SPAWN_CHANCE.get()));
+        f.spawn(-4, 1, -1, 14, ModEntities.NIHILITY_BELIEVER.get(), Math.max(75, ModConfig.BELIEVER_SPAWN_CHANCE.get()));
+        f.spawn(4, 1, -1, 14, ModEntities.NIHILITY_FOLLOWER.get(), Math.max(70, ModConfig.FOLLOWER_SPAWN_CHANCE.get()));
         f.spawn(0, 1, 0, 14, ModEntities.NIHILITY_FOLLOWER.get(), ModConfig.FOLLOWER_SPAWN_CHANCE.get());
         f.spawn(-2, 1, 5, 14, ModEntities.NIHILITY_ENVOY.get(), Math.max(60, ModConfig.ENVOY_SPAWN_CHANCE.get()));
-        f.spawn(2, 1, 5, 14, ModEntities.NIHILITY_GRAND_ENVOY.get(), Math.max(40, ModConfig.GRAND_ENVOY_SPAWN_CHANCE.get()));
+        Mob boss = f.spawnBoss(0, 1, 4, 10, ModEntities.NIHILITY_GRAND_ENVOY.get());
+        f.bindAllVaults(boss, ModEntities.NIHILITY_GRAND_ENVOY.get().getDescriptionId(), f.map(0, 1, 4));
     }
 
     private static void furnishTempleWing(StructureFrame f, int side, TempleVariationPolicy.SideModule module) {
@@ -727,8 +802,8 @@ public class TempleGenerator {
                 f.chest(wallX, 1, 0, towardCenter, VAULT_STASH_LOOT);
             }
             case VAULT_DEPOT -> {
-                f.put(wallX, 1, -3, ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
-                f.put(wallX, 1, 1, ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
+                f.put(wallX, 1, -3, ModBlocks.CHAOS_PRISM_BLOCK.get().defaultBlockState());
+                f.put(wallX, 1, 1, stillnessObsidian());
                 f.put(wallX, 1, -1, chiseled());
                 f.put(wallX, 2, -1, crystal());
                 f.chest(wallX, 1, -2, towardCenter, VAULT_STASH_LOOT);
@@ -790,11 +865,34 @@ public class TempleGenerator {
         buildComplexRoof(f, 6, 14, -4, 4, 7, false);
         buildComplexRoof(f, -4, 4, 7, 15, 8, false);
 
+        // Flanking stealth galleries and enclosed clerestory catwalks bypass the sanctum.
+        for (int side : new int[]{-1, 1}) {
+            int minX = side < 0 ? -15 : 11;
+            int maxX = side < 0 ? -11 : 15;
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = -6; z <= 6; z++) f.foundation(x, -1, z, 5);
+            }
+            carveChamber(f, minX, maxX, 0, 5, -6, 6);
+            carveChamber(f, minX, maxX, 6, 10, -6, 6);
+            for (int z = -5; z <= 5; z++) {
+                for (int y = 1; y <= 4; y++) f.put(side * 11, y, z, stillnessObsidian());
+            }
+            for (int y = 1; y <= 2; y++) {
+                f.put(side * 13, y, -6, Blocks.AIR.defaultBlockState());
+                f.put(side * 13, y, 6, crackedBricks());
+            }
+            for (int y = 1; y <= 7; y++) {
+                f.put(side * 14, y, -5, Blocks.AIR.defaultBlockState());
+                f.ladder(side * 14, y, -5, side < 0 ? Direction.EAST : Direction.WEST);
+            }
+            f.chest(side * 13, 7, 4, Direction.SOUTH, COMPLEX_RELICS_LOOT);
+        }
+
         // Grand Sanctum floating spire & celestial halo
         f.put(0, 12, 0, crystal());
         f.put(0, 13, 0, lamp());
         f.put(0, 14, 0, crystal());
-        f.put(0, 15, 0, blackstoneWall());
+        f.put(0, 15, 0, brickWall());
         for (int i = -2; i <= 2; i++) {
             f.put(i, 12, -2, glass());
             f.put(i, 12, 2, glass());
@@ -805,19 +903,21 @@ public class TempleGenerator {
         // South approach braziers
         for (int z = -14; z <= -6; z += 4) {
             f.put(-2, 1, z, chiseled());
-            f.put(-2, 2, z, Blocks.SOUL_LANTERN.defaultBlockState());
+            f.put(-2, 2, z, ModBlocks.STILLNESS_LANTERN.get().defaultBlockState());
             f.put(2, 1, z, chiseled());
-            f.put(2, 2, z, Blocks.SOUL_LANTERN.defaultBlockState());
+            f.put(2, 2, z, ModBlocks.STILLNESS_LANTERN.get().defaultBlockState());
         }
 
-        // Central Sanctum Tier-III Altar + 2 Sanctum Chests
-        f.put(0, 1, 0, altar());
+        // Central obelisk and two Saint-bound wild vaults.
+        f.put(0, 1, 0, ModBlocks.STILLNESS_OBELISK.get().defaultBlockState());
+        f.wildVault(-1, 1, 1);
+        f.wildVault(1, 1, 1);
         f.put(0, 9, 0, hangingLantern());
         f.chest(-3, 1, 3, Direction.NORTH, ARCANE_STUDY_LOOT);
         f.chest(3, 1, 3, Direction.NORTH, TEMPLE_SUPPLIES_LOOT);
 
-        // West Vault Wing (Functional Nihility Vault + 3 containers)
-        f.put(-10, 1, 0, ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
+        // West treasury: ordinary perimeter loot is reachable through the screened gallery.
+        f.put(-10, 1, 0, ModBlocks.CHAOS_PRISM_BLOCK.get().defaultBlockState());
         f.put(-10, 2, 0, crystal());
         f.put(-10, 6, 0, hangingLantern());
         f.chest(-13, 1, -2, Direction.EAST, VAULT_STASH_LOOT);
@@ -827,7 +927,7 @@ public class TempleGenerator {
         // East Energy Wing (Energy Prism + Transport Core + Energy Cell + 2 containers)
         f.put(9, 1, 0, ModBlocks.NIHILITY_ENERGY_PRISM.get().defaultBlockState());
         f.put(10, 1, 0, ModBlocks.NIHILITY_TRANSPORT_CORE.get().defaultBlockState());
-        f.put(11, 1, 0, ModBlocks.NIHILITY_ENERGY_CELL.get().defaultBlockState());
+        f.put(10, 1, 1, ModBlocks.NIHILITY_ENERGY_CELL.get().defaultBlockState());
         f.put(10, 6, 0, hangingLantern());
         f.chest(13, 1, -2, Direction.WEST, ARCANE_STUDY_LOOT);
         f.barrel(13, 1, 2, Direction.UP, TEMPLE_SUPPLIES_LOOT);
@@ -850,8 +950,8 @@ public class TempleGenerator {
         f.spawn(2, 1, -8, 16, ModEntities.NIHILITY_FOLLOWER.get(), 80);
         f.spawn(-9, 1, 2, 14, ModEntities.NIHILITY_ENVOY.get(), 75);
         f.spawn(9, 1, -2, 14, ModEntities.NIHILITY_ENVOY.get(), 75);
-        f.spawn(0, 1, 2, 16, ModEntities.NIHILITY_GRAND_ENVOY.get(), 70);
-        f.spawn(0, 1, 11, 14, ModEntities.NIHILITY_SAINT.get(), Math.max(45, ModConfig.SAINT_SPAWN_CHANCE.get()));
+        Mob boss = f.spawnBoss(0, 1, 2, 12, ModEntities.NIHILITY_SAINT.get());
+        f.bindAllVaults(boss, ModEntities.NIHILITY_SAINT.get().getDescriptionId(), f.map(0, 1, 2));
     }
 
     private static boolean isComplexRoomCorner(TempleComplexLayoutPolicy.Zone zone, int x, int z) {
@@ -926,6 +1026,7 @@ public class TempleGenerator {
         final BoundingBox bounds;
         final RandomSource random;
         final TempleVariationPolicy.Blueprint bp;
+        final List<BlockPos> wildVaults = new ArrayList<>();
 
         StructureFrame(ServerLevelAccessor level, BlockPos origin, BoundingBox bounds,
                        RandomSource random, TempleVariationPolicy.Blueprint bp) {
@@ -981,7 +1082,7 @@ public class TempleGenerator {
 
         BlockState themedBrick(int lx, int ly, int lz) {
             if (bp.hasCrystalAccentAt(lx, ly, lz)) {
-                return cryingObsidian();
+                return accentTrim();
             }
             if (bp.isCrackedAt(lx, ly, lz)) {
                 return crackedBricks();
@@ -991,15 +1092,15 @@ public class TempleGenerator {
 
         BlockState accentTrim() {
             return switch (bp.theme()) {
-                case INTACT_GILDED -> gilded();
-                case WEATHERED_RUIN -> chiseled();
-                case CRYSTAL_OVERGROWN -> cryingObsidian();
-                case ABYSSAL_SEALED -> runeBricks();
+                case INTACT_GILDED -> ModBlocks.CHAOS_PRISM_BLOCK.get().defaultBlockState();
+                case WEATHERED_RUIN -> stillnessObsidian();
+                case CRYSTAL_OVERGROWN -> ModBlocks.VOID_RIFT_STONE.get().defaultBlockState();
+                case ABYSSAL_SEALED -> ModBlocks.ABYSSAL_BASALT.get().defaultBlockState();
             };
         }
 
         BlockState stairs(Direction localFacing, Half half) {
-            return Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
+            return ModBlocks.NIHILITY_BRICK_STAIRS.get().defaultBlockState()
                 .setValue(StairBlock.FACING, mapDir(localFacing))
                 .setValue(StairBlock.HALF, half);
         }
@@ -1028,6 +1129,37 @@ public class TempleGenerator {
             }
         }
 
+        void wildVault(int lx, int ly, int lz) {
+            BlockPos p = map(lx, ly, lz);
+            if (!isInside(bounds, p)) return;
+            put(lx, ly, lz, ModBlocks.NIHILITY_VAULT.get().defaultBlockState());
+            wildVaults.add(p);
+        }
+
+        UUID guardianUuid(String bossNameKey, BlockPos bossPos) {
+            // Identical in every chunk's generation pass, regardless of generation order.
+            return UUID.nameUUIDFromBytes((TempleNihilityMod.MOD_ID + ":wild_guardian:"
+                + origin.asLong() + ":" + bossPos.asLong() + ":" + bossNameKey).getBytes(StandardCharsets.UTF_8));
+        }
+
+        void bindAllVaults(@Nullable Mob boss, String bossNameKey, BlockPos bossPos) {
+            UUID uuid = boss == null ? guardianUuid(bossNameKey, bossPos) : boss.getUUID();
+            for (BlockPos p : wildVaults) {
+                if (level.getBlockEntity(p) instanceof NihilityVaultBlockEntity vault) {
+                    // Rotation is bijective: every vault gets a distinct, chunk-order-independent seed.
+                    long lootSeed = origin.asLong() ^ Long.rotateLeft(p.asLong(), 21) ^ 0x6E6968696C697479L;
+                    vault.bindWildGuardian(uuid, bossNameKey, bossPos, WILD_VAULT_LOOT, lootSeed);
+                    vault.setChanged();
+                }
+            }
+        }
+
+        <T extends Mob> @Nullable Mob spawnBoss(int lx, int ly, int lz, int homeRadius, EntityType<T> type) {
+            BlockPos p = map(lx, ly, lz);
+            return spawnEntity(level, bounds, p, p, homeRadius, type, random, 100,
+                guardianUuid(type.getDescriptionId(), p));
+        }
+
         void decorateThemeAccents(int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
             if (bp.theme() == TempleVariationPolicy.Theme.CRYSTAL_OVERGROWN) {
                 int[] xs = {minX + 1, maxX - 1};
@@ -1051,8 +1183,8 @@ public class TempleGenerator {
             }
         }
 
-        <T extends Entity> void spawn(int lx, int ly, int lz, int homeRadius, EntityType<T> type, int spawnChance) {
-            spawnCreature(level, bounds, map(lx, ly, lz), origin, homeRadius, type, random, spawnChance);
+        <T extends Entity> @Nullable Mob spawn(int lx, int ly, int lz, int homeRadius, EntityType<T> type, int spawnChance) {
+            return spawnEntity(level, bounds, map(lx, ly, lz), origin, homeRadius, type, random, spawnChance, null);
         }
     }
 
@@ -1068,12 +1200,11 @@ public class TempleGenerator {
     private static BlockState crystal() { return ModBlocks.NIHILITY_CRYSTAL_BLOCK.get().defaultBlockState(); }
     private static BlockState lamp() { return ModBlocks.NIHILITY_LAMP.get().defaultBlockState(); }
     private static BlockState altar() { return ModBlocks.NIHILITY_ALTAR.get().defaultBlockState(); }
-    private static BlockState gilded() { return Blocks.GILDED_BLACKSTONE.defaultBlockState(); }
-    private static BlockState cryingObsidian() { return Blocks.CRYING_OBSIDIAN.defaultBlockState(); }
-    private static BlockState blackstoneWall() { return Blocks.POLISHED_BLACKSTONE_BRICK_WALL.defaultBlockState(); }
+    private static BlockState stillnessObsidian() { return ModBlocks.STILLNESS_OBSIDIAN.get().defaultBlockState(); }
+    private static BlockState brickWall() { return ModBlocks.NIHILITY_BRICK_WALL.get().defaultBlockState(); }
     private static BlockState slab(Block block) { return block.defaultBlockState(); }
     private static BlockState hangingLantern() {
-        return Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+        return ModBlocks.STILLNESS_LANTERN.get().defaultBlockState().setValue(LanternBlock.HANGING, true);
     }
 
     private static void placeBlock(ServerLevelAccessor level, BoundingBox placementBounds, BlockPos pos, BlockState state) {
@@ -1089,25 +1220,24 @@ public class TempleGenerator {
                 && pos.getZ() >= placementBounds.minZ() && pos.getZ() <= placementBounds.maxZ());
     }
 
-    private static <T extends Entity> void spawnCreature(ServerLevelAccessor level, BoundingBox placementBounds,
+    private static <T extends Entity> @Nullable Mob spawnEntity(ServerLevelAccessor level, BoundingBox placementBounds,
                                                          BlockPos pos, BlockPos home, int homeRadius,
                                                          EntityType<T> type,
-                                                         RandomSource random, int spawnChance) {
+                                                         RandomSource random, int spawnChance, @Nullable UUID entityUuid) {
         int chanceRoll = random.nextInt(100);
         float yaw = random.nextFloat() * 360.0F;
-        if (chanceRoll >= spawnChance || !isInside(placementBounds, pos)) {
-            return;
+        if (chanceRoll >= spawnChance || !isInside(placementBounds, pos) || level.isClientSide()) {
+            return null;
         }
-        if (!level.isClientSide()) {
-            T entity = type.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
-            if (entity != null) {
-                entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
-                if (entity instanceof PathfinderMob mob) {
-                    mob.setHomeTo(home, homeRadius);
-                    mob.setPersistenceRequired();
-                }
-                level.addFreshEntityWithPassengers(entity);
-            }
+        T entity = type.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+        if (!(entity instanceof Mob mob)) return null;
+        if (entityUuid != null) mob.setUUID(entityUuid);
+        mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
+        mob.setPersistenceRequired();
+        if (mob instanceof PathfinderMob pathfinder) {
+            pathfinder.setHomeTo(home, homeRadius);
         }
+        level.addFreshEntityWithPassengers(mob);
+        return mob;
     }
 }

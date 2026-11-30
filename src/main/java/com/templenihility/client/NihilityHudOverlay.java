@@ -41,7 +41,7 @@ public final class NihilityHudOverlay {
             graphics.fill(w - 2, 2, w, h - 2, edgeCol);
         }
 
-        if (!NihilityHudState.shouldRenderBar(player)) {
+        if (!NihilityHudState.shouldRenderBar(player) && NihilityHudState.power() >= 0) {
             return;
         }
 
@@ -53,6 +53,7 @@ public final class NihilityHudOverlay {
 
         int power = NihilityHudState.power();
         int maxPower = Math.max(1, NihilityHudState.maxPower());
+        boolean negativeDomain = power < 0;
         boolean lowEnergy = CombatFeedbackPolicy.isLowEnergy(power, maxPower);
         boolean flashing = NihilityHudState.energyFlashTicks() > 0;
         int bgCol = withAlpha(0x090B0E, (int) (alpha * 208.0F));
@@ -63,7 +64,7 @@ public final class NihilityHudOverlay {
         graphics.outline(x, y, BAR_WIDTH, BAR_HEIGHT, borderCol);
 
         // Energy numeric readout (left)
-        String energyText = power + "/" + maxPower;
+        String energyText = negativeDomain ? power + " / " + maxPower : power + "/" + maxPower;
         int labelCol = withAlpha(flashing ? 0xFFFFFF : (lowEnergy ? 0xFDA4AF : 0xE2E8F0), (int) (alpha * 245.0F));
         graphics.text(font, energyText, x + 5, y + 4, labelCol, false);
 
@@ -106,12 +107,13 @@ public final class NihilityHudOverlay {
         int trackY = y + BAR_HEIGHT - 6;
         int trackW = BAR_WIDTH - 8;
         graphics.fill(trackX, trackY, trackX + trackW, trackY + 3, withAlpha(0x1E293B, (int) (alpha * 220.0F)));
-        float ratio = Math.max(0.0F, Math.min(1.0F, power / (float) maxPower));
+        float ratio = (float) Math.min(1.0, Math.abs((double) power) / maxPower);
         int fillW = (int) Math.round(trackW * ratio);
         if (fillW > 0) {
-            int fillCore = flashing ? 0xDDD6FE : (lowEnergy ? 0xE11D48 : 0x8B5CF6);
+            int fillCore = negativeDomain ? 0xFFE11D48 : (flashing ? 0xDDD6FE : (lowEnergy ? 0xE11D48 : 0x8B5CF6));
             graphics.fill(trackX, trackY, trackX + fillW, trackY + 3, withAlpha(fillCore, (int) (alpha * 245.0F)));
-            graphics.fill(trackX, trackY, trackX + fillW, trackY + 1, withAlpha(0xF8FAFC, (int) (alpha * 230.0F)));
+            graphics.fill(trackX, trackY, trackX + fillW, trackY + 1,
+                withAlpha(negativeDomain ? 0xFFA855F7 : 0xF8FAFC, (int) (alpha * 230.0F)));
         }
 
         // 2. Stacked coalesced combat micro-toasts directly above the energy bar (max 3)

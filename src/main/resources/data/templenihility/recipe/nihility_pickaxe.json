@@ -3,15 +3,16 @@
   "category": "equipment",
   "pattern": [
     "CTC",
-    "OPO",
+    "ZPO",
     " N "
   ],
   "key": {
     "C": "templenihility:nihility_crystal",
-    "T": "templenihility:temple_seal",
+    "T": "templenihility:nihility_singularity",
     "O": "templenihility:nihility_core",
     "P": "templenihility:rift_pickaxe",
-    "N": "minecraft:netherite_ingot"
+    "N": "minecraft:netherite_ingot",
+    "Z": "templenihility:abyssal_catalyst"
   },
   "result": {
     "id": "templenihility:nihility_pickaxe"

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DRD",
+    "RCR",
+    "DSD"
+  ],
+  "key": {
+    "D": "templenihility:nihility_dust",
+    "R": "templenihility:nihility_rune",
+    "C": "templenihility:nihility_singularity",
+    "S": "templenihility:temple_seal"
+  },
+  "result": {
+    "id": "templenihility:nihility_zeroing_seal",
+    "count": 1
+  }
+}

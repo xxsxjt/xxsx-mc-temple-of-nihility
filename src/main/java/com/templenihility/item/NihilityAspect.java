@@ -11,6 +11,16 @@ public enum NihilityAspect {
     ABYSS("tooltip.templenihility.aspect.abyss", ChatFormatting.DARK_RED, ChatFormatting.RED, false);
 
     private static final Map<String, NihilityAspect> BY_TOOLTIP = Map.ofEntries(
+        Map.entry("tooltip.templenihility.saint_heart", ABYSS),
+        Map.entry("tooltip.templenihility.nihility_singularity", VOID),
+        Map.entry("tooltip.templenihility.abyssal_catalyst", CHAOS),
+        Map.entry("tooltip.templenihility.nihility_zeroing_seal", NIHILITY),
+        Map.entry("tooltip.templenihility.nihility_negative_mass_charm", CHAOS),
+        Map.entry("tooltip.templenihility.stillness_obsidian", NIHILITY),
+        Map.entry("tooltip.templenihility.void_rift_stone", VOID),
+        Map.entry("tooltip.templenihility.abyssal_basalt", ABYSS),
+        Map.entry("tooltip.templenihility.chaos_prism_block", CHAOS),
+        Map.entry("tooltip.templenihility.stillness_obelisk", NIHILITY),
         Map.entry("tooltip.templenihility.nihility_vault_expansion", VOID),
         Map.entry("tooltip.templenihility.nihility_lantern", VOID),
         Map.entry("tooltip.templenihility.nihility_recovery_orb", ABYSS),

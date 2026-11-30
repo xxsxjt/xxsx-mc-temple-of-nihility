@@ -258,7 +258,7 @@ public class NihilitySaint extends NihilityCreature {
             entityData.set(DATA_SWORDS_GUARD_TICKS, guard - 1);
         }
 
-        // 6-Wing Phase Refraction Cocoon: absorbs 80% burst dmg, then snaps wide open firing counter-feathers!
+        // 6-Wing Phase Refraction Cocoon: absorbs 55% burst dmg, then snaps wide open firing counter-feathers!
         int shield = getWingShieldTicks();
         if (shield > 0) {
             int nextShield = shield - 1;
@@ -919,13 +919,13 @@ public class NihilitySaint extends NihilityCreature {
                 return false;
             }
         }
-        // If 6-Wing Phase Refraction Cocoon is folded shut, absorb 80% into counter-blade energy!
+        // If 6-Wing Phase Refraction Cocoon is folded shut, absorb 55% into counter-blade energy!
         boolean bypass = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         if (!bypass && isWingShieldActive() && amount > 0.0F) {
-            wingShieldAbsorbed = Math.min(260.0F, wingShieldAbsorbed + amount * 0.80F);
+            wingShieldAbsorbed = Math.min(130.0F, wingShieldAbsorbed + amount * 0.55F);
             level.playSound(null, getX(), getY(), getZ(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.9F, 1.35F);
-            amount *= 0.20F;
+            amount *= 0.45F;
         }
         float beforeHp = getHealth();
         boolean hurt = super.hurtServer(level, source, amount);
@@ -939,7 +939,7 @@ public class NihilitySaint extends NihilityCreature {
                 recentBurstDamage += lost;
             }
             // Organic pressure response: heavy burst triggers 6-Wing Phase Refraction Cocoon!
-            if (recentBurstDamage >= 75.0F && gameTime >= nextWingShieldGameTime && !hasActiveCreatureAction()) {
+            if (recentBurstDamage >= 125.0F && gameTime >= nextWingShieldGameTime && !hasActiveCreatureAction()) {
                 activateWingRefractionShield(level, gameTime);
             }
         }

@@ -336,7 +336,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_dagger",
+          "name": "templenihility:rift_pickaxe",
           "weight": 4,
           "functions": [
             {
@@ -403,7 +403,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_abyssal_drum",
+          "name": "templenihility:temple_seal",
           "weight": 4
         }
       ]

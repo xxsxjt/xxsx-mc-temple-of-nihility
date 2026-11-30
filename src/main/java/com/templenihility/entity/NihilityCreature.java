@@ -6,6 +6,10 @@ import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.CreatureActionPolicy.Phase;
 import com.templenihility.action.CreatureCombatPolicy;
 import com.templenihility.compat.CuriosCompat;
+import com.templenihility.blockentity.NihilityVaultBlockEntity;
+import com.templenihility.storage.VaultGuardianRegistry;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import com.templenihility.config.ModConfig;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.init.ModItems;
@@ -167,6 +171,36 @@ public abstract class NihilityCreature extends PathfinderMob {
             if (getHealth() < getMaxHealth()) {
                 float regen = tier >= 5 ? getMaxHealth() * 0.002F : getMaxHealth() * 0.003F;
                 heal(regen);
+            }
+        }
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        // Respect canceled death events and avoid recording still-living creatures.
+        if (!this.dead || !(level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        VaultGuardianRegistry.markDefeated(serverLevel, getUUID());
+        ChunkPos center = ChunkPos.containing(blockPosition());
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(center.x() + dx, center.z() + dz);
+                if (chunk == null) continue;
+                for (var blockEntity : List.copyOf(chunk.getBlockEntities().values())) {
+                    if (!(blockEntity instanceof NihilityVaultBlockEntity vault)
+                        || !getUUID().equals(vault.getGuardianUuid())
+                        || !vault.tryUnlockIfGuardianDefeated(serverLevel)) {
+                        continue;
+                    }
+                    Vec3 vaultCenter = Vec3.atCenterOf(vault.getBlockPos());
+                    for (ServerPlayer player : serverLevel.players()) {
+                        if (player.distanceToSqr(vaultCenter) <= 48.0 * 48.0) {
+                            player.sendSystemMessage(Component.translatable("message.templenihility.vault_boss_unlocked", getDisplayName()));
+                        }
+                    }
+                }
             }
         }
     }

@@ -39,6 +39,31 @@ public class TradeManager {
 
         // 2级交易 - 中级物资
         TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 28),
+            new ItemStack(ModItems.ASHEN_SWORD.get(), 1), 2));
+        TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 28),
+            new ItemStack(ModItems.ASHEN_AXE.get(), 1), 2));
+        TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 28),
+            new ItemStack(ModItems.ASHEN_PICKAXE.get(), 1), 2));
+        TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 24),
+            new ItemStack(ModItems.STILLSTONE_HELMET.get(), 1), 2));
+        TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 36),
+            new ItemStack(ModItems.STILLSTONE_CHESTPLATE.get(), 1), 2));
+        TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 32),
+            new ItemStack(ModItems.STILLSTONE_LEGGINGS.get(), 1), 2));
+        TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 24),
+            new ItemStack(ModItems.STILLSTONE_BOOTS.get(), 1), 2));
+        TIER_2_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_SHARD.get(), 32),
+            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 1), 2));
+
+        TIER_2_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_SHARD.get(), 15),
             new ItemStack(Items.DIAMOND, 1), 2));
         TIER_2_OFFERS.add(new TradeOffer(
@@ -55,6 +80,13 @@ public class TradeManager {
             new ItemStack(ModItems.NIHILITY_RELIC_FRAGMENT.get(), 1), 2));
 
         // 3级交易 - 高级物资
+        TIER_3_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 2),
+            new ItemStack(ModItems.TEMPLE_SEAL.get(), 2), 3));
+        TIER_3_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 1),
+            new ItemStack(ModItems.NIHILITY_RUNE.get(), 3), 3));
+
         TIER_3_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 1),
             new ItemStack(Items.ENDER_PEARL, 4), 3));
@@ -83,6 +115,13 @@ public class TradeManager {
         // 4级交易 - 顶级物资
         TIER_4_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 5),
+            new ItemStack(Items.ECHO_SHARD, 2), 4));
+        TIER_4_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 6),
+            new ItemStack(ModItems.SHADE_BOOTS.get(), 1), 4));
+
+        TIER_4_OFFERS.add(new TradeOffer(
+            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 5),
             new ItemStack(Items.NETHERITE_INGOT, 1), 4));
         TIER_4_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 8),
@@ -98,7 +137,7 @@ public class TradeManager {
             new ItemStack(ModItems.NIHILITY_AEGIS_CHARM.get(), 1), 4));
         TIER_4_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 6),
-            new ItemStack(ModItems.NIHILITY_ABYSSAL_DRUM.get(), 1), 4));
+            new ItemStack(ModItems.RIFT_AXE.get(), 1), 4));
         TIER_4_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 8),
             new ItemStack(ModItems.NIHILITY_PEARL_BELT.get(), 1), 4));
@@ -107,7 +146,7 @@ public class TradeManager {
             new ItemStack(ModItems.NIHILITY_SENTINEL_EYE.get(), 1), 4));
         TIER_4_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 9),
-            new ItemStack(ModItems.NIHILITY_RESONANCE_CORE.get(), 1), 4));
+            new ItemStack(ModItems.SHADE_CHESTPLATE.get(), 1), 4));
 
         // 5级交易 - 传说物资
         TIER_5_OFFERS.add(new TradeOffer(
@@ -118,19 +157,19 @@ public class TradeManager {
             new ItemStack(Items.TOTEM_OF_UNDYING, 1), 5));
         TIER_5_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 12),
-            new ItemStack(ModItems.NIHILITY_ECLIPSE_AMULET.get(), 1), 5));
+            new ItemStack(ModItems.RIFT_BLADE.get(), 1), 5));
         TIER_5_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 12),
             new ItemStack(ModItems.NIHILITY_STAR_COMPASS.get(), 1), 5));
         TIER_5_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 14),
-            new ItemStack(ModItems.NIHILITY_VOID_BEACON.get(), 1), 5));
+            new ItemStack(ModItems.RIFT_PICKAXE.get(), 1), 5));
         TIER_5_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 16),
-            new ItemStack(ModItems.NIHILITY_CROWN.get(), 1), 5));
+            new ItemStack(ModItems.SHADE_HELMET.get(), 1), 5));
         TIER_5_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 16),
-            new ItemStack(ModItems.NIHILITY_ABYSS_MANTLE.get(), 1), 5));
+            new ItemStack(ModItems.SHADE_LEGGINGS.get(), 1), 5));
         TIER_5_OFFERS.add(new TradeOffer(
             new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 10),
             new ItemStack(ModItems.NIHILITY_TRADER_SEAL.get(), 1), 5));

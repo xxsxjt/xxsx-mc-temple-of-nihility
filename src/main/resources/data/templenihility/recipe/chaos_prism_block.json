@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CRC",
+    "RAR",
+    "CRC"
+  ],
+  "key": {
+    "C": "templenihility:nihility_crystal",
+    "R": "templenihility:nihility_rune",
+    "A": "templenihility:abyssal_catalyst"
+  },
+  "result": {
+    "id": "templenihility:chaos_prism_block",
+    "count": 4
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ODO",
+    "DCD",
+    "ODO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "D": "templenihility:nihility_dust",
+    "C": "templenihility:nihility_core"
+  },
+  "result": {
+    "id": "templenihility:stillness_obsidian",
+    "count": 4
+  }
+}
