@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.templenihility.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerVoidPhaseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

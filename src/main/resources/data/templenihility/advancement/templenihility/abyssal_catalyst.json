@@ -1,0 +1,30 @@
+{
+  "parent": "templenihility:templenihility/forge_nihility_core",
+  "display": {
+    "icon": {
+      "id": "templenihility:abyssal_catalyst"
+    },
+    "title": {
+      "translate": "advancement.templenihility.abyssal_catalyst.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.abyssal_catalyst.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "obtain_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:abyssal_catalyst"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 350
+  }
+}

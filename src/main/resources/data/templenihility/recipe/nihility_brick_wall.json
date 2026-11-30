@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB",
+    "BBB"
+  ],
+  "key": {
+    "B": "templenihility:nihility_bricks"
+  },
+  "result": {
+    "id": "templenihility:nihility_brick_wall",
+    "count": 6
+  }
+}

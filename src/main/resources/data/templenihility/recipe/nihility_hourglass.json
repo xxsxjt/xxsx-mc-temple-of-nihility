@@ -4,9 +4,9 @@
   "key": {
     "G": "minecraft:glass",
     "D": "templenihility:nihility_dust",
-    "C": "templenihility:nihility_crystal",
+    "C": "templenihility:nihility_singularity",
     "K": "minecraft:clock",
-    "N": "templenihility:nihility_core"
+    "N": "templenihility:nihility_resonance_core"
   },
   "pattern": [
     "GCG",

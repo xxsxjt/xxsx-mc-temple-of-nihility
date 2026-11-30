@@ -8,6 +8,7 @@ import com.templenihility.action.CreatureProjectileDefenseService;
 import com.templenihility.config.ModConfig;
 import com.templenihility.blockentity.NihilityVaultBlockEntity;
 import com.templenihility.entity.NihilityCreature;
+import com.templenihility.entity.ContainerGuardPolicy;
 import com.templenihility.compat.CuriosCompat;
 import com.templenihility.compat.WaystonesCompat;
 import com.templenihility.init.ModBlocks;
@@ -54,7 +55,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
@@ -174,16 +178,30 @@ public class TempleNihilityMod {
             return;
         }
 
-        BlockPos pos = event.getPos();
-        BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (!(blockEntity instanceof RandomizableContainerBlockEntity)) {
+        if (event.getHand() == InteractionHand.MAIN_HAND) {
+            alertContainerGuards(level, event.getPos(), player, false);
+        }
+    }
+
+    private static void alertContainerGuards(ServerLevel level, BlockPos pos, ServerPlayer player, boolean breaking) {
+        if (player.isCreative() || player.isSpectator()) {
             return;
         }
-
-        AABB alertArea = player.getBoundingBox().inflate(16.0, 8.0, 16.0);
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        boolean wildVault = blockEntity instanceof NihilityVaultBlockEntity vault
+            && (vault.isBossLocked() || vault.hasPendingWildLoot() || !vault.getGuardianNameKey().isEmpty());
+        if (!wildVault && !(blockEntity instanceof ChestBlockEntity) && !(blockEntity instanceof BarrelBlockEntity)) {
+            return;
+        }
+        boolean hidden = player.hasEffect(ModEffects.HIDDEN_IN_NIHILITY);
+        boolean fullPhase = VoidPhaseEvents.hasFullPhase(player);
+        Vec3 center = Vec3.atCenterOf(pos);
         boolean alerted = false;
-        for (NihilityCreature creature : level.getEntitiesOfClass(NihilityCreature.class, alertArea)) {
-            if (creature.isAlive()) {
+        for (NihilityCreature creature : level.getEntitiesOfClass(NihilityCreature.class,
+            new AABB(pos).inflate(24.0), NihilityCreature::isAlive)) {
+            double radius = ContainerGuardPolicy.detectionRadius(wildVault, breaking, player.isShiftKeyDown(),
+                hidden, fullPhase, creature.hasLineOfSight(player));
+            if (ContainerGuardPolicy.shouldAlert(creature.distanceToSqr(center), radius)) {
                 alerted |= creature.becomeHostileTo(player);
             }
         }
@@ -228,12 +246,19 @@ public class TempleNihilityMod {
 
     @SubscribeEvent
     public void onBreakBlock(BreakBlockEvent event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel
+            && event.getPlayer() instanceof ServerPlayer player) {
+            alertContainerGuards(serverLevel, event.getPos(), player, true);
+        }
         if (!(event.getLevel() instanceof Level level)
             || !event.getState().is(ModBlocks.NIHILITY_VAULT.get())
             || !(level.getBlockEntity(event.getPos()) instanceof NihilityVaultBlockEntity vault)) {
             return;
         }
 
+        if (level instanceof ServerLevel serverLevel && vault.tryUnlockIfGuardianDefeated(serverLevel)) {
+            event.getPlayer().sendSystemMessage(Component.translatable("message.templenihility.vault_boss_unlocked"));
+        }
         if (!com.templenihility.storage.NihilityVaultNetwork.canAccess(java.util.List.of(vault), event.getPlayer())) {
             event.setCanceled(true);
             event.setNotifyClient(true);

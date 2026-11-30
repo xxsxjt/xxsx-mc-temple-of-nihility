@@ -1,6 +1,12 @@
 package com.templenihility.effect;
 
 import com.templenihility.TempleNihilityMod;
+import com.templenihility.block.StillnessObeliskBlock;
+import com.templenihility.energy.NegativeEntropyPolicy;
+import com.templenihility.energy.VoidPower;
+import com.templenihility.init.ModBlocks;
+import com.templenihility.init.ModEffects;
+import com.templenihility.item.NihilityZeroingSealItem;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,15 +14,23 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +57,12 @@ public final class NihilityRelicEffects {
     private static final String STASIS_UNTIL = PREFIX + "StasisUntil";
     private static final String ARMOR_SHATTER_UNTIL = PREFIX + "ArmorShatterUntil";
     private static final int MAX_FIELD_TARGETS = 32;
+    private static final AttributeModifier NEGATIVE_MASS_GRAVITY = new AttributeModifier(
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "negative_mass_gravity"),
+        -0.35, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier NEGATIVE_MASS_FALL = new AttributeModifier(
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "negative_mass_fall"),
+        -0.85, AttributeModifier.Operation.ADD_VALUE);
 
     private static final Map<UUID, RiftField> RIFT_FIELDS = new HashMap<>();
     private static final Map<UUID, DrumState> DRUM_STATES = new HashMap<>();
@@ -164,6 +184,33 @@ public final class NihilityRelicEffects {
             return;
         }
 
+        boolean negativeMass = VoidPower.canOverdraft(player);
+        updateCarriedModifier(player, Attributes.GRAVITY, NEGATIVE_MASS_GRAVITY, negativeMass);
+        updateCarriedModifier(player, Attributes.FALL_DAMAGE_MULTIPLIER, NEGATIVE_MASS_FALL, negativeMass);
+        // Normalize stored debt immediately when the enabling charm is removed.
+        int power = VoidPower.get(player);
+        var shieldCapacity = player.getAttribute(Attributes.MAX_ABSORPTION);
+        if (shieldCapacity != null && player.getAbsorptionAmount() <= 0.0F
+            && shieldCapacity.hasModifier(NihilityZeroingSealItem.SHIELD_CAPACITY_ID)) {
+            shieldCapacity.removeModifier(NihilityZeroingSealItem.SHIELD_CAPACITY_ID);
+        }
+        if (player.tickCount % 60 == 0) {
+            pulseStillnessObelisk(player);
+        }
+        if (player.tickCount % 20 == 0 && player.hasEffect(ModEffects.STILLNESS)) {
+            if (power < 0) {
+                int recovery = Math.max(1, (int) Math.ceil(VoidPower.getMax(player) * 0.05));
+                VoidPower.addSigned(player, Math.min(-power, recovery));
+            }
+            for (Projectile projectile : player.level().getEntitiesOfClass(Projectile.class,
+                    player.getBoundingBox().inflate(8.0), candidate -> candidate.isAlive()
+                        && candidate.distanceToSqr(player) <= 64.0
+                        && candidate.getOwner() instanceof LivingEntity owner && isHostile(owner))) {
+                projectile.setDeltaMovement(projectile.getDeltaMovement().scale(0.70));
+                projectile.hurtMarked = true;
+            }
+        }
+
         long now = player.level().getGameTime();
         if (hasBarrier(player, now)) {
             if (player.tickCount % 10 == 0) {
@@ -228,6 +275,11 @@ public final class NihilityRelicEffects {
             return;
         }
 
+        // Vanilla armor clamps at zero; Zeroed must still expose unarmored targets.
+        if (target.hasEffect(ModEffects.ZEROED)) {
+            event.setAmount(event.getAmount() * 1.25F);
+        }
+
         long now = target.level().getGameTime();
         if (isArmorShattered(target, now)) {
             event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> reduction * 0.60F);
@@ -235,6 +287,11 @@ public final class NihilityRelicEffects {
 
         Entity sourceEntity = event.getSource().getEntity();
         if (sourceEntity instanceof Player attacker) {
+            int power = VoidPower.get(attacker);
+            if (power < 0) {
+                event.setAmount((float) (event.getAmount()
+                    * NegativeEntropyPolicy.damageMultiplier(power, VoidPower.getMax(attacker))));
+            }
             float multiplier = 1.0F;
             if (isActive(attacker, WAR_RESONANCE_UNTIL, now)) {
                 multiplier += 0.20F;
@@ -257,6 +314,12 @@ public final class NihilityRelicEffects {
 
         if (!(target instanceof Player player)) {
             return;
+        }
+
+        int power = VoidPower.get(player);
+        if (power < 0) {
+            event.setAmount((float) (event.getAmount()
+                * NegativeEntropyPolicy.incomingDamageMultiplier(power, VoidPower.getMax(player))));
         }
 
         if (isActive(player, WAR_RESONANCE_UNTIL, now)) {
@@ -304,6 +367,33 @@ public final class NihilityRelicEffects {
         clearTransientMaps(event.getOriginal().getUUID());
         clearTransientMaps(event.getEntity().getUUID());
         clearPlayerState(event.getEntity());
+    }
+
+    private static void updateCarriedModifier(Player player, Holder<Attribute> attribute,
+                                               AttributeModifier modifier, boolean carried) {
+        var instance = player.getAttribute(attribute);
+        if (instance == null) {
+            return;
+        }
+        if (carried && !instance.hasModifier(modifier.id())) {
+            instance.addTransientModifier(modifier);
+        } else if (!carried && instance.hasModifier(modifier.id())) {
+            instance.removeModifier(modifier.id());
+        }
+    }
+
+    private static void pulseStillnessObelisk(Player player) {
+        BlockPos center = player.blockPosition();
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-8, -4, -8), center.offset(8, 4, 8))) {
+            if (!player.level().hasChunkAt(pos)) {
+                continue;
+            }
+            var state = player.level().getBlockState(pos);
+            if (state.is(ModBlocks.STILLNESS_OBELISK.get()) && state.getValue(StillnessObeliskBlock.ACTIVE)) {
+                player.addEffect(new MobEffectInstance(ModEffects.STILLNESS, 80, 0, true, false, true));
+                return;
+            }
+        }
     }
 
     private static void tickRifts(ServerLevel level) {

@@ -8,9 +8,9 @@
   ],
   "key": {
     "F": "templenihility:nihility_relic_fragment",
-    "C": "templenihility:nihility_crystal",
-    "E": "minecraft:ender_pearl",
-    "O": "templenihility:nihility_core",
+    "C": "templenihility:nihility_singularity",
+    "E": "templenihility:rift_blade",
+    "O": "templenihility:abyssal_catalyst",
     "T": "templenihility:temple_seal",
     "R": "templenihility:nihility_rune"
   },

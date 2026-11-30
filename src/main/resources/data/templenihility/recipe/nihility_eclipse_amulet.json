@@ -4,12 +4,14 @@
   "key": {
     "A": "templenihility:nihility_amulet",
     "C": "templenihility:nihility_crystal",
-    "D": "minecraft:amethyst_shard"
+    "D": "minecraft:amethyst_shard",
+    "R": "templenihility:nihility_resonance_core",
+    "S": "templenihility:nihility_singularity"
   },
   "pattern": [
-    "DCD",
+    "DRD",
     "CAC",
-    " C "
+    " S "
   ],
   "result": {
     "id": "templenihility:nihility_eclipse_amulet"

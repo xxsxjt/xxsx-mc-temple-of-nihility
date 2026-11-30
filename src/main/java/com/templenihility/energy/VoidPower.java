@@ -3,7 +3,7 @@ package com.templenihility.energy;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.compat.CuriosCompat;
 import com.templenihility.effect.CombatFeedbackPolicy;
-import com.templenihility.effect.RelicBuildPolicy;
+import com.templenihility.init.ModItems;
 import com.templenihility.item.NihilityArmor;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import top.theillusivec4.curios.api.CuriosApi;
 
 public final class VoidPower {
     public static final String PLAYER_KEY = TempleNihilityMod.MOD_ID + ".VoidPower";
@@ -24,12 +25,33 @@ public final class VoidPower {
 
     public static int get(Player player) {
         int max = getMax(player);
-        int stored = Math.max(0, player.getPersistentData().getIntOr(PLAYER_KEY, 0));
-        if (stored > max) {
-            set(player, max);
-            return max;
+        int stored = player.getPersistentData().getIntOr(PLAYER_KEY, 0);
+        int clamped = NegativeEntropyPolicy.clampSigned(stored, getMin(player), max);
+        if (stored != clamped) {
+            return set(player, clamped);
         }
         return stored;
+    }
+
+    public static boolean canOverdraft(Player player) {
+        var charm = ModItems.NIHILITY_NEGATIVE_MASS_CHARM.get();
+        if (player.getOffhandItem().is(charm)) {
+            return true;
+        }
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (player.getInventory().getItem(slot).is(charm)) {
+                return true;
+            }
+        }
+        // CuriosCompat.hasCurio is private; use its identical public API lookup
+        // without widening the compatibility class outside this workstream.
+        return CuriosApi.getCuriosInventory(player)
+            .flatMap(handler -> handler.findFirstCurio(stack -> stack.is(charm)))
+            .isPresent();
+    }
+
+    public static int getMin(Player player) {
+        return canOverdraft(player) ? -getMax(player) : 0;
     }
 
     public static int getMax(Player player) {
@@ -50,7 +72,7 @@ public final class VoidPower {
         }
         int effectiveAmount = amount;
         if (effectiveAmount > 1 && CuriosCompat.isChaosOverdriveActive(player)) {
-            effectiveAmount = Math.max(1, (effectiveAmount + 1) / 2);
+            effectiveAmount = effectiveAmount / 2 + effectiveAmount % 2;
         }
         return effectiveAmount;
     }
@@ -59,13 +81,27 @@ public final class VoidPower {
         if (amount <= 0) {
             return get(player);
         }
-        return set(player, get(player) + amount);
+        return addSigned(player, amount);
+    }
+
+    public static int addSigned(Player player, int delta) {
+        long next = (long) get(player) + delta;
+        return set(player, (int) Math.clamp(next, Integer.MIN_VALUE, Integer.MAX_VALUE));
+    }
+
+    public static int zeroOut(Player player) {
+        int previous = get(player);
+        if (previous >= 0) {
+            return 0;
+        }
+        set(player, 0);
+        return -previous;
     }
 
     public static int set(Player player, int value) {
         int max = getMax(player);
         int previous = player.getPersistentData().getIntOr(PLAYER_KEY, 0);
-        int clamped = Math.max(0, Math.min(max, value));
+        int clamped = NegativeEntropyPolicy.clampSigned(value, getMin(player), max);
         player.getPersistentData().putInt(PLAYER_KEY, clamped);
         syncArmorTooltipPower(player);
         if (clamped != previous && !player.level().isClientSide()) {
@@ -80,17 +116,19 @@ public final class VoidPower {
         }
         int effectiveAmount = effectiveCost(player, amount);
         int power = get(player);
-        if (power < effectiveAmount) {
+        long remaining = (long) power - effectiveAmount;
+        if (remaining < getMin(player)) {
             return false;
         }
-        set(player, power - effectiveAmount);
+        set(player, (int) remaining);
         return true;
     }
 
     public static void copyOnClone(Player original, Player clone, boolean wasDeath) {
-        int prev = Math.max(0, original.getPersistentData().getIntOr(PLAYER_KEY, 0));
-        int retained = CombatFeedbackPolicy.retainedVoidPowerOnClone(prev, wasDeath);
-        clone.getPersistentData().putInt(PLAYER_KEY, Math.min(getMax(clone), retained));
+        int prev = original.getPersistentData().getIntOr(PLAYER_KEY, 0);
+        int retained = prev < 0 ? prev : CombatFeedbackPolicy.retainedVoidPowerOnClone(prev, wasDeath);
+        clone.getPersistentData().putInt(PLAYER_KEY,
+            NegativeEntropyPolicy.clampSigned(retained, getMin(clone), getMax(clone)));
         syncArmorTooltipPower(clone);
     }
 
@@ -101,8 +139,9 @@ public final class VoidPower {
     }
 
     public static void syncArmorTooltipPower(Player player) {
-        int power = Math.max(0, Math.min(getMax(player), player.getPersistentData().getIntOr(PLAYER_KEY, 0)));
         int max = getMax(player);
+        int power = NegativeEntropyPolicy.clampSigned(
+            player.getPersistentData().getIntOr(PLAYER_KEY, 0), getMin(player), max);
         for (EquipmentSlot slot : new EquipmentSlot[] {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = player.getItemBySlot(slot);

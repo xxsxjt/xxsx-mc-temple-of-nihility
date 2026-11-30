@@ -10,7 +10,7 @@
     "D": "minecraft:diamond",
     "C": "templenihility:nihility_resonance_core",
     "G": "minecraft:gold_ingot",
-    "F": "templenihility:nihility_relic_fragment"
+    "F": "templenihility:abyssal_catalyst"
   },
   "result": {
     "id": "templenihility:nihility_crown"

@@ -303,6 +303,10 @@ public class NihilityVaultBlock extends BaseEntityBlock {
             || !(level.getBlockEntity(adjacent) instanceof NihilityVaultBlockEntity neighbor)) {
             return true;
         }
+        if ((current.isBossLocked() && neighbor.getOwner().isPresent())
+            || (neighbor.isBossLocked() && current.getOwner().isPresent())) {
+            return false;
+        }
         var currentOwner = current.getOwner();
         var neighborOwner = neighbor.getOwner();
         return currentOwner.isEmpty() || neighborOwner.isEmpty() || currentOwner.equals(neighborOwner);

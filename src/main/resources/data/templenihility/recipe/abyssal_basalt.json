@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BFB",
+    "FDF",
+    "BFB"
+  ],
+  "key": {
+    "B": "minecraft:basalt",
+    "F": "templenihility:nihility_relic_fragment",
+    "D": "templenihility:nihility_dust"
+  },
+  "result": {
+    "id": "templenihility:abyssal_basalt",
+    "count": 4
+  }
+}

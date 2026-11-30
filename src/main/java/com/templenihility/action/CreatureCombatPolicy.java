@@ -8,7 +8,7 @@ package com.templenihility.action;
  */
 public final class CreatureCombatPolicy {
     public static final float MAX_MOB_VOID_EROSION_PER_HIT = 8.0F;
-    public static final float MAX_PLAYER_VOID_EROSION_PER_HIT = 3.5F;
+    public static final float MAX_PLAYER_VOID_EROSION_PER_HIT = 2.5F;
 
     private static int clampTier(int tier) {
         return Math.max(1, Math.min(5, tier));
@@ -20,11 +20,11 @@ public final class CreatureCombatPolicy {
             return 1.0F;
         }
         float fraction = switch (clampTier(tier)) {
-            case 1 -> 0.50F;
-            case 2 -> 0.40F;
-            case 3 -> 0.30F;
-            case 4 -> 0.22F;
-            default -> 0.15F;
+            case 1 -> 0.55F;
+            case 2 -> 0.45F;
+            case 3 -> 0.35F;
+            case 4 -> 0.28F;
+            default -> 0.22F;
         };
         return Math.max(6.0F, maxHealth * fraction);
     }
@@ -36,8 +36,8 @@ public final class CreatureCombatPolicy {
         return switch (t) {
             case 1, 2 -> 1.00F;
             case 3 -> 0.92F;
-            case 4 -> hp <= 0.50 ? 0.82F : 0.88F;
-            default -> hp <= 0.45 ? 0.84F : 0.90F;
+            case 4 -> hp <= 0.50 ? 0.88F : 0.94F;
+            default -> hp <= 0.45 ? 0.88F : 0.95F;
         };
     }
 

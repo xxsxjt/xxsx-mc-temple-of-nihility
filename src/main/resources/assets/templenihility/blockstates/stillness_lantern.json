@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "templenihility:block/stillness_lantern"
+    },
+    "hanging=true": {
+      "model": "templenihility:block/stillness_lantern_hanging"
+    }
+  }
+}

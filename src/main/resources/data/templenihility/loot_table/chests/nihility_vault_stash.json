@@ -206,12 +206,12 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_void_beacon",
+          "name": "minecraft:echo_shard",
           "weight": 5
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_barrier_core",
+          "name": "templenihility:nihility_rune",
           "weight": 6
         },
         {
@@ -343,12 +343,12 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_abyss_mantle",
+          "name": "templenihility:stillstone_chestplate",
           "weight": 5
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_core",
+          "name": "minecraft:netherite_scrap",
           "weight": 5
         }
       ]

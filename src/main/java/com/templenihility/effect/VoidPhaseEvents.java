@@ -2,13 +2,17 @@ package com.templenihility.effect;
 
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.energy.VoidPower;
-import com.templenihility.network.NihilityNetwork;
 import com.templenihility.init.ModEffects;
+import com.templenihility.network.NihilityNetwork;
 import com.templenihility.world.NihilityVisualEffects;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -16,9 +20,12 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -35,12 +42,14 @@ public final class VoidPhaseEvents {
     private static final String PREV_NO_GRAVITY_KEY = TempleNihilityMod.MOD_ID + ".VoidPhasePrevNoGravity";
     private static final String PREV_NO_PHYSICS_KEY = TempleNihilityMod.MOD_ID + ".VoidPhasePrevNoPhysics";
     private static final String PREV_INVISIBLE_KEY = TempleNihilityMod.MOD_ID + ".VoidPhasePrevInvisible";
+    private static final String WEAK_ACTIVE_KEY = TempleNihilityMod.MOD_ID + ".WeakVoidPhaseActive";
+    private static final String WEAK_PREV_INVISIBLE_KEY = TempleNihilityMod.MOD_ID + ".WeakVoidPhasePrevInvisible";
     private static final Set<UUID> CLIENT_PHASED_PLAYERS = new HashSet<>();
 
     public static void playerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         boolean fullPhase = hasFullPhase(player);
-        boolean weakPhase = player.hasEffect(ModEffects.HIDDEN_IN_NIHILITY);
+        boolean weakPhase = hasWeakPhase(player);
 
         if (player.level().isClientSide()) {
             updateClientCollisionState(player, fullPhase);
@@ -57,11 +66,17 @@ public final class VoidPhaseEvents {
             }
             applyServerFullPhase(player);
             clearNearbyMobTargets(player);
+            keepAboveVoidFloor(player);
             if (player.tickCount % 8 == 0) {
                 NihilityVisualEffects.voidPhaseTrail(player);
             }
         } else if (isPhaseActive(player)) {
             restoreAbilities(player);
+        }
+
+        updateWeakPhaseInvisibility(player, weakPhase, fullPhase);
+        if (weakPhase && !fullPhase) {
+            clearNearbyMobTargets(player);
         }
 
         if (fullPhase || weakPhase) {
@@ -71,17 +86,29 @@ public final class VoidPhaseEvents {
     }
 
     public static void incomingDamage(LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof Player attacker
+            && !attacker.level().isClientSide()
+            && attacker.hasEffect(ModEffects.INTO_NIHILITY)) {
+            breakIntoPhase(attacker);
+        }
+
         if (!(event.getEntity() instanceof Player player)) {
             return;
         }
 
-        if (hasFullPhase(player)) {
+        boolean fullPhase = hasFullPhase(player);
+        if (hasWeakPhase(player) && !isEnvironmental(event.getSource())) {
+            player.removeEffect(ModEffects.HIDDEN_IN_NIHILITY);
+            restoreWeakPhaseInvisibility(player, fullPhase);
+        }
+
+        if (fullPhase) {
             event.setCanceled(true);
             event.setInvulnerabilityTicks(20);
             return;
         }
 
-        if (player.hasEffect(ModEffects.HIDDEN_IN_NIHILITY) && isEnvironmental(event.getSource())) {
+        if (hasWeakPhase(player) && isEnvironmental(event.getSource())) {
             event.setCanceled(true);
             event.setInvulnerabilityTicks(10);
         }
@@ -92,7 +119,7 @@ public final class VoidPhaseEvents {
         if (entity instanceof Player player && hasFullPhase(player)) {
             event.setInvulnerable(true);
         } else if (entity instanceof Player player
-            && player.hasEffect(ModEffects.HIDDEN_IN_NIHILITY)
+            && hasWeakPhase(player)
             && isEnvironmental(event.getSource())) {
             event.setInvulnerable(true);
         }
@@ -100,17 +127,30 @@ public final class VoidPhaseEvents {
 
     public static void targetChange(LivingChangeTargetEvent event) {
         LivingEntity target = event.getNewAboutToBeSetTarget();
-        if (target instanceof Player player && hasFullPhase(player)) {
+        if (!(target instanceof Player player)) {
+            return;
+        }
+        if (hasFullPhase(player)) {
             event.setNewAboutToBeSetTarget(null);
+        } else if (hasWeakPhase(player)
+            && (player.isShiftKeyDown() || event.getEntity().distanceTo(player) > 5.0F)) {
+            event.setCanceled(true);
+            if (event.getEntity() instanceof Mob mob && mob.getTarget() == player) {
+                mob.setTarget(null);
+            }
         }
     }
 
     public static void attackEntity(AttackEntityEvent event) {
         Player player = event.getEntity();
-        if (!player.level().isClientSide() && player.hasEffect(ModEffects.INTO_NIHILITY)) {
-            player.removeEffect(ModEffects.INTO_NIHILITY);
-            restoreAbilities(player);
-            player.sendOverlayMessage(Component.translatable("message.templenihility.into_nihility_broken"));
+        if (!player.level().isClientSide()) {
+            if (player.hasEffect(ModEffects.INTO_NIHILITY)) {
+                breakIntoPhase(player);
+            }
+            if (hasWeakPhase(player)) {
+                player.removeEffect(ModEffects.HIDDEN_IN_NIHILITY);
+                restoreWeakPhaseInvisibility(player, hasFullPhase(player));
+            }
         }
 
         if (event.getTarget() instanceof Player target && hasFullPhase(target)) {
@@ -143,6 +183,10 @@ public final class VoidPhaseEvents {
     public static boolean hasFullPhase(Player player) {
         return player.hasEffect(ModEffects.INTO_NIHILITY)
             || player.hasEffect(ModEffects.MELT_INTO_NIHILITY);
+    }
+
+    public static boolean hasWeakPhase(Player player) {
+        return player.hasEffect(ModEffects.HIDDEN_IN_NIHILITY);
     }
 
     public static void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
@@ -198,6 +242,53 @@ public final class VoidPhaseEvents {
         player.resetFallDistance();
     }
 
+    private static void breakIntoPhase(Player player) {
+        if (!player.hasEffect(ModEffects.INTO_NIHILITY)
+            || player.hasEffect(ModEffects.MELT_INTO_NIHILITY)) {
+            return;
+        }
+        player.removeEffect(ModEffects.INTO_NIHILITY);
+        restoreAbilities(player);
+        player.sendOverlayMessage(Component.translatable("message.templenihility.into_nihility_broken"));
+    }
+
+    private static void keepAboveVoidFloor(Player player) {
+        if (player.getY() < player.level().getMinY() + 2.0) {
+            Vec3 movement = player.getDeltaMovement();
+            player.setDeltaMovement(movement.x, Math.max(0.1, movement.y), movement.z);
+        }
+    }
+
+    private static void updateWeakPhaseInvisibility(Player player, boolean weakPhase, boolean fullPhase) {
+        var data = player.getPersistentData();
+        boolean weakPhaseActive = data.getIntOr(WEAK_ACTIVE_KEY, 0) == 1;
+
+        if (weakPhase && !fullPhase) {
+            if (!weakPhaseActive) {
+                data.putInt(WEAK_ACTIVE_KEY, 1);
+                data.putInt(WEAK_PREV_INVISIBLE_KEY,
+                    player.isInvisible() && !player.hasEffect(MobEffects.INVISIBILITY) ? 1 : 0);
+            }
+            player.setInvisible(true);
+        } else if (weakPhaseActive && !fullPhase) {
+            restoreWeakPhaseInvisibility(player, false);
+        }
+    }
+
+    private static void restoreWeakPhaseInvisibility(Player player, boolean fullPhase) {
+        var data = player.getPersistentData();
+        if (fullPhase || data.getIntOr(WEAK_ACTIVE_KEY, 0) != 1) {
+            return;
+        }
+        boolean wasInvisible = data.getIntOr(WEAK_PREV_INVISIBLE_KEY, 0) == 1;
+        player.setInvisible(VoidPhaseStateResolver.restoreWeakInvisibility(
+            wasInvisible,
+            player.hasEffect(MobEffects.INVISIBILITY)
+        ));
+        data.remove(WEAK_ACTIVE_KEY);
+        data.remove(WEAK_PREV_INVISIBLE_KEY);
+    }
+
     private static void rememberAbilities(Player player) {
         var data = player.getPersistentData();
         Abilities abilities = player.getAbilities();
@@ -239,6 +330,7 @@ public final class VoidPhaseEvents {
         );
 
         player.noPhysics = restored.noPhysics();
+        ensureSafeExitPosition(player);
         player.setNoGravity(restored.noGravity());
         player.setInvisible(restored.invisible());
         boolean abilitiesChanged = abilities.mayfly != restored.mayFly()
@@ -256,8 +348,11 @@ public final class VoidPhaseEvents {
     }
 
     private static void resetServerSnapshot(Player player) {
-        if (!player.level().isClientSide() && isPhaseActive(player)) {
-            restoreAbilities(player);
+        if (!player.level().isClientSide()) {
+            if (isPhaseActive(player)) {
+                restoreAbilities(player);
+            }
+            restoreWeakPhaseInvisibility(player, false);
         }
     }
 
@@ -286,12 +381,50 @@ public final class VoidPhaseEvents {
     }
 
     private static void clearNearbyMobTargets(Player player) {
-        if (player.level().isClientSide() || player.tickCount % 10 != 0) {
+        if (player.level().isClientSide()
+            || (hasFullPhase(player) && player.tickCount % 10 != 0)) {
             return;
         }
         for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48.0))) {
-            if (mob.getTarget() == player) {
+            if (mob.getTarget() == player && (hasFullPhase(player)
+                || player.isShiftKeyDown() || mob.distanceTo(player) > 5.0F)) {
                 mob.setTarget(null);
+            }
+        }
+    }
+
+    private static void ensureSafeExitPosition(Player player) {
+        if (player.noPhysics || player.level().isClientSide() || player.level().noCollision(player)) {
+            return;
+        }
+
+        BlockPos origin = BlockPos.containing(player.position());
+        List<BlockPos> candidates = new ArrayList<>();
+        for (int dy = -8; dy <= 8; dy++) {
+            for (int dx = -8; dx <= 8; dx++) {
+                for (int dz = -8; dz <= 8; dz++) {
+                    if (dx * dx + dy * dy + dz * dz <= 64) {
+                        candidates.add(origin.offset(dx, dy, dz));
+                    }
+                }
+            }
+        }
+        candidates.sort(Comparator
+            .comparingInt((BlockPos pos) -> pos.getY() > origin.getY() ? 0 : pos.getY() == origin.getY() ? 1 : 2)
+            .thenComparingDouble(pos -> pos.distToCenterSqr(player.position())));
+
+        for (BlockPos candidate : candidates) {
+            double x = candidate.getX() + 0.5;
+            double y = candidate.getY();
+            double z = candidate.getZ() + 0.5;
+            if (y < player.level().getMinY() || y + 2 > player.level().getMinY() + player.level().getHeight()
+                || !player.level().hasChunkAt(candidate)) {
+                continue;
+            }
+            AABB candidateBox = player.getDimensions(Pose.STANDING).makeBoundingBox(x, y, z);
+            if (player.level().noCollision(player, candidateBox)) {
+                player.teleportTo(x, y, z);
+                return;
             }
         }
     }

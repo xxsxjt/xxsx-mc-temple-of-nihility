@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "T T",
+    "S T",
     "FAF",
     "NON"
   ],
@@ -11,7 +11,8 @@
     "F": "templenihility:nihility_relic_fragment",
     "A": "templenihility:shade_boots",
     "N": "minecraft:netherite_ingot",
-    "O": "templenihility:nihility_core"
+    "O": "templenihility:abyssal_catalyst",
+    "S": "templenihility:nihility_singularity"
   },
   "result": {
     "id": "templenihility:nihility_boots"

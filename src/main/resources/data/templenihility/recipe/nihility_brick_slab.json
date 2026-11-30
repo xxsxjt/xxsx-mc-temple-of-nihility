@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB"
+  ],
+  "key": {
+    "B": "templenihility:nihility_bricks"
+  },
+  "result": {
+    "id": "templenihility:nihility_brick_slab",
+    "count": 6
+  }
+}

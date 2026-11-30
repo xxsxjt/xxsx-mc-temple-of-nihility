@@ -3,11 +3,18 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.0.0-beta.14'
+version = '1.0.0-beta.15'
 group = 'com.templenihility'
 base.archivesName = 'temple-of-nihility-neoforge-26.1.2'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Minecraft 26.1.2 and the project use Java 25. ModDevGradle's asset utility otherwise
+// requests its legacy Java 21 default even though the current runtime manifest requires 25.
+def projectJavaHome = System.getenv('JAVA_HOME') ?: System.getProperty('java.home')
+tasks.matching { it.name == 'downloadAssets' }.configureEach {
+    javaExecutable.set(new File(projectJavaHome, 'bin/java').absolutePath)
+}
 
 neoForge {
     version = '26.1.2.124'
@@ -158,6 +165,7 @@ def verifyNoGameplayCommandRouting = tasks.register('verifyNoGameplayCommandRout
 }
 
 def verifyResourcesAndLanguages = tasks.register('verifyResourcesAndLanguages') {
+    inputs.files(fileTree('src') { include '**/*.java' })
     inputs.files(fileTree('src/main/resources') {
         include '**/*.json'
     })
@@ -182,6 +190,29 @@ def verifyResourcesAndLanguages = tasks.register('verifyResourcesAndLanguages') 
         def enFile = file('src/main/resources/assets/templenihility/lang/en_us.json').canonicalFile
         def zh = parsed[zhFile] as Map
         def en = parsed[enFile] as Map
+        def referencedKeys = new HashSet<String>()
+        fileTree('src') { include '**/*.java', '**/*.json'; exclude '**/lang/**' }.files.each { source ->
+            def matcher = source.getText('UTF-8') =~ /"((?:[A-Za-z_]+)\.templenihility\.[A-Za-z0-9_.]+)"/
+            matcher.each { match ->
+                String key = match[1]
+                // These are dynamic family prefixes or Java class/package names, not complete keys.
+                if (!key.endsWith('.') && !key.endsWith('_') && !key.startsWith('com.')) {
+                    referencedKeys.add(key)
+                }
+            }
+        }
+        [ModItems: 'item', ModBlocks: 'block', ModEntities: 'entity', ModEffects: 'effect'].each { name, prefix ->
+            def source = file("src/main/java/com/templenihility/init/${name}.java").getText('UTF-8')
+            def matcher = source =~ /register\w*\(\s*"([a-z_]+)"/
+            matcher.each { match -> referencedKeys.add("${prefix}.templenihility.${match[1]}".toString()) }
+        }
+        ['on', 'off'].each { suffix -> referencedKeys.add("message.templenihility.stillness_obelisk_${suffix}".toString()) }
+        [zh_cn: zh, en_us: en].each { locale, language ->
+            def missing = (referencedKeys - language.keySet()).sort()
+            if (!missing.isEmpty()) {
+                throw new GradleException("Missing referenced ${locale} translations: ${missing}")
+            }
+        }
         def missingEnglish = (zh.keySet() - en.keySet()).sort()
         def missingChinese = (en.keySet() - zh.keySet()).sort()
         if (!missingEnglish.isEmpty() || !missingChinese.isEmpty()) {
@@ -312,7 +343,7 @@ def verifyAdvancementDefinitions = tasks.register('verifyAdvancementDefinitions'
         'root', 'discover_landmark', 'obtain_star_compass', 'relic_hunter',
         'build_altar', 'refine_crystal', 'inscribe_rune', 'void_vault_network',
         'forge_nihility_core', 'stillstone_initiate', 'rift_adept', 'nihility_regalia',
-        'defeat_grand_envoy', 'vanquish_saint'
+        'defeat_grand_envoy', 'vanquish_saint', 'abyssal_catalyst'
     ]
     def advancementDirectory = file('src/main/resources/data/templenihility/advancement/templenihility')
     def advancementFiles = advancementIds.collect { id -> new File(advancementDirectory, "${id}.json") }
@@ -364,7 +395,98 @@ def verifyAdvancementDefinitions = tasks.register('verifyAdvancementDefinitions'
     }
 }
 
+// Protect the boss/ritual/catalyst gates from accidental chest or recipe regressions.
+def verifyEndgameProgression = tasks.register('verifyEndgameProgression') {
+    def dataDirectory = file('src/main/resources/data/templenihility')
+    def generator = file('src/main/java/com/templenihility/world/TempleGenerator.java')
+    inputs.files(fileTree(dataDirectory) { include 'loot_table/**/*.json', 'recipe/**/*.json' }, generator)
+    doLast {
+        def parser = new groovy.json.JsonSlurper()
+        def parse = { relative ->
+            def resource = new File(dataDirectory, relative)
+            if (!resource.isFile()) {
+                throw new GradleException("Missing endgame progression resource: ${resource}")
+            }
+            parser.parseText(resource.getText('UTF-8'))
+        }
+        def strings
+        strings = { value ->
+            if (value instanceof Map) {
+                return value.collectMany { key, child -> strings(key) + strings(child) }
+            }
+            if (value instanceof List) {
+                return value.collectMany { child -> strings(child) }
+            }
+            value instanceof String ? [value] : []
+        }
+        def bannedT3 = [
+            'nihility_helmet', 'nihility_chestplate', 'nihility_leggings', 'nihility_boots',
+            'nihility_sword', 'nihility_greatsword', 'nihility_dagger', 'nihility_pickaxe',
+            'nihility_axe', 'nihility_shovel', 'nihility_hoe', 'nihility_crown',
+            'nihility_abyss_mantle', 'nihility_eclipse_amulet', 'nihility_core',
+            'nihility_resonance_core', 'saint_heart', 'nihility_singularity', 'abyssal_catalyst',
+            'nihility_soul_anchor', 'nihility_hourglass', 'nihility_void_beacon',
+            'nihility_barrier_core', 'nihility_abyssal_drum'
+        ].collect { "templenihility:${it}".toString() }.toSet()
+        def chestTables = fileTree(new File(dataDirectory, 'loot_table/chests')) { include '**/*.json' }.files
+        if (chestTables.isEmpty() || !new File(dataDirectory, 'loot_table/chests/nihility_wild_vault.json').isFile()) {
+            throw new GradleException('Endgame progression requires chest tables and the wild vault loot table')
+        }
+        chestTables.each { resource ->
+            def leaks = strings(parser.parseText(resource.getText('UTF-8'))).toSet().intersect(bannedT3)
+            if (!leaks.isEmpty()) {
+                throw new GradleException("Banned T3 chest loot in ${resource}: ${leaks.sort()}")
+            }
+        }
+        def equipment = ['helmet', 'chestplate', 'leggings', 'boots', 'sword', 'greatsword', 'dagger', 'pickaxe', 'axe']
+        equipment.each { suffix ->
+            def recipe = parse("recipe/nihility_${suffix}.json")
+            def ingredients = strings(recipe.key ?: recipe.ingredients).toSet()
+            def required = ['templenihility:abyssal_catalyst', 'templenihility:nihility_singularity'] as Set
+            if (!ingredients.containsAll(required)) {
+                throw new GradleException("T3 recipe nihility_${suffix} must require both catalyst and singularity")
+            }
+            if (recipe.result?.id != "templenihility:nihility_${suffix}".toString()) {
+                throw new GradleException("Incorrect T3 equipment recipe result: nihility_${suffix}")
+            }
+            // Every keyed ingredient must actually appear in a shaped recipe's pattern.
+            if (recipe.pattern instanceof List) {
+                recipe.key.keySet().each { symbol ->
+                    if (!recipe.pattern.any { row -> row.contains(symbol) }) {
+                        throw new GradleException("Unused ingredient ${symbol} in nihility_${suffix}")
+                    }
+                }
+            }
+        }
+        if (!strings(parse('loot_table/entities/nihility_saint.json')).contains('templenihility:saint_heart')) {
+            throw new GradleException('The Nihility Saint must drop a Saint Heart')
+        }
+        def singularity = parse('recipe/ritual/crystal_block_to_singularity.json')
+        if (singularity.min_tier != 3 || singularity.result?.id != 'templenihility:nihility_singularity') {
+            throw new GradleException('The singularity must remain a Tier III altar ritual')
+        }
+        def catalyst = parse('recipe/abyssal_catalyst.json')
+        def catalystIngredients = strings(catalyst.key ?: catalyst.ingredients).toSet()
+        def catalystRequired = ['templenihility:saint_heart', 'templenihility:nihility_singularity',
+            'minecraft:nether_star', 'minecraft:dragon_breath'] as Set
+        if (!catalystIngredients.containsAll(catalystRequired)) {
+            throw new GradleException("Catalyst recipe is missing gates: ${catalystRequired - catalystIngredients}")
+        }
+        if (catalyst.pattern instanceof List) {
+            catalyst.key.keySet().each { symbol ->
+                if (!catalyst.pattern.any { row -> row.contains(symbol) }) {
+                    throw new GradleException("Unused catalyst ingredient: ${symbol}")
+                }
+            }
+        }
+        if (generator.getText('UTF-8').contains('CRYING_OBSIDIAN')) {
+            throw new GradleException('TempleGenerator must use the custom four-aspect blocks, not CRYING_OBSIDIAN')
+        }
+        logger.lifecycle("Endgame progression verified: ${chestTables.size()} chest tables, 9 gated T3 recipes, Saint Heart, Tier III singularity, and catalyst")
+    }
+}
+
 tasks.named('check') {
     dependsOn(verifyNoGameplayCommandRouting, verifyResourcesAndLanguages,
-        verifyRitualDefinitions, verifyExplorationDefinitions, verifyAdvancementDefinitions)
+        verifyRitualDefinitions, verifyExplorationDefinitions, verifyAdvancementDefinitions, verifyEndgameProgression)
 }

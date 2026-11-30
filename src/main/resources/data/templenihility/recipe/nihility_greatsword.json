@@ -8,11 +8,11 @@
   ],
   "key": {
     "B": "templenihility:nihility_crystal_block",
-    "F": "templenihility:nihility_relic_fragment",
+    "F": "templenihility:nihility_singularity",
     "T": "templenihility:temple_seal",
     "G": "templenihility:rift_blade",
     "N": "minecraft:netherite_ingot",
-    "O": "templenihility:nihility_resonance_core"
+    "O": "templenihility:abyssal_catalyst"
   },
   "result": {
     "id": "templenihility:nihility_greatsword"

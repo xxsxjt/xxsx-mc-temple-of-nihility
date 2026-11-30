@@ -4,6 +4,11 @@ import com.templenihility.TempleNihilityMod;
 import com.templenihility.block.NihilityVaultBlock;
 import com.templenihility.blockentity.NihilityVaultBlockEntity;
 import com.templenihility.config.ModConfig;
+import com.templenihility.entity.NihilityCreature;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.menu.NihilityTerminalMenu;
 import com.templenihility.world.NihilityVisualEffects;
@@ -33,7 +38,7 @@ public final class NihilityVaultNetwork {
     public static boolean open(ServerLevel level, BlockPos origin, Player player) {
         AccessResult access = inspect(level, origin, player, true);
         if (!access.allowed()) {
-            sendFailure(player, access.failure());
+            sendFailure(player, access);
             return false;
         }
         List<NihilityVaultBlockEntity> vaults = access.vaults();
@@ -50,7 +55,7 @@ public final class NihilityVaultNetwork {
     public static boolean prepareAccess(ServerLevel level, BlockPos origin, Player player) {
         AccessResult access = inspect(level, origin, player, true);
         if (!access.allowed()) {
-            sendFailure(player, access.failure());
+            sendFailure(player, access);
         }
         return access.allowed();
     }
@@ -61,6 +66,9 @@ public final class NihilityVaultNetwork {
         }
         UUID owner = null;
         for (NihilityVaultBlockEntity vault : vaults) {
+            if (vault.isBossLocked()) {
+                return false;
+            }
             UUID current = vault.getOwner().orElse(null);
             if (current == null) {
                 continue;
@@ -83,10 +91,13 @@ public final class NihilityVaultNetwork {
             return List.of();
         }
         ScanResult scan = scan(level, origin, originVault.getOwner().orElse(null));
+        if (originVault.isBossLocked()) {
+            return List.of();
+        }
         if (scan.vaults().isEmpty() || scan.exceededLimit()) {
             return List.of(originVault);
         }
-        return List.copyOf(scan.vaults());
+        return scan.vaults().stream().filter(vault -> !vault.isBossLocked()).toList();
     }
 
     private static ScanResult scan(ServerLevel level, BlockPos origin, UUID accessorOwner) {
@@ -109,6 +120,11 @@ public final class NihilityVaultNetwork {
             }
 
             if (!(level.getBlockEntity(pos) instanceof NihilityVaultBlockEntity vault)) {
+                continue;
+            }
+            // Wild locked vaults cannot bridge into a player-owned network.
+            if (!pos.equals(origin) && ((originVault.isBossLocked() && vault.getOwner().isPresent())
+                || (vault.isBossLocked() && originVault.getOwner().isPresent()))) {
                 continue;
             }
             UUID currentOwner = vault.getOwner().orElse(null);
@@ -159,7 +175,7 @@ public final class NihilityVaultNetwork {
     public static boolean setNetworkChunkLoaded(ServerLevel level, BlockPos origin, Player player, boolean enabled) {
         AccessResult access = inspect(level, origin, player, false);
         if (!access.allowed()) {
-            sendFailure(player, access.failure());
+            sendFailure(player, access);
             return false;
         }
         List<NihilityVaultBlockEntity> vaults = access.vaults();
@@ -184,7 +200,7 @@ public final class NihilityVaultNetwork {
     public static boolean setNetworkBreakProtected(ServerLevel level, BlockPos origin, Player player, boolean enabled) {
         AccessResult access = inspect(level, origin, player, false);
         if (!access.allowed()) {
-            sendFailure(player, access.failure());
+            sendFailure(player, access);
             return false;
         }
         return applyNetworkFlag(player, access.vaults(), enabled,
@@ -198,6 +214,21 @@ public final class NihilityVaultNetwork {
         if (scan.vaults().isEmpty()) {
             return new AccessResult(List.of(), AccessFailure.NOT_FOUND);
         }
+        boolean admin = isAdmin(player);
+        // Resolve every ward before ownership checks, claims, or inventory access.
+        for (NihilityVaultBlockEntity vault : scan.vaults()) {
+            boolean unlocked = vault.tryUnlockIfGuardianDefeated(level);
+            if (vault.isBossLocked() && !admin) {
+                enrageVaultGuards(level, vault, player);
+                return new AccessResult(List.of(), AccessFailure.BOSS_LOCKED, vault.getGuardianNameKey());
+            }
+            if (admin || unlocked || !vault.isBossLocked()) {
+                vault.materializeWildLoot(level);
+            }
+            if (unlocked) {
+                player.sendSystemMessage(Component.translatable("message.templenihility.vault_boss_unlocked"));
+            }
+        }
         if (scan.exceededLimit()) {
             return new AccessResult(List.of(), AccessFailure.TOO_LARGE);
         }
@@ -206,7 +237,6 @@ public final class NihilityVaultNetwork {
         for (NihilityVaultBlockEntity vault : scan.vaults()) {
             vault.getOwner().ifPresent(owners::add);
         }
-        boolean admin = isAdmin(player);
         if (owners.size() > 1 && !admin) {
             return new AccessResult(List.of(), AccessFailure.MIXED_OWNERS);
         }
@@ -219,7 +249,7 @@ public final class NihilityVaultNetwork {
             UUID claimOwner = owner == null ? player.getUUID() : owner;
             boolean claimedLegacyNetwork = owner == null;
             for (NihilityVaultBlockEntity vault : scan.vaults()) {
-                if (vault.claimOwner(claimOwner)) {
+                if (!vault.isBossLocked() && vault.claimOwner(claimOwner)) {
                     NihilityVaultBlock.refreshConnections(level, vault.getBlockPos());
                 }
             }
@@ -267,8 +297,25 @@ public final class NihilityVaultNetwork {
         }
     }
 
-    private static void sendFailure(Player player, AccessFailure failure) {
-        switch (failure) {
+    private static void enrageVaultGuards(ServerLevel level, NihilityVaultBlockEntity vault, Player player) {
+        if (vault.getGuardianUuid() != null
+            && level.getEntity(vault.getGuardianUuid()) instanceof NihilityCreature guardian && guardian.isAlive()) {
+            guardian.becomeHostileTo(player);
+        }
+        Vec3 center = Vec3.atCenterOf(vault.getBlockPos());
+        for (NihilityCreature creature : level.getEntitiesOfClass(NihilityCreature.class,
+            new AABB(vault.getBlockPos()).inflate(24.0),
+            creature -> creature.isAlive() && creature.distanceToSqr(center) <= 24.0 * 24.0)) {
+            creature.becomeHostileTo(player);
+        }
+        level.playSound(null, vault.getBlockPos(), SoundEvents.WARDEN_AGITATED,
+            SoundSource.BLOCKS, 0.8F, 0.55F);
+    }
+
+    private static void sendFailure(Player player, AccessResult access) {
+        switch (access.failure()) {
+            case BOSS_LOCKED -> player.sendSystemMessage(Component.translatable(
+                "message.templenihility.vault_boss_locked", Component.translatable(access.guardianNameKey())));
             case NOT_FOUND -> player.sendSystemMessage(Component.translatable("message.templenihility.vault_not_found"));
             case TOO_LARGE -> player.sendSystemMessage(Component.translatable(
                 "message.templenihility.vault_network_too_large", ModConfig.VAULT_MAX_NETWORK_BLOCKS.get()));
@@ -292,7 +339,11 @@ public final class NihilityVaultNetwork {
     private record VaultFlagSnapshot(NihilityVaultBlockEntity vault, boolean previous) {
     }
 
-    private record AccessResult(List<NihilityVaultBlockEntity> vaults, AccessFailure failure) {
+    private record AccessResult(List<NihilityVaultBlockEntity> vaults, AccessFailure failure, String guardianNameKey) {
+        AccessResult(List<NihilityVaultBlockEntity> vaults, AccessFailure failure) {
+            this(vaults, failure, "");
+        }
+
         boolean allowed() {
             return failure == AccessFailure.NONE;
         }
@@ -301,6 +352,7 @@ public final class NihilityVaultNetwork {
     private enum AccessFailure {
         NONE,
         NOT_FOUND,
+        BOSS_LOCKED,
         TOO_LARGE,
         MIXED_OWNERS,
         DENIED

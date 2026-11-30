@@ -8,10 +8,10 @@
   ],
   "key": {
     "C": "templenihility:nihility_crystal",
-    "F": "templenihility:nihility_relic_fragment",
+    "F": "templenihility:nihility_singularity",
     "T": "templenihility:temple_seal",
     "B": "templenihility:rift_blade",
-    "O": "templenihility:nihility_core"
+    "O": "templenihility:abyssal_catalyst"
   },
   "result": {
     "id": "templenihility:nihility_sword"

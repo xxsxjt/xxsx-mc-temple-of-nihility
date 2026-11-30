@@ -76,6 +76,25 @@ public class ModItems {
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.EPIC),
             true, "tooltip.templenihility.nihility_resonance_core", NihilityAspect.CHAOS));
 
+    public static final DeferredItem<Item> SAINT_HEART = ITEMS.register("saint_heart",
+        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.EPIC),
+            true, "tooltip.templenihility.saint_heart", NihilityAspect.ABYSS));
+
+    public static final DeferredItem<Item> NIHILITY_SINGULARITY = ITEMS.register("nihility_singularity",
+        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.EPIC),
+            true, "tooltip.templenihility.nihility_singularity", NihilityAspect.VOID));
+
+    public static final DeferredItem<Item> ABYSSAL_CATALYST = ITEMS.register("abyssal_catalyst",
+        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.EPIC),
+            true, "tooltip.templenihility.abyssal_catalyst", NihilityAspect.CHAOS));
+
+    public static final DeferredItem<Item> NIHILITY_ZEROING_SEAL = ITEMS.register("nihility_zeroing_seal",
+        id -> new NihilityZeroingSealItem(itemProperties(id).stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final DeferredItem<Item> NIHILITY_NEGATIVE_MASS_CHARM = ITEMS.register("nihility_negative_mass_charm",
+        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(1).rarity(Rarity.EPIC),
+            true, "tooltip.templenihility.nihility_negative_mass_charm", NihilityAspect.CHAOS));
+
     // 宝库升级件
     public static final DeferredItem<Item> NIHILITY_VAULT_EXPANSION = ITEMS.register("nihility_vault_expansion",
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.RARE),

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SCS",
+    "CRC",
+    "SCS"
+  ],
+  "key": {
+    "S": "templenihility:nihility_stone",
+    "C": "templenihility:nihility_crystal",
+    "R": "templenihility:nihility_rune"
+  },
+  "result": {
+    "id": "templenihility:void_rift_stone",
+    "count": 4
+  }
+}

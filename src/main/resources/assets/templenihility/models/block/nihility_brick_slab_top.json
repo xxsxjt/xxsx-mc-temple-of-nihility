@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "templenihility:block/nihility_brick_slab",
+    "side": "templenihility:block/nihility_brick_slab",
+    "top": "templenihility:block/nihility_brick_slab"
+  }
+}

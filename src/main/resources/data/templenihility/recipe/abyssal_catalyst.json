@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "EHE",
+    "NRN",
+    "BSD"
+  ],
+  "key": {
+    "E": "minecraft:echo_shard",
+    "H": "templenihility:saint_heart",
+    "N": "minecraft:netherite_ingot",
+    "R": "templenihility:nihility_resonance_core",
+    "B": "minecraft:dragon_breath",
+    "S": "templenihility:nihility_singularity",
+    "D": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "templenihility:abyssal_catalyst",
+    "count": 1
+  }
+}

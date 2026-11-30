@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.compat.CuriosCompat;
+import com.templenihility.blockentity.NihilityVaultBlockEntity;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.entity.*;
 import com.templenihility.init.ModBlocks;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -47,6 +49,20 @@ public class TempleCommand {
         NONE, STRUCTURE, ARMOR, CREATURES, BOSS, WEAPONS, CURIOS
     }
 
+    private static final Set<String> BANNED_T3_LOOT = Set.of(
+        "nihility_helmet", "nihility_chestplate", "nihility_leggings", "nihility_boots",
+        "nihility_sword", "nihility_greatsword", "nihility_dagger", "nihility_pickaxe",
+        "nihility_axe", "nihility_shovel", "nihility_hoe", "nihility_crown",
+        "nihility_abyss_mantle", "nihility_eclipse_amulet", "nihility_core",
+        "nihility_resonance_core", "saint_heart", "nihility_singularity", "abyssal_catalyst",
+        "nihility_soul_anchor", "nihility_hourglass", "nihility_void_beacon",
+        "nihility_barrier_core", "nihility_abyssal_drum");
+
+    private static boolean isBannedT3Loot(ItemStack stack) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return TempleNihilityMod.MOD_ID.equals(id.getNamespace()) && BANNED_T3_LOOT.contains(id.getPath());
+    }
+
     private static SceneMode activeScene = SceneMode.NONE;
     private static long sceneStartTick = -1L;
     private static int sceneStage = 0;
@@ -59,6 +75,11 @@ public class TempleCommand {
     private static long duelStartTick = -1L;
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("templedebug")
+            .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
+                || src.getServer().isSingleplayer())
+            .then(Commands.literal("auditstructures").executes(ctx -> auditStructures(ctx.getSource())))
+            .then(Commands.literal("auditprogression").executes(ctx -> auditProgression(ctx.getSource()))));
         dispatcher.register(Commands.literal("temple")
             .requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) || src.getServer().isSingleplayer())
             .then(Commands.literal("shrine").executes(ctx -> spawn(ctx.getSource(), TempleType.SHRINE)))
@@ -111,15 +132,20 @@ public class TempleCommand {
         int totalNonEmpty = 0;
         int totalStacks = 0;
         int totalItems = 0;
+        int totalWildVaults = 0;
+        int totalBossLocked = 0;
+        int totalWildVaultStacks = 0;
+        int totalEmptyWildVaults = 0;
+        int bannedT3Leaks = 0;
 
         for (int i = 0; i < types.length; i++) {
             TempleType type = types[i];
-            BlockPos origin = new BlockPos(2000 + i * 80, 120, 2000);
-            // Force-load surrounding chunks so block entities & loot tables resolve cleanly
-            int cx0 = (origin.getX() - 20) >> 4;
-            int cx1 = (origin.getX() + 20) >> 4;
-            int cz0 = (origin.getZ() - 20) >> 4;
-            int cz1 = (origin.getZ() + 20) >> 4;
+            BlockPos origin = new BlockPos(2000 + i * 128, 120, 2000);
+            // Include every wing/crypt and all container block entities, not just a small central cube.
+            int cx0 = (origin.getX() - 40) >> 4;
+            int cx1 = (origin.getX() + 40) >> 4;
+            int cz0 = (origin.getZ() - 40) >> 4;
+            int cz1 = (origin.getZ() + 40) >> 4;
             for (int cx = cx0; cx <= cx1; cx++) {
                 for (int cz = cz0; cz <= cz1; cz++) {
                     level.getChunk(cx, cz);
@@ -134,31 +160,50 @@ public class TempleCommand {
             int nonEmpty = 0;
             int stacks = 0;
             int items = 0;
+            int wildVaults = 0;
+            int bossLockedCount = 0;
+            int wildVaultStacks = 0;
+            int emptyWildVaults = 0;
+            int structureLeaks = 0;
             java.util.List<String> samples = new java.util.ArrayList<>();
 
-            for (int dx = -18; dx <= 18; dx++) {
-                for (int dy = -10; dy <= 24; dy++) {
-                    for (int dz = -18; dz <= 18; dz++) {
-                        BlockPos p = origin.offset(dx, dy, dz);
-                        if (level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity box) {
+            for (int cx = cx0; cx <= cx1; cx++) {
+                for (int cz = cz0; cz <= cz1; cz++) {
+                    for (var blockEntity : List.copyOf(level.getChunk(cx, cz).getBlockEntities().values())) {
+                        BlockPos p = blockEntity.getBlockPos();
+                        if (Math.abs(p.getX() - origin.getX()) > 40
+                            || Math.abs(p.getZ() - origin.getZ()) > 40
+                            || p.getY() < origin.getY() - 16 || p.getY() > origin.getY() + 40) continue;
+                        if (blockEntity instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity box) {
                             containers++;
                             box.unpackLootTable(null);
                             int boxStacks = 0;
                             for (int slot = 0; slot < box.getContainerSize(); slot++) {
-                                ItemStack st = box.getItem(slot);
-                                if (!st.isEmpty()) {
-                                    boxStacks++;
-                                    items += st.getCount();
-                                    if (samples.size() < 8) {
-                                        String id = BuiltInRegistries.ITEM.getKey(st.getItem()).toString();
-                                        samples.add(id + "x" + st.getCount());
-                                    }
+                                ItemStack stack = box.getItem(slot);
+                                if (stack.isEmpty()) continue;
+                                boxStacks++;
+                                items += stack.getCount();
+                                if (isBannedT3Loot(stack)) structureLeaks++;
+                                if (samples.size() < 8) {
+                                    samples.add(BuiltInRegistries.ITEM.getKey(stack.getItem()) + "x" + stack.getCount());
                                 }
                             }
-                            if (boxStacks > 0) {
-                                nonEmpty++;
-                                stacks += boxStacks;
+                            if (boxStacks > 0) nonEmpty++;
+                            stacks += boxStacks;
+                        } else if (blockEntity instanceof NihilityVaultBlockEntity vault
+                            && (vault.isBossLocked() || vault.hasPendingWildLoot())) {
+                            wildVaults++;
+                            if (vault.isBossLocked()) bossLockedCount++;
+                            // Debug-only materialization exercises real loot without removing the guardian lock.
+                            vault.materializeWildLoot(level);
+                            int vaultStacks = 0;
+                            for (ItemStack stack : vault.getItems()) {
+                                if (stack.isEmpty()) continue;
+                                vaultStacks++;
+                                if (isBannedT3Loot(stack)) structureLeaks++;
                             }
+                            wildVaultStacks += vaultStacks;
+                            if (vaultStacks == 0) emptyWildVaults++;
                         }
                     }
                 }
@@ -168,22 +213,31 @@ public class TempleCommand {
             totalNonEmpty += nonEmpty;
             totalStacks += stacks;
             totalItems += items;
-
+            totalWildVaults += wildVaults;
+            totalBossLocked += bossLockedCount;
+            totalWildVaultStacks += wildVaultStacks;
+            totalEmptyWildVaults += emptyWildVaults;
+            bannedT3Leaks += structureLeaks;
             String line = String.format(
-                "[STRUCT AUDIT] type=%s rot=%d mirror=%s style=%d theme=%s crypt=%s wings=%s/%s containers=%d nonEmpty=%d stacks=%d items=%d samples=%s",
+                "[STRUCT AUDIT] type=%s rot=%d mirror=%s style=%d theme=%s crypt=%s wings=%s/%s containers=%d nonEmpty=%d stacks=%d items=%d wildVaults=%d bossLocked=%d wildVaultStacks=%d emptyWildVaults=%d bannedT3Leaks=%d samples=%s",
                 type.name(), bp.quarterTurns() * 90, bp.mirrorX(), bp.styleVariant(), bp.theme().name(),
                 bp.hasSecretCrypt(), bp.westModule().name(), bp.eastModule().name(),
-                containers, nonEmpty, stacks, items, String.join(",", samples));
+                containers, nonEmpty, stacks, items, wildVaults, bossLockedCount, wildVaultStacks,
+                emptyWildVaults, structureLeaks, String.join(",", samples));
             TempleNihilityMod.LOGGER.info(line);
             src.sendSuccess(() -> Component.literal(line), false);
         }
 
+        boolean ok = bannedT3Leaks == 0 && totalWildVaults > 0 && totalBossLocked == totalWildVaults
+            && totalWildVaultStacks > 0 && totalEmptyWildVaults == 0;
         String done = String.format(
-            "[STRUCT AUDIT DONE] archetypes=%d totalContainers=%d totalNonEmpty=%d totalStacks=%d totalItems=%d",
-            types.length, totalContainers, totalNonEmpty, totalStacks, totalItems);
+            "[STRUCT AUDIT DONE] archetypes=%d totalContainers=%d totalNonEmpty=%d totalStacks=%d totalItems=%d wildVaults=%d bossLocked=%d wildVaultStacks=%d bannedT3Leaks=%d emptyWildVaults=%d ok=%s",
+            types.length, totalContainers, totalNonEmpty, totalStacks, totalItems, totalWildVaults,
+            totalBossLocked, totalWildVaultStacks, bannedT3Leaks, totalEmptyWildVaults, ok);
         TempleNihilityMod.LOGGER.info(done);
-        src.sendSuccess(() -> Component.literal(done), false);
-        return 1;
+        if (ok) src.sendSuccess(() -> Component.literal(done), false);
+        else src.sendFailure(Component.literal(done));
+        return ok ? 1 : 0;
     }
 
     private static int auditProgression(CommandSourceStack src) {
@@ -207,17 +261,25 @@ public class TempleCommand {
         var bearing = com.templenihility.item.StarCompassPolicy.resolveBearing(
             0, 0, nearest != null ? nearest.getX() : 120, nearest != null ? nearest.getZ() : -80);
 
+        var recipes = level.getServer().getRecipeManager();
+        boolean catalystRecipe = recipes.byKey(ResourceKey.create(Registries.RECIPE,
+            Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "abyssal_catalyst"))).isPresent();
+        boolean singularityRecipe = recipes.byKey(ResourceKey.create(Registries.RECIPE,
+            Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "ritual/crystal_block_to_singularity"))).isPresent();
+
         String line = String.format(
-            "[PROGRESSION AUDIT] advancements=%d landmarkTagSize=%d nearestFound=%s nearestPos=%s sampleDir=%s sampleDist=%d",
+            "[PROGRESSION AUDIT] advancements=%d landmarkTagSize=%d nearestFound=%s nearestPos=%s sampleDir=%s sampleDist=%d catalystRecipe=%s singularityRecipe=%s",
             count, tagSize, nearest != null, nearest != null ? nearest : "none", bearing.direction(),
-            bearing.horizontalDistance());
+            bearing.horizontalDistance(), catalystRecipe, singularityRecipe);
         TempleNihilityMod.LOGGER.info(line);
         src.sendSuccess(() -> Component.literal(line), false);
 
-        String done = String.format("[PROGRESSION AUDIT DONE] ok=%s", count >= 14 && tagSize >= 1);
+        boolean ok = count >= 15 && tagSize >= 1 && catalystRecipe && singularityRecipe;
+        String done = String.format("[PROGRESSION AUDIT DONE] ok=%s", ok);
         TempleNihilityMod.LOGGER.info(done);
-        src.sendSuccess(() -> Component.literal(done), false);
-        return 1;
+        if (ok) src.sendSuccess(() -> Component.literal(done), false);
+        else src.sendFailure(Component.literal(done));
+        return ok ? 1 : 0;
     }
 
     private static int setupScene(CommandSourceStack src, SceneMode mode) {

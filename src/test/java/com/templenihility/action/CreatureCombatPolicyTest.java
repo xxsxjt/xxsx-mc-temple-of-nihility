@@ -7,10 +7,21 @@ import org.junit.jupiter.api.Test;
 
 class CreatureCombatPolicyTest {
     @Test
-    void saintCannotBeOneShotByExtremeModdedDamage() {
-        float capped = CreatureCombatPolicy.mitigatedDamage(5, 9999.0F, 520.0F, 1.0);
-        assertTrue(capped <= 520.0F * 0.15F + 0.01F);
-        assertTrue(capped > 0.0F);
+    void endgameBossesHaveTheRequestedSingleHitCaps() {
+        float envoyCap = CreatureCombatPolicy.mitigatedDamage(4, 9999.0F, 340.0F, 1.0);
+        float saintCap = CreatureCombatPolicy.mitigatedDamage(5, 9999.0F, 460.0F, 1.0);
+        assertEquals(340.0F * 0.28F, envoyCap, 0.01F);
+        assertEquals(460.0F * 0.22F, saintCap, 0.01F);
+        assertTrue(saintCap > 0.0F);
+    }
+
+    @Test
+    void singleHitCapsScaleAsRequestedAcrossAllTiers() {
+        assertEquals(0.55F, CreatureCombatPolicy.singleHitDamageCap(1, 100.0F) / 100.0F, 0.001F);
+        assertEquals(0.45F, CreatureCombatPolicy.singleHitDamageCap(2, 100.0F) / 100.0F, 0.001F);
+        assertEquals(0.35F, CreatureCombatPolicy.singleHitDamageCap(3, 100.0F) / 100.0F, 0.001F);
+        assertEquals(0.28F, CreatureCombatPolicy.singleHitDamageCap(4, 100.0F) / 100.0F, 0.001F);
+        assertEquals(0.22F, CreatureCombatPolicy.singleHitDamageCap(5, 100.0F) / 100.0F, 0.001F);
     }
 
     @Test
@@ -30,6 +41,8 @@ class CreatureCombatPolicyTest {
         assertTrue(vsBoss <= CreatureCombatPolicy.MAX_MOB_VOID_EROSION_PER_HIT);
         assertTrue(vsPlayer > 0.0F);
         assertTrue(vsPlayer <= CreatureCombatPolicy.MAX_PLAYER_VOID_EROSION_PER_HIT);
+        assertEquals(2.5F, CreatureCombatPolicy.MAX_PLAYER_VOID_EROSION_PER_HIT, 0.0F);
+        assertEquals(2.5F, vsPlayer, 0.0F);
         assertEquals(0.0F, CreatureCombatPolicy.voidErosionBonus(5, 2000.0F, false, 0.0F));
         assertEquals(0.0F, CreatureCombatPolicy.mitigatedDamage(5, -5.0F, 520.0F, 1.0));
     }
@@ -39,5 +52,13 @@ class CreatureCombatPolicyTest {
         float fullHp = CreatureCombatPolicy.mitigatedDamage(5, 40.0F, 520.0F, 1.0);
         float liberated = CreatureCombatPolicy.mitigatedDamage(5, 40.0F, 520.0F, 0.4);
         assertTrue(liberated < fullHp);
+    }
+
+    @Test
+    void endgameBossPassiveMitigationUsesTheSofterThresholds() {
+        assertEquals(0.94F, CreatureCombatPolicy.incomingDamageMultiplier(4, 0.75), 0.001F);
+        assertEquals(0.88F, CreatureCombatPolicy.incomingDamageMultiplier(4, 0.50), 0.001F);
+        assertEquals(0.95F, CreatureCombatPolicy.incomingDamageMultiplier(5, 0.50), 0.001F);
+        assertEquals(0.88F, CreatureCombatPolicy.incomingDamageMultiplier(5, 0.45), 0.001F);
     }
 }

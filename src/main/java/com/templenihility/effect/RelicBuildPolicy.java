@@ -16,7 +16,13 @@ public final class RelicBuildPolicy {
     public static final int CHAOS_CROWN_ENERGY_COST = 60;
     public static final int CHAOS_GAUNTLET_MAX_STACKS = 5;
     public static final long CHAOS_GAUNTLET_WINDOW_TICKS = 100L;
-    public static final float SIPHON_SHIELD_CAP = 12.0F;
+    public static final float SIPHON_SHIELD_CAP = 0.60F;
+    public static final long ECLIPSE_IDLE_PHASE_TICKS = 100L;
+    public static final long ECLIPSE_AMBUSH_WINDOW_TICKS = 60L;
+
+    public static boolean shouldEnterEclipsePhase(long gameTime, long lastCombatTick) {
+        return lastCombatTick > 0L && (gameTime - lastCombatTick) >= ECLIPSE_IDLE_PHASE_TICKS;
+    }
 
     /**
      * Resolves lethal-save priority so the shorter-cooldown Chaos Crown (120s + 60 VoidPower)
@@ -34,7 +40,7 @@ public final class RelicBuildPolicy {
     }
 
     /**
-     * Chaos Blood Ring: +8% damage per 10% missing HP, capped at +56% (1.56x).
+     * Chaos Blood Ring: +8% damage per 10% missing HP, capped at +64% (1.64x).
      */
     public static float chaosBloodDamageMultiplier(float currentHealth, float maxHealth) {
         if (maxHealth <= 0.0F) {
@@ -42,7 +48,7 @@ public final class RelicBuildPolicy {
         }
         float clampedFraction = Math.max(0.0F, Math.min(1.0F, currentHealth / maxHealth));
         float missingFraction = 1.0F - clampedFraction;
-        int steps = Math.min(7, (int) Math.floor(missingFraction * 10.0F));
+        int steps = Math.min(8, (int) Math.floor(missingFraction * 10.0F));
         return 1.0F + steps * 0.08F;
     }
 
@@ -58,19 +64,19 @@ public final class RelicBuildPolicy {
     }
 
     /**
-     * Siphon Ring: 22% of real health damage healed (max 4.0); any overheal above maxHealth
-     * converts 100% into Abyssal Soul Shield up to cap 12.0.
+     * Siphon Ring: 25% lifesteal, capped at 25% player max HP per hit;
+     * overheal converts into Soul Shield capped at 60% player max HP.
      */
     public static float[] computeSiphonHealAndShield(float realHealthDamage, float currentHealth,
                                                      float maxHealth, float currentShield) {
         if (realHealthDamage <= 0.0F || maxHealth <= 0.0F) {
             return new float[] { 0.0F, 0.0F };
         }
-        float rawHeal = Math.min(4.0F, realHealthDamage * 0.22F);
+        float rawHeal = Math.min(maxHealth * 0.25F, realHealthDamage * 0.25F);
         float missingHp = Math.max(0.0F, maxHealth - currentHealth);
         float directHeal = Math.min(rawHeal, missingHp);
         float overflow = Math.max(0.0F, rawHeal - directHeal);
-        float shieldGain = Math.max(0.0F, Math.min(SIPHON_SHIELD_CAP - Math.max(0.0F, currentShield), overflow));
+        float shieldGain = Math.max(0.0F, Math.min(maxHealth * SIPHON_SHIELD_CAP - Math.max(0.0F, currentShield), overflow));
         return new float[] { directHeal, shieldGain };
     }
 
@@ -106,12 +112,9 @@ public final class RelicBuildPolicy {
             return 0.0F;
         }
         float missing = Math.max(0.0F, maxHealth - currentHealth);
-        return Math.min(24.0F, 4.0F + missing * 0.15F);
+        return Math.min(maxHealth * 0.15F, missing * 0.18F);
     }
 
-    /**
-     * Rift Dagger Missing Mark detonation bonus: 6.0 + 8% target max HP (capped at +18 bonus).
-     */
     /**
      * True lethal execute finisher for Blade of Zero against non-boss targets:
      * triggers at <= 25% remaining HP (or <= 35% with 3 Existence Reduction stacks).
@@ -126,27 +129,26 @@ public final class RelicBuildPolicy {
     }
 
     /**
-     * Boundary Greatsword 3-wave escalating damage multipliers (total ~3.45x across 3 hits).
+     * Boundary Greatsword 3-wave escalating ATK multipliers plus target max-HP damage.
      */
     public static float boundaryWaveDamageMultiplier(int wave) {
         return switch (wave) {
-            case 0 -> 0.90F;
-            case 1 -> 1.10F;
-            default -> 1.45F;
+            case 0 -> 1.10F;
+            case 1 -> 1.40F;
+            default -> 1.85F;
         };
     }
 
-    public static float boundaryWaveFlatBonus(int wave) {
+    public static float boundaryWavePercentMaxHpBonus(int wave) {
         return switch (wave) {
-            case 0 -> 2.0F;
-            case 1 -> 4.0F;
-            default -> 7.0F;
+            case 0 -> 0.04F;
+            case 1 -> 0.06F;
+            default -> 0.10F;
         };
     }
 
     public static float missingMarkExecuteBonus(float targetMaxHealth) {
-        float pct = Math.min(18.0F, Math.max(0.0F, targetMaxHealth) * 0.08F);
-        return 6.0F + pct;
+        return Math.max(0.0F, targetMaxHealth) * 0.12F;
     }
 
     /**
@@ -179,6 +181,22 @@ public final class RelicBuildPolicy {
         boolean hasShockwave
     ) {
         public static final ArmorSetBonus NONE = new ArmorSetBonus(0, 0, 0, 0, 0.0, 0, 0, false, false, false);
+
+        public double maxHealthBonus() {
+            return fourPieceTier == 3 ? 0.45 : (twoPieceTier == 3 ? 0.25 : 0.0);
+        }
+
+        public double armorBonus() {
+            return twoPieceTier == 3 ? 0.20 : 0.0;
+        }
+
+        public int voidPowerRegen(int maxVoidPower) {
+            return twoPieceTier == 3 ? Math.round(maxVoidPower * 0.05F) : vpRegenPerTwoSeconds;
+        }
+
+        public int phaseDodgeRefund(int maxVoidPower) {
+            return fourPieceTier == 3 ? Math.round(maxVoidPower * 0.15F) : dodgeRefund;
+        }
     }
 
     public static ArmorSetBonus tieredArmorSetBonus(int tier1Pieces, int tier2Pieces, int tier3Pieces) {
@@ -200,7 +218,7 @@ public final class RelicBuildPolicy {
         } else if (fourPieceTier == 1) {
             vpMaxBonus = 30;
         } else if (twoPieceTier == 3) {
-            vpMaxBonus = 35;
+            vpMaxBonus = 40;
         } else if (twoPieceTier == 2) {
             vpMaxBonus = 25;
         } else {
@@ -208,19 +226,19 @@ public final class RelicBuildPolicy {
         }
 
         int vpRegenPerTwoSeconds = switch (twoPieceTier) {
-            case 3 -> 4; // +2/s
+            case 3 -> 0; // Resolved as 5% max VP by voidPowerRegen.
             case 2 -> 2; // +1/s
             case 1 -> 1; // +1/2s
             default -> 0;
         };
         double dodgeChance = switch (fourPieceTier) {
-            case 3 -> 0.25;
+            case 3 -> 0.28;
             case 2 -> 0.16;
             case 1 -> 0.10;
             default -> 0.0;
         };
         int dodgeRefund = switch (fourPieceTier) {
-            case 3 -> 12;
+            case 3 -> 0; // Resolved as 15% max VP by phaseDodgeRefund.
             case 2 -> 8;
             case 1 -> 5;
             default -> 0;

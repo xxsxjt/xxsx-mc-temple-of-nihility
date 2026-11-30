@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " I ",
+    "ACA",
+    " R "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "A": "templenihility:abyssal_catalyst",
+    "C": "templenihility:nihility_singularity",
+    "R": "templenihility:nihility_resonance_core"
+  },
+  "result": {
+    "id": "templenihility:nihility_negative_mass_charm",
+    "count": 1
+  }
+}
