@@ -115,14 +115,14 @@ public class NihilityVaultBlock extends BaseEntityBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(state.getValue(CONNECTED) ? 5 : 9) != 0) {
+        if (random.nextInt(state.getValue(CONNECTED) ? 6 : 9) != 0) {
             return;
         }
 
         double x = pos.getX() + 0.5;
         double y = pos.getY() + 0.72 + random.nextDouble() * 0.32;
         double z = pos.getZ() + 0.5;
-        level.addParticle(ModParticles.NIHILITY_MOTE.get(),
+        level.addParticle(ModParticles.CHAOS_GLINT.get(),
             x + (random.nextDouble() - 0.5) * 0.55,
             y,
             z + (random.nextDouble() - 0.5) * 0.55,
@@ -313,7 +313,7 @@ public class NihilityVaultBlock extends BaseEntityBlock {
     }
 
     private static void addConnectionSpark(Level level, RandomSource random, BlockPos pos, Direction direction) {
-        if (random.nextInt(3) != 0) {
+        if (random.nextInt(6) != 0) {
             return;
         }
         if (direction.getAxis() == Direction.Axis.Y) {
@@ -331,7 +331,7 @@ public class NihilityVaultBlock extends BaseEntityBlock {
         } else {
             x = pos.getX() + along;
         }
-        level.addParticle(ModParticles.NIHILITY_MOTE.get(), x, pos.getY() + 0.58 + random.nextDouble() * 0.24, z,
+        level.addParticle(ModParticles.CHAOS_GLINT.get(), x, pos.getY() + 0.58 + random.nextDouble() * 0.24, z,
             direction.getStepX() * 0.01, 0.002, direction.getStepZ() * 0.01);
     }
 

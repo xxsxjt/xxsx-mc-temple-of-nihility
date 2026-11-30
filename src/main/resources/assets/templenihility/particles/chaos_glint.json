@@ -1,3 +1,5 @@
 {
-  "textures": ["templenihility:nihility_mote"]
+  "textures": [
+    "templenihility:chaos_glint"
+  ]
 }

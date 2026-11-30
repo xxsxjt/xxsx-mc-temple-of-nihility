@@ -23,6 +23,11 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CHAOS_GLINT =
         PARTICLES.register("chaos_glint", () -> new SimpleParticleType(false) {});
 
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_SLASH =
+        PARTICLES.register("void_slash", () -> new SimpleParticleType(false) {});
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ZERO_SIGIL =
+        PARTICLES.register("zero_sigil", () -> new SimpleParticleType(false) {});
+
     public static void register(IEventBus bus) {
         PARTICLES.register(bus);
     }

@@ -63,13 +63,12 @@ public class NihilityEnergyCellBlock extends BaseEntityBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(5) == 0) {
-            level.addParticle(ModParticles.NIHILITY_MOTE.get(),
-                pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.55,
-                pos.getY() + 0.68 + random.nextDouble() * 0.24,
-                pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.55,
-                0.0, 0.012, 0.0);
-        }
+        if (random.nextInt(6) != 0) return;
+        level.addParticle(ModParticles.ABYSS_EMBER.get(),
+            pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.55,
+            pos.getY() + 0.68 + random.nextDouble() * 0.24,
+            pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.55,
+            0.0, 0.008, 0.0);
     }
 
     private InteractionResult showEnergy(Level level, BlockPos pos, Player player) {
