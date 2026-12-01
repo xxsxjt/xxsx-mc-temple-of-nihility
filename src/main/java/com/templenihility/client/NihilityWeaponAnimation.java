@@ -15,7 +15,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import com.templenihility.effect.VoidPhaseEvents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -139,8 +142,15 @@ public final class NihilityWeaponAnimation {
     /** Third-person arm & torso swing synchronization so all weapon skills visibly animate on the player avatar! */
     public static void renderPlayerPre(RenderPlayerEvent.Pre<?> event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
-        if (event.getRenderState().id != mc.player.getId()) return;
+        if (mc.level == null) return;
+        if (mc.level.getEntity(event.getRenderState().id) instanceof Player renderedPlayer) {
+            if (VoidPhaseEvents.hasAnyPhase(renderedPlayer)
+                    || (renderedPlayer.isInvisible() && !renderedPlayer.hasEffect(MobEffects.INVISIBILITY))) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+        if (mc.player == null || event.getRenderState().id != mc.player.getId()) return;
         var state = event.getRenderState();
         float partialTick = event.getPartialTick();
         ItemStack mainStack = mc.player.getMainHandItem();

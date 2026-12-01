@@ -7,7 +7,13 @@ import com.templenihility.action.CreatureActionPolicy.Phase;
 import com.templenihility.action.CreatureCombatPolicy;
 import com.templenihility.compat.CuriosCompat;
 import com.templenihility.blockentity.NihilityVaultBlockEntity;
+import com.templenihility.effect.VoidPhaseEvents;
+import com.templenihility.item.NihilityEffectItem;
+import com.templenihility.item.NihilityZeroingSealItem;
 import com.templenihility.storage.VaultGuardianRegistry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import com.templenihility.config.ModConfig;
@@ -37,8 +43,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -120,7 +128,7 @@ public abstract class NihilityCreature extends PathfinderMob {
             })
             .add(Attributes.FOLLOW_RANGE, 32.0 + tier * 8.0)
             .add(Attributes.SCALE, 0.9 + tier * 0.09)
-            .add(Attributes.STEP_HEIGHT, tier >= 3 ? 1.25 : 0.6);
+            .add(Attributes.STEP_HEIGHT, tier >= 3 ? 1.25 : 1.1);
     }
 
     @Override
@@ -133,7 +141,7 @@ public abstract class NihilityCreature extends PathfinderMob {
         if (getTier() >= 2) {
             this.goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.95));
         }
-        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        this.goalSelector.addGoal(4, new PhaseAwareLookAtPlayerGoal(this));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
         this.goalSelector.addGoal(6, new TradeGoal(this));
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.6));
@@ -205,8 +213,29 @@ public abstract class NihilityCreature extends PathfinderMob {
         }
     }
 
+    protected boolean isStealthedTarget(LivingEntity target) {
+        return target instanceof Player player && VoidPhaseEvents.hasAnyPhase(player);
+    }
+
+    public boolean becomeHostileImmediately(LivingEntity target) {
+        if (target == null || !target.isAlive() || target instanceof NihilityCreature
+                || isStealthedTarget(target) || !canAttack(target)) {
+            return false;
+        }
+        long gameTime = level().getGameTime();
+        endActiveTrade();
+        alertTargetId = target.getId();
+        alertUntilGameTime = gameTime + ALERT_DURATION_TICKS;
+        retaliationAtGameTime = gameTime;
+        setTarget(target);
+        setAggressive(true);
+        setDisposition(Disposition.HOSTILE);
+        return true;
+    }
+
     public boolean becomeHostileTo(LivingEntity target) {
-        if (target == null || !target.isAlive() || target instanceof NihilityCreature || !canAttack(target)) {
+        if (target == null || !target.isAlive() || target instanceof NihilityCreature
+                || isStealthedTarget(target) || !canAttack(target)) {
             return false;
         }
 
@@ -255,8 +284,10 @@ public abstract class NihilityCreature extends PathfinderMob {
         long gameTime = level().getGameTime();
         LivingEntity target = getTarget();
         if (target != null) {
-            if (!target.isAlive() || gameTime >= alertUntilGameTime) {
+            if (!target.isAlive() || isStealthedTarget(target) || gameTime >= alertUntilGameTime) {
                 clearAggression();
+                cancelCreatureAction();
+                getNavigation().stop();
             } else {
                 setAggressive(true);
                 setDisposition(Disposition.HOSTILE);
@@ -268,9 +299,11 @@ public abstract class NihilityCreature extends PathfinderMob {
             Entity pending = serverLevel.getEntity(alertTargetId);
             if (!(pending instanceof LivingEntity livingTarget)
                 || !livingTarget.isAlive()
+                || isStealthedTarget(livingTarget)
                 || !canAttack(livingTarget)
                 || gameTime >= alertUntilGameTime) {
                 clearAggression();
+                cancelCreatureAction();
                 return;
             }
 
@@ -366,7 +399,7 @@ public abstract class NihilityCreature extends PathfinderMob {
                 clearCreatureAction();
             }
             if (isAlive()) {
-                becomeHostileTo(attacker);
+                becomeHostileImmediately(attacker);
                 tryTriggerVoidRepulse(level, attacker);
             }
             if (shouldRallyAfterHurt(attacker)) {
@@ -425,7 +458,7 @@ public abstract class NihilityCreature extends PathfinderMob {
      */
     public boolean dealVoidStrike(ServerLevel level, LivingEntity target, float baseDamage,
                                   float erosionMultiplier, boolean resetInvuln) {
-        if (target == null || !target.isAlive() || target instanceof NihilityCreature) {
+        if (target == null || !target.isAlive() || target instanceof NihilityCreature || isStealthedTarget(target)) {
             return false;
         }
         // Respect standard Minecraft hurt i-frames (only allow minor cadence override if i-frames nearly expired)
@@ -466,6 +499,59 @@ public abstract class NihilityCreature extends PathfinderMob {
     }
 
     public abstract int getTier();
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return switch (getTier()) {
+            case 1, 2, 3 -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case 4 -> SoundEvents.BEACON_AMBIENT;
+            default -> SoundEvents.ENDERMAN_AMBIENT;
+        };
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return getTier() <= 2 ? SoundEvents.AMETHYST_BLOCK_HIT : SoundEvents.RESPAWN_ANCHOR_DEPLETE.value();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return getTier() >= 4 ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.AMETHYST_BLOCK_BREAK;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState blockState) {
+        if (getTier() <= 2) {
+            playSound(SoundEvents.DEEPSLATE_STEP, 0.25F, getVoicePitch());
+        }
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return switch (getTier()) {
+            case 1 -> 1.2F;
+            case 2 -> 1.08F;
+            case 3 -> 0.96F;
+            case 4 -> 0.84F;
+            default -> 0.72F;
+        };
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.45F;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 220;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return !(isPersistenceRequired() || hasHome() || getTier() >= 4)
+            && super.removeWhenFarAway(distanceToClosestPlayer);
+    }
 
     protected boolean usesDefaultMeleeGoal() {
         return true;
@@ -721,11 +807,22 @@ public abstract class NihilityCreature extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        boolean holdingCombatGear = held.is(ModItems.NIHILITY_SWORD.get())
+        Item heldItem = held.getItem();
+        boolean holdingCombatGear = heldItem instanceof NihilityEffectItem
+            || heldItem instanceof NihilityZeroingSealItem
+            || held.is(ModItems.ASHEN_SWORD.get())
+            || held.is(ModItems.ASHEN_AXE.get())
+            || held.is(ModItems.ASHEN_PICKAXE.get())
+            || held.is(ModItems.RIFT_BLADE.get())
+            || held.is(ModItems.RIFT_AXE.get())
+            || held.is(ModItems.RIFT_PICKAXE.get())
+            || held.is(ModItems.NIHILITY_SWORD.get())
             || held.is(ModItems.NIHILITY_GREATSWORD.get())
             || held.is(ModItems.NIHILITY_DAGGER.get())
-            || held.is(ModItems.NIHILITY_ABYSSAL_DRUM.get())
-            || held.is(ModItems.NIHILITY_BARRIER_CORE.get());
+            || held.is(ModItems.NIHILITY_AXE.get())
+            || held.is(ModItems.NIHILITY_PICKAXE.get())
+            || held.is(ModItems.NIHILITY_SHOVEL.get())
+            || held.is(ModItems.NIHILITY_HOE.get());
         if (getDisposition().blocksTrading() || holdingCombatGear) {
             return InteractionResult.PASS;
         }
@@ -766,5 +863,33 @@ public abstract class NihilityCreature extends PathfinderMob {
         tradingPlayerId = -1;
         setDisposition(Disposition.CALM);
         clearCreatureAction();
+    }
+
+    private static final class PhaseAwareLookAtPlayerGoal extends LookAtPlayerGoal {
+        private final NihilityCreature creature;
+
+        PhaseAwareLookAtPlayerGoal(NihilityCreature creature) {
+            super(creature, Player.class, 8.0f);
+            this.creature = creature;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!super.canUse()) {
+                return false;
+            }
+            if (lookAt instanceof LivingEntity target && creature.isStealthedTarget(target)) {
+                lookAt = null;
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return lookAt instanceof LivingEntity target
+                && !creature.isStealthedTarget(target)
+                && super.canContinueToUse();
+        }
     }
 }

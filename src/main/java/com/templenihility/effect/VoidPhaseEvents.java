@@ -44,6 +44,7 @@ public final class VoidPhaseEvents {
     private static final String PREV_INVISIBLE_KEY = TempleNihilityMod.MOD_ID + ".VoidPhasePrevInvisible";
     private static final String WEAK_ACTIVE_KEY = TempleNihilityMod.MOD_ID + ".WeakVoidPhaseActive";
     private static final String WEAK_PREV_INVISIBLE_KEY = TempleNihilityMod.MOD_ID + ".WeakVoidPhasePrevInvisible";
+    private static final String PHASE_PREV_INVISIBLE_KEY = TempleNihilityMod.MOD_ID + ".PhasePrevInvisible";
     private static final Set<UUID> CLIENT_PHASED_PLAYERS = new HashSet<>();
 
     public static void playerTick(PlayerTickEvent.Post event) {
@@ -54,12 +55,14 @@ public final class VoidPhaseEvents {
         if (player.level().isClientSide()) {
             updateClientCollisionState(player, fullPhase);
             if (fullPhase || weakPhase) {
+                player.setInvisible(true);
                 player.clearFire();
                 player.resetFallDistance();
             }
             return;
         }
 
+        rememberPhaseInvisibility(player);
         if (fullPhase) {
             if (!isPhaseActive(player)) {
                 rememberAbilities(player);
@@ -83,6 +86,8 @@ public final class VoidPhaseEvents {
         if (fullPhase || weakPhase) {
             player.clearFire();
             player.resetFallDistance();
+        } else {
+            player.getPersistentData().remove(PHASE_PREV_INVISIBLE_KEY);
         }
     }
 
@@ -190,6 +195,18 @@ public final class VoidPhaseEvents {
         return player.hasEffect(ModEffects.HIDDEN_IN_NIHILITY);
     }
 
+    public static boolean hasAnyPhase(Player player) {
+        return hasFullPhase(player) || hasWeakPhase(player);
+    }
+
+    public static void rememberPhaseInvisibility(Player player) {
+        var data = player.getPersistentData();
+        if (hasAnyPhase(player) && data.getIntOr(PHASE_PREV_INVISIBLE_KEY, -1) == -1) {
+            data.putInt(PHASE_PREV_INVISIBLE_KEY,
+                player.isInvisible() && !player.hasEffect(MobEffects.INVISIBILITY) ? 1 : 0);
+        }
+    }
+
     public static void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         resetServerSnapshot(event.getEntity());
         NihilityNetwork.syncHud(event.getEntity());
@@ -267,8 +284,9 @@ public final class VoidPhaseEvents {
         if (weakPhase && !fullPhase) {
             if (!weakPhaseActive) {
                 data.putInt(WEAK_ACTIVE_KEY, 1);
-                data.putInt(WEAK_PREV_INVISIBLE_KEY,
+                int baseline = data.getIntOr(PHASE_PREV_INVISIBLE_KEY,
                     player.isInvisible() && !player.hasEffect(MobEffects.INVISIBILITY) ? 1 : 0);
+                data.putInt(WEAK_PREV_INVISIBLE_KEY, baseline);
             }
             player.setInvisible(true);
         } else if (weakPhaseActive && !fullPhase) {
@@ -293,12 +311,14 @@ public final class VoidPhaseEvents {
     private static void rememberAbilities(Player player) {
         var data = player.getPersistentData();
         Abilities abilities = player.getAbilities();
+        boolean baselineInvisible = data.getIntOr(PHASE_PREV_INVISIBLE_KEY,
+            player.isInvisible() && !player.hasEffect(MobEffects.INVISIBILITY) ? 1 : 0) == 1;
         var snapshot = new VoidPhaseStateResolver.Snapshot(
             abilities.mayfly,
             abilities.flying,
             player.isNoGravity(),
             player.noPhysics,
-            player.isInvisible()
+            baselineInvisible
         );
         data.putInt(ACTIVE_KEY, 1);
         data.putInt(PREV_MAYFLY_KEY, snapshot.mayFly() ? 1 : 0);

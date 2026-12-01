@@ -9,7 +9,10 @@ import com.templenihility.energy.VoidPower;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -74,7 +77,7 @@ public final class NihilityArmorEvents {
         }
         if (bonus.autoRepairIntervalSeconds() > 0) {
             boolean shouldRepair = bonus.autoRepairIntervalSeconds() == 1 || twoSecondBeat;
-            if (shouldRepair && VoidPower.get(player) > 0 && repairFirstDamagedNihilityItem(player)) {
+            if (shouldRepair && VoidPower.get(player) > 0 && repairAllDamagedNihilityGear(player, bonus)) {
                 VoidPower.tryConsume(player, 1);
             }
         }
@@ -252,36 +255,35 @@ public final class NihilityArmorEvents {
         return source.getEntity() != null || source.getDirectEntity() != null;
     }
 
-    private static boolean repairFirstDamagedNihilityItem(Player player) {
-        if (repairOne(player.getMainHandItem())) {
-            player.getInventory().setChanged();
-            return true;
-        }
+    private static boolean repairAllDamagedNihilityGear(Player player, RelicBuildPolicy.ArmorSetBonus bonus) {
+        Set<ItemStack> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        boolean repairedAny = repairNihilityStack(player.getMainHandItem(), bonus, visited);
         for (EquipmentSlot slot : new EquipmentSlot[] {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            if (repairOne(player.getItemBySlot(slot))) {
-                player.getInventory().setChanged();
-                return true;
-            }
+            repairedAny |= repairNihilityStack(player.getItemBySlot(slot), bonus, visited);
         }
-        if (repairOne(player.getOffhandItem())) {
-            player.getInventory().setChanged();
-            return true;
-        }
+        repairedAny |= repairNihilityStack(player.getOffhandItem(), bonus, visited);
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (repairOne(player.getInventory().getItem(i))) {
-                player.getInventory().setChanged();
-                return true;
-            }
+            repairedAny |= repairNihilityStack(player.getInventory().getItem(i), bonus, visited);
         }
-        return false;
+        if (repairedAny) {
+            player.getInventory().setChanged();
+        }
+        return repairedAny;
     }
 
-    private static boolean repairOne(ItemStack stack) {
-        if (!isRepairableNihilityStack(stack)) {
+    private static boolean repairNihilityStack(ItemStack stack, RelicBuildPolicy.ArmorSetBonus bonus,
+                                               Set<ItemStack> visited) {
+        if (!visited.add(stack) || !isRepairableNihilityStack(stack)) {
             return false;
         }
-        stack.setDamageValue(stack.getDamageValue() - 1);
+        int currentDamage = stack.getDamageValue();
+        int repairAmount = bonus.durabilityRepairAmount(stack.getMaxDamage());
+        int repairedDamage = Math.max(0, currentDamage - repairAmount);
+        if (repairedDamage == currentDamage) {
+            return false;
+        }
+        stack.setDamageValue(repairedDamage);
         return true;
     }
 

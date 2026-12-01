@@ -197,6 +197,31 @@ public final class RelicBuildPolicy {
         public int phaseDodgeRefund(int maxVoidPower) {
             return fourPieceTier == 3 ? Math.round(maxVoidPower * 0.15F) : dodgeRefund;
         }
+
+        public int durabilityRepairAmount(int maxDamage) {
+            if (maxDamage <= 0) {
+                return 0;
+            }
+            if (fourPieceTier == 3) {
+                return Math.max(45, Math.round(maxDamage * 0.05F));
+            }
+            if (twoPieceTier == 3) {
+                return Math.max(25, Math.round(maxDamage * 0.03F));
+            }
+            if (fourPieceTier == 2) {
+                return Math.max(20, Math.round(maxDamage * 0.025F));
+            }
+            if (twoPieceTier == 2) {
+                return Math.max(12, Math.round(maxDamage * 0.015F));
+            }
+            if (fourPieceTier == 1) {
+                return Math.max(8, Math.round(maxDamage * 0.015F));
+            }
+            if (twoPieceTier == 1) {
+                return Math.max(4, Math.round(maxDamage * 0.01F));
+            }
+            return 0;
+        }
     }
 
     public static ArmorSetBonus tieredArmorSetBonus(int tier1Pieces, int tier2Pieces, int tier3Pieces) {
@@ -243,11 +268,14 @@ public final class RelicBuildPolicy {
             case 1 -> 5;
             default -> 0;
         };
-        int autoRepairIntervalSeconds = switch (fourPieceTier) {
-            case 3 -> 1;
-            case 2 -> 2;
-            default -> 0;
-        };
+        int autoRepairIntervalSeconds;
+        if (twoPieceTier == 0) {
+            autoRepairIntervalSeconds = 0;
+        } else if (fourPieceTier >= 1 || twoPieceTier >= 2) {
+            autoRepairIntervalSeconds = 1;
+        } else {
+            autoRepairIntervalSeconds = 2;
+        }
         return new ArmorSetBonus(
             twoPieceTier,
             fourPieceTier,

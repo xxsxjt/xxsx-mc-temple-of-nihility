@@ -3,6 +3,8 @@ package com.templenihility.client.screen;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.menu.NihilityTradeMenu;
 import com.templenihility.trade.TradeOffer;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -89,7 +91,7 @@ public class NihilityTradeScreen extends AbstractContainerScreen<NihilityTradeMe
         TradeOffer selectedOffer = menu.getSelectedOffer();
         if (selectedOffer != null) {
             Component selText = Component.translatable("screen.templenihility.trade_selected",
-                compactOfferName(selectedOffer.getResult(), 64));
+                compactOfferName(createResult(selectedOffer), 64));
             graphics.text(font, compactText(selText, 86), 108, 59, 0xFFA9CCD2, false);
         }
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF8FB2BC, false);
@@ -138,8 +140,9 @@ public class NihilityTradeScreen extends AbstractContainerScreen<NihilityTradeMe
         graphics.fill(arrowX + 12, arrowY - 1, arrowX + 13, arrowY + 3, 0xFF7FF0F5);
         graphics.fill(arrowX + 13, arrowY, arrowX + 14, arrowY + 2, 0xFF7FF0F5);
 
-        graphics.fakeItem(offer.getResult(), x + 62, itemY);
-        graphics.itemDecorations(font, offer.getResult(), x + 62, itemY);
+        ItemStack result = createResult(offer);
+        graphics.fakeItem(result, x + 62, itemY);
+        graphics.itemDecorations(font, result, x + 62, itemY);
     }
 
     private void drawScroller(GuiGraphicsExtractor graphics) {
@@ -169,12 +172,21 @@ public class NihilityTradeScreen extends AbstractContainerScreen<NihilityTradeMe
             return;
         }
         TradeOffer offer = menu.getOffer(index);
-        graphics.setComponentTooltipForNextFrame(font, java.util.List.of(
-            Component.translatable("screen.templenihility.trade_offer_cost",
-                offer.getCost().getCount(), offer.getCost().getHoverName()),
-            Component.translatable("screen.templenihility.trade_offer_result",
-                offer.getResult().getCount(), offer.getResult().getHoverName())
-        ), mouseX, mouseY);
+        ItemStack cost = offer.getCost();
+        ItemStack result = createResult(offer);
+        List<Component> tooltip = new ArrayList<>();
+        tooltip.add(Component.translatable("screen.templenihility.trade_offer_cost",
+            cost.getCount(), cost.getHoverName()));
+        tooltip.add(Component.translatable("screen.templenihility.trade_offer_result",
+            result.getCount(), result.getHoverName()));
+        if (minecraft != null && minecraft.level != null) {
+            tooltip.addAll(getTooltipFromItem(minecraft, result));
+        }
+        graphics.setComponentTooltipForNextFrame(font, tooltip, mouseX, mouseY);
+    }
+
+    private ItemStack createResult(TradeOffer offer) {
+        return offer.createResult(minecraft == null || minecraft.level == null ? null : minecraft.level.registryAccess());
     }
 
     private int offerRowAt(double mouseX, double mouseY) {
