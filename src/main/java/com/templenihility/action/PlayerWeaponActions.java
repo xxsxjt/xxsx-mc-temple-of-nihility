@@ -269,7 +269,7 @@ public final class PlayerWeaponActions {
         event.setAmount(event.getAmount() + executeBonus);
         event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> 0.0F);
         VoidPower.add(attacker, 10);
-        attacker.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 30, 0, true, false, true));
+        attacker.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 140, 0, true, false, true));
         if (mainHand.getItem() instanceof NihilityDagger) {
             attacker.getCooldowns().addCooldown(mainHand, MISSING_STEP_COOLDOWN / 2);
         }

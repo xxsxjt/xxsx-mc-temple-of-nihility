@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class NihilityTradeMenu extends AbstractContainerMenu {
     private static final double MAX_TRADING_DISTANCE_SQR = 8.0 * 8.0;
@@ -40,6 +41,7 @@ public class NihilityTradeMenu extends AbstractContainerMenu {
     private final SimpleContainer required = new SimpleContainer(1);
     private final SimpleContainer result = new SimpleContainer(1);
     private final List<TradeOffer> offers;
+    private final Level level;
     private final int[] data = new int[3];
     private final int traderEntityId;
 
@@ -53,6 +55,7 @@ public class NihilityTradeMenu extends AbstractContainerMenu {
 
     private NihilityTradeMenu(int id, Inventory inventory, int tier, int traderEntityId) {
         super(ModMenus.NIHILITY_TRADE.get(), id);
+        this.level = inventory.player.level();
         this.traderEntityId = traderEntityId;
         data[0] = Math.max(1, Math.min(5, tier));
         this.offers = TradeManager.getOffersForTier(data[0]);
@@ -193,7 +196,7 @@ public class NihilityTradeMenu extends AbstractContainerMenu {
             return true;
         }
 
-        ItemStack resultStack = offer.getResult();
+        ItemStack resultStack = offer.createResult(player.level().registryAccess());
         paymentStack.shrink(cost.getCount());
         if (paymentStack.isEmpty()) {
             payment.setItem(0, ItemStack.EMPTY);
@@ -201,8 +204,9 @@ public class NihilityTradeMenu extends AbstractContainerMenu {
             payment.setChanged();
         }
 
-        if (!player.getInventory().add(resultStack.copy())) {
-            player.drop(resultStack.copy(), false);
+        ItemStack remaining = resultStack.copy();
+        if (!player.getInventory().add(remaining)) {
+            player.drop(remaining, false);
         }
         trader.markTradeCompleted(player);
         player.sendSystemMessage(Component.translatable(
@@ -263,7 +267,7 @@ public class NihilityTradeMenu extends AbstractContainerMenu {
     private void updatePreview() {
         TradeOffer offer = getSelectedOffer();
         required.setItem(0, offer == null ? ItemStack.EMPTY : offer.getCost());
-        result.setItem(0, offer == null ? ItemStack.EMPTY : offer.getResult());
+        result.setItem(0, offer == null ? ItemStack.EMPTY : offer.createResult(level.registryAccess()));
         data[2] = offer != null && offer.canAfford(payment.getItem(0)) ? 1 : 0;
     }
 

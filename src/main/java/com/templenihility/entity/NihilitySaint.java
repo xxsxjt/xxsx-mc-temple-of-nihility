@@ -519,6 +519,14 @@ public class NihilitySaint extends NihilityCreature {
             return;
         }
 
+        if (isStealthedTarget(player)) {
+            setTarget(null);
+            cancelCreatureAction();
+            setAggressive(false);
+            getNavigation().stop();
+            return;
+        }
+
         getLookControl().setLookAt(player, 50.0F, 50.0F);
         if (getChallengePhase() == ChallengePhase.DECLARATION) {
             getNavigation().stop();

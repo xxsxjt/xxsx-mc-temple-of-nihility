@@ -1,178 +1,95 @@
 package com.templenihility.trade;
 
 import com.templenihility.init.ModItems;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public class TradeManager {
-    private static final List<TradeOffer> TIER_1_OFFERS = new ArrayList<>();
-    private static final List<TradeOffer> TIER_2_OFFERS = new ArrayList<>();
-    private static final List<TradeOffer> TIER_3_OFFERS = new ArrayList<>();
-    private static final List<TradeOffer> TIER_4_OFFERS = new ArrayList<>();
-    private static final List<TradeOffer> TIER_5_OFFERS = new ArrayList<>();
-
     private static final Random RANDOM = new Random();
 
-    static {
-        // 1级交易 - 基础物资
-        TIER_1_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 5),
-            new ItemStack(Items.BREAD, 8), 1));
-        TIER_1_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 3),
-            new ItemStack(Items.APPLE, 6), 1));
-        TIER_1_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 10),
-            new ItemStack(Items.IRON_INGOT, 3), 1));
-        TIER_1_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 8),
-            new ItemStack(ModItems.NIHILITY_DUST.get(), 4), 1));
-        TIER_1_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 12),
-            new ItemStack(ModItems.NIHILITY_SOUL_FLASK.get(), 2), 1));
+    private static Item resolveItem(String id) {
+        return switch (id) {
+            case "nihility_shard" -> ModItems.NIHILITY_SHARD.get();
+            case "nihility_crystal" -> ModItems.NIHILITY_CRYSTAL.get();
+            case "nihility_dust" -> ModItems.NIHILITY_DUST.get();
+            case "nihility_soul_flask" -> ModItems.NIHILITY_SOUL_FLASK.get();
+            case "ashen_pickaxe" -> ModItems.ASHEN_PICKAXE.get();
+            case "ashen_sword" -> ModItems.ASHEN_SWORD.get();
+            case "ashen_axe" -> ModItems.ASHEN_AXE.get();
+            case "stillstone_helmet" -> ModItems.STILLSTONE_HELMET.get();
+            case "stillstone_chestplate" -> ModItems.STILLSTONE_CHESTPLATE.get();
+            case "stillstone_leggings" -> ModItems.STILLSTONE_LEGGINGS.get();
+            case "stillstone_boots" -> ModItems.STILLSTONE_BOOTS.get();
+            case "nihility_shadow_sigil" -> ModItems.NIHILITY_SHADOW_SIGIL.get();
+            case "nihility_null_scroll" -> ModItems.NIHILITY_NULL_SCROLL.get();
+            case "nihility_relic_fragment" -> ModItems.NIHILITY_RELIC_FRAGMENT.get();
+            case "nihility_rune" -> ModItems.NIHILITY_RUNE.get();
+            case "temple_seal" -> ModItems.TEMPLE_SEAL.get();
+            case "shade_helmet" -> ModItems.SHADE_HELMET.get();
+            case "shade_chestplate" -> ModItems.SHADE_CHESTPLATE.get();
+            case "shade_leggings" -> ModItems.SHADE_LEGGINGS.get();
+            case "shade_boots" -> ModItems.SHADE_BOOTS.get();
+            case "rift_blade" -> ModItems.RIFT_BLADE.get();
+            case "rift_axe" -> ModItems.RIFT_AXE.get();
+            case "rift_pickaxe" -> ModItems.RIFT_PICKAXE.get();
+            case "nihility_vault_expansion" -> ModItems.NIHILITY_VAULT_EXPANSION.get();
+            case "nihility_wayfinder" -> ModItems.NIHILITY_WAYFINDER.get();
+            case "nihility_siphon_ring" -> ModItems.NIHILITY_SIPHON_RING.get();
+            case "nihility_rift_ring" -> ModItems.NIHILITY_RIFT_RING.get();
+            case "nihility_aegis_charm" -> ModItems.NIHILITY_AEGIS_CHARM.get();
+            case "nihility_pearl_belt" -> ModItems.NIHILITY_PEARL_BELT.get();
+            case "nihility_sentinel_eye" -> ModItems.NIHILITY_SENTINEL_EYE.get();
+            case "nihility_star_compass" -> ModItems.NIHILITY_STAR_COMPASS.get();
+            case "nihility_trader_seal" -> ModItems.NIHILITY_TRADER_SEAL.get();
+            case "minecraft:bread" -> Items.BREAD;
+            case "minecraft:iron_ingot" -> Items.IRON_INGOT;
+            case "minecraft:golden_apple" -> Items.GOLDEN_APPLE;
+            case "minecraft:ender_pearl" -> Items.ENDER_PEARL;
+            case "minecraft:netherite_scrap" -> Items.NETHERITE_SCRAP;
+            case "minecraft:echo_shard" -> Items.ECHO_SHARD;
+            case "minecraft:netherite_ingot" -> Items.NETHERITE_INGOT;
+            case "minecraft:shulker_shell" -> Items.SHULKER_SHELL;
+            case "minecraft:totem_of_undying" -> Items.TOTEM_OF_UNDYING;
+            case "minecraft:enchanted_golden_apple" -> Items.ENCHANTED_GOLDEN_APPLE;
+            case "minecraft:nether_star" -> Items.NETHER_STAR;
+            default -> throw new IllegalArgumentException("Unknown trade item id: " + id);
+        };
+    }
 
-        // 2级交易 - 中级物资
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 28),
-            new ItemStack(ModItems.ASHEN_SWORD.get(), 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 28),
-            new ItemStack(ModItems.ASHEN_AXE.get(), 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 28),
-            new ItemStack(ModItems.ASHEN_PICKAXE.get(), 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 24),
-            new ItemStack(ModItems.STILLSTONE_HELMET.get(), 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 36),
-            new ItemStack(ModItems.STILLSTONE_CHESTPLATE.get(), 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 32),
-            new ItemStack(ModItems.STILLSTONE_LEGGINGS.get(), 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 24),
-            new ItemStack(ModItems.STILLSTONE_BOOTS.get(), 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 32),
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 1), 2));
+    private static ResourceKey<Enchantment> resolveEnchantment(String id) {
+        return switch (id) {
+            case "sharpness" -> Enchantments.SHARPNESS;
+            case "unbreaking" -> Enchantments.UNBREAKING;
+            case "looting" -> Enchantments.LOOTING;
+            case "sweeping_edge" -> Enchantments.SWEEPING_EDGE;
+            case "mending" -> Enchantments.MENDING;
+            case "protection" -> Enchantments.PROTECTION;
+            case "feather_falling" -> Enchantments.FEATHER_FALLING;
+            case "efficiency" -> Enchantments.EFFICIENCY;
+            case "fortune" -> Enchantments.FORTUNE;
+            default -> throw new IllegalArgumentException("Unknown trade enchantment id: " + id);
+        };
+    }
 
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 15),
-            new ItemStack(Items.DIAMOND, 1), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 20),
-            new ItemStack(Items.EMERALD, 4), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 25),
-            new ItemStack(Items.GOLDEN_APPLE, 2), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 18),
-            new ItemStack(ModItems.NIHILITY_NULL_SCROLL.get(), 2), 2));
-        TIER_2_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_SHARD.get(), 24),
-            new ItemStack(ModItems.NIHILITY_RELIC_FRAGMENT.get(), 1), 2));
-
-        // 3级交易 - 高级物资
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 2),
-            new ItemStack(ModItems.TEMPLE_SEAL.get(), 2), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 1),
-            new ItemStack(ModItems.NIHILITY_RUNE.get(), 3), 3));
-
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 1),
-            new ItemStack(Items.ENDER_PEARL, 4), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 2),
-            new ItemStack(Items.BLAZE_POWDER, 8), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 3),
-            new ItemStack(Items.NETHERITE_SCRAP, 1), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 3),
-            new ItemStack(ModItems.NIHILITY_VAULT_EXPANSION.get(), 1), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 2),
-            new ItemStack(ModItems.NIHILITY_WAYFINDER.get(), 1), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 3),
-            new ItemStack(ModItems.NIHILITY_STASIS_WATCH.get(), 1), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 3),
-            new ItemStack(ModItems.NIHILITY_RIFT_SNARE.get(), 1), 3));
-        TIER_3_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 4),
-            new ItemStack(ModItems.NIHILITY_SIPHON_RING.get(), 1), 3));
-
-        // 4级交易 - 顶级物资
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 5),
-            new ItemStack(Items.ECHO_SHARD, 2), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 6),
-            new ItemStack(ModItems.SHADE_BOOTS.get(), 1), 4));
-
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 5),
-            new ItemStack(Items.NETHERITE_INGOT, 1), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 8),
-            new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 1), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 10),
-            new ItemStack(Items.SHULKER_SHELL, 4), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 7),
-            new ItemStack(ModItems.NIHILITY_RIFT_RING.get(), 1), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 7),
-            new ItemStack(ModItems.NIHILITY_AEGIS_CHARM.get(), 1), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 6),
-            new ItemStack(ModItems.RIFT_AXE.get(), 1), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 8),
-            new ItemStack(ModItems.NIHILITY_PEARL_BELT.get(), 1), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 8),
-            new ItemStack(ModItems.NIHILITY_SENTINEL_EYE.get(), 1), 4));
-        TIER_4_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 9),
-            new ItemStack(ModItems.SHADE_CHESTPLATE.get(), 1), 4));
-
-        // 5级交易 - 传说物资
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 20),
-            new ItemStack(Items.NETHER_STAR, 1), 5));
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 15),
-            new ItemStack(Items.TOTEM_OF_UNDYING, 1), 5));
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 12),
-            new ItemStack(ModItems.RIFT_BLADE.get(), 1), 5));
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 12),
-            new ItemStack(ModItems.NIHILITY_STAR_COMPASS.get(), 1), 5));
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 14),
-            new ItemStack(ModItems.RIFT_PICKAXE.get(), 1), 5));
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 16),
-            new ItemStack(ModItems.SHADE_HELMET.get(), 1), 5));
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 16),
-            new ItemStack(ModItems.SHADE_LEGGINGS.get(), 1), 5));
-        TIER_5_OFFERS.add(new TradeOffer(
-            new ItemStack(ModItems.NIHILITY_CRYSTAL.get(), 10),
-            new ItemStack(ModItems.NIHILITY_TRADER_SEAL.get(), 1), 5));
+    private static TradeOffer materialize(TradeCatalog.OfferSpec spec) {
+        List<TradeOffer.EnchantSpec> enchantments = spec.enchantments().stream()
+            .map(entry -> new TradeOffer.EnchantSpec(resolveEnchantment(entry.id()), entry.level()))
+            .toList();
+        return new TradeOffer(
+            new ItemStack(resolveItem(spec.costId()), spec.costCount()),
+            new ItemStack(resolveItem(spec.resultId()), spec.resultCount()),
+            spec.tier(),
+            enchantments
+        );
     }
 
     public static TradeOffer getRandomOffer(int tier) {
@@ -203,13 +120,10 @@ public class TradeManager {
     }
 
     public static List<TradeOffer> getOffersForTier(int tier) {
-        switch (tier) {
-            case 1: return List.copyOf(TIER_1_OFFERS);
-            case 2: return List.copyOf(TIER_2_OFFERS);
-            case 3: return List.copyOf(TIER_3_OFFERS);
-            case 4: return List.copyOf(TIER_4_OFFERS);
-            case 5: return List.copyOf(TIER_5_OFFERS);
-            default: return List.of();
+        List<TradeOffer> resolved = new ArrayList<>();
+        for (TradeCatalog.OfferSpec spec : TradeCatalog.offersForTier(tier)) {
+            resolved.add(materialize(spec));
         }
+        return List.copyOf(resolved);
     }
 }

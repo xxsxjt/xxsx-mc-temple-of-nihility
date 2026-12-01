@@ -398,7 +398,7 @@ public final class CuriosCompat {
             event.setAmount(event.getAmount() * 0.35F);
             NihilityRelicEffects.grantSoulShield(player, player.getMaxHealth() * 0.35F, 20 * 14);
             player.heal(player.getMaxHealth() * 0.25F);
-            player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 40, 0, true, false, true));
+            player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 140, 0, true, false, true));
             knockbackNearby(player, 5.0, 0.62, 0.0F, false);
             NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.BARRIER);
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.AEGIS_SHIELD, 0, "");
@@ -620,7 +620,7 @@ public final class CuriosCompat {
             player.getPersistentData().putLong(CHAOS_OVERDRIVE_UNTIL, now + 20L * 8L);
             preventDeath(event, player, player.getMaxHealth() * 0.75F, player.getMaxHealth() * 0.50F, 80,
                 "message.templenihility.nihility_crown");
-            player.addEffect(new MobEffectInstance(ModEffects.MELT_INTO_NIHILITY, 60, 0, true, false, true));
+            player.addEffect(new MobEffectInstance(ModEffects.MELT_INTO_NIHILITY, 180, 0, true, false, true));
             knockbackNearby(player, 6.0, 0.90, 12.0F, false);
             return;
         }
@@ -1050,7 +1050,7 @@ public final class CuriosCompat {
                 if (player.tickCount % 10 == 0
                     && RelicBuildPolicy.shouldEnterEclipsePhase(now, lastCombatTick)
                     && !player.hasEffect(ModEffects.MELT_INTO_NIHILITY)) {
-                    player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 45, 0, true, false, true));
+                    player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 220, 0, true, false, true));
                     data.putLong(ECLIPSE_AMBUSH_UNTIL, now + RelicBuildPolicy.ECLIPSE_AMBUSH_WINDOW_TICKS);
                 }
             }

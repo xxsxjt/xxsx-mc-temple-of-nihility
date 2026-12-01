@@ -85,7 +85,8 @@ class RelicBuildPolicyTest {
         assertEquals(2, t2Full.fourPieceTier());
         assertEquals(55, t2Full.vpMaxBonus());
         assertEquals(0.16, t2Full.dodgeChance(), 0.0001);
-        assertEquals(2, t2Full.autoRepairIntervalSeconds());
+        assertEquals(1, t2Full.autoRepairIntervalSeconds());
+        assertEquals(25, t2Full.durabilityRepairAmount(1000));
 
         var t3Full = RelicBuildPolicy.tieredArmorSetBonus(0, 0, 4);
         assertEquals(3, t3Full.fourPieceTier());
@@ -129,6 +130,43 @@ class RelicBuildPolicyTest {
         assertEquals(1, mixed31.fourPieceTier());
         assertEquals(30, mixed31.vpMaxBonus());
         assertEquals(0.10, mixed31.dodgeChance(), 0.0001);
+        assertEquals(1, mixed31.autoRepairIntervalSeconds());
+        assertEquals(15, mixed31.durabilityRepairAmount(1000));
+    }
+
+    @Test
+    void durabilityRepairScalesFastAcrossAllArmorTiers() {
+        var none = RelicBuildPolicy.tieredArmorSetBonus(1, 0, 0);
+        assertEquals(0, none.autoRepairIntervalSeconds());
+        assertEquals(0, none.durabilityRepairAmount(1000));
+
+        var t1Two = RelicBuildPolicy.tieredArmorSetBonus(2, 0, 0);
+        assertEquals(2, t1Two.autoRepairIntervalSeconds());
+        assertEquals(4, t1Two.durabilityRepairAmount(200));
+        assertEquals(10, t1Two.durabilityRepairAmount(1000));
+
+        var t1Four = RelicBuildPolicy.tieredArmorSetBonus(4, 0, 0);
+        assertEquals(1, t1Four.autoRepairIntervalSeconds());
+        assertEquals(8, t1Four.durabilityRepairAmount(200));
+        assertEquals(15, t1Four.durabilityRepairAmount(1000));
+
+        var t2Two = RelicBuildPolicy.tieredArmorSetBonus(0, 2, 0);
+        assertEquals(1, t2Two.autoRepairIntervalSeconds());
+        assertEquals(12, t2Two.durabilityRepairAmount(500));
+        assertEquals(15, t2Two.durabilityRepairAmount(1000));
+
+        var t3Two = RelicBuildPolicy.tieredArmorSetBonus(0, 0, 2);
+        assertEquals(1, t3Two.autoRepairIntervalSeconds());
+        assertEquals(25, t3Two.durabilityRepairAmount(500));
+        assertEquals(30, t3Two.durabilityRepairAmount(1000));
+
+        var t3Four = RelicBuildPolicy.tieredArmorSetBonus(0, 0, 4);
+        assertEquals(1, t3Four.autoRepairIntervalSeconds());
+        assertEquals(45, t3Four.durabilityRepairAmount(500));
+        assertEquals(50, t3Four.durabilityRepairAmount(1000));
+        assertEquals(100, t3Four.durabilityRepairAmount(2000));
+        assertEquals(0, t3Four.durabilityRepairAmount(0));
+        assertEquals(0, t3Four.durabilityRepairAmount(-5));
     }
 
     @Test

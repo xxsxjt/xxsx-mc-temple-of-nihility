@@ -65,7 +65,7 @@ public class NihilityBeliever extends NihilityCreature {
         goalSelector.addGoal(3, new AvoidEntityGoal<>(
             this,
             Player.class,
-            target -> getDisposition() == Disposition.CALM && target.isSprinting(),
+            target -> !isStealthedTarget(target) && getDisposition() == Disposition.CALM && target.isSprinting(),
             5.0F,
             0.85,
             1.05,
@@ -236,7 +236,8 @@ public class NihilityBeliever extends NihilityCreature {
         @Override
         public boolean canUse() {
             LivingEntity target = believer.getTarget();
-            return target != null && target.isAlive() && believer.getDisposition().isCombat();
+            return target != null && target.isAlive() && !believer.isStealthedTarget(target)
+                && believer.getDisposition().isCombat();
         }
 
         @Override

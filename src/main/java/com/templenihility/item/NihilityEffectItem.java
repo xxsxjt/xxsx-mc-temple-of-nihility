@@ -112,7 +112,7 @@ public class NihilityEffectItem extends Item {
         SHADOW_SIGIL(20 * 8, "message.templenihility.nihility_shadow_sigil", UseCost.CONSUME_ONE) {
             @Override
             int apply(Player player) {
-                player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 20 * 12, 0, true, false, true));
+                player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 20 * 25, 0, true, false, true));
                 Vec3 dash = player.getLookAngle().normalize().scale(1.25).add(0.0, 0.18, 0.0);
                 player.setDeltaMovement(player.getDeltaMovement().add(dash));
                 player.hurtMarked = true;
@@ -177,7 +177,7 @@ public class NihilityEffectItem extends Item {
         PHASE_FEATHER(20 * 10, "message.templenihility.nihility_phase_feather", UseCost.DAMAGE_ONE) {
             @Override
             int apply(Player player) {
-                player.addEffect(new MobEffectInstance(ModEffects.MELT_INTO_NIHILITY, 20 * 8, 0, true, false, true));
+                player.addEffect(new MobEffectInstance(ModEffects.MELT_INTO_NIHILITY, 20 * 18, 0, true, false, true));
                 Vec3 dash = player.getLookAngle().normalize().scale(1.65).add(0.0, 0.22, 0.0);
                 player.setDeltaMovement(player.getDeltaMovement().add(dash));
                 player.hurtMarked = true;
