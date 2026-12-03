@@ -1,0 +1,50 @@
+package com.templenihility.stasis;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class VoidStasisPolicyTest {
+    @Test
+    void sphereContainmentMatchesExactRadiusBoundary() {
+        assertTrue(VoidStasisPolicy.isInsideSphere(0, 0, 0, 3, 4, 0, 5.0));
+        assertFalse(VoidStasisPolicy.isInsideSphere(0, 0, 0, 3.01, 4, 0, 5.0));
+        assertFalse(VoidStasisPolicy.isInsideSphere(0, 0, 0, 0, 0, 0, 0.0));
+    }
+
+    @Test
+    void freezesProjectilesFallingBlocksItemsAndNonBossMobsButExemptsPlayersAndSaintBoss() {
+        assertTrue(VoidStasisPolicy.shouldFreezeEntityType(false, false, true, false, false, false, false));
+        assertTrue(VoidStasisPolicy.shouldFreezeEntityType(false, false, false, true, false, false, false));
+        assertTrue(VoidStasisPolicy.shouldFreezeEntityType(false, false, false, false, true, false, false));
+        assertTrue(VoidStasisPolicy.shouldFreezeEntityType(false, false, false, false, false, true, false));
+
+        assertFalse(VoidStasisPolicy.shouldFreezeEntityType(true, false, false, false, false, false, false));
+        assertFalse(VoidStasisPolicy.shouldFreezeEntityType(false, true, true, false, false, false, false));
+        assertFalse(VoidStasisPolicy.shouldFreezeEntityType(false, false, false, false, false, true, true));
+    }
+
+    @Test
+    void clampStoredVelocityPreservesNormalVectorsAndCapsExtremeOrNonFiniteSpeeds() {
+        double[] normal = VoidStasisPolicy.clampStoredVelocity(1.2, -0.4, 0.8);
+        assertEquals(1.2, normal[0], 1e-6);
+        assertEquals(-0.4, normal[1], 1e-6);
+        assertEquals(0.8, normal[2], 1e-6);
+
+        double[] capped = VoidStasisPolicy.clampStoredVelocity(30.0, 0.0, 0.0);
+        assertEquals(VoidStasisPolicy.MAX_RESTORED_SPEED, capped[0], 1e-6);
+
+        double[] bad = VoidStasisPolicy.clampStoredVelocity(Double.NaN, 1.0, 0.0);
+        assertEquals(0.0, bad[0], 1e-6);
+        assertEquals(0.0, bad[1], 1e-6);
+    }
+
+    @Test
+    void boundaryRingOffsetPlacesPointsAtExpectedHorizontalRadius() {
+        double[] off = VoidStasisPolicy.computeBoundaryRingOffset(0, 8, 6.0, 0.0);
+        double horiz = Math.hypot(off[0], off[2]);
+        assertEquals(6.0, horiz, 1e-6);
+    }
+}

@@ -5,9 +5,11 @@ import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.effect.RelicBuildPolicy;
 import com.templenihility.effect.VoidPhaseEvents;
 import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.effect.ExistentialErasurePolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.init.ModEffects;
+import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModTags;
 import com.templenihility.item.AshenAxe;
 import com.templenihility.item.AshenSword;
@@ -236,6 +238,21 @@ public final class PlayerWeaponActions {
             }
         }
 
+        // Existential Erasure: Zeroed or >=3 Existence stacks strips absorption shields & compresses i-frames
+        int postStacks = getExistenceStacks(target, gameTime);
+        boolean targetZeroed = target.hasEffect(ModEffects.ZEROED);
+        if (targetZeroed || postStacks >= ExistentialErasurePolicy.IFRAME_ERASE_EXISTENCE_STACKS) {
+            float remainingAbsorb = ExistentialErasurePolicy.computeRemainingAbsorption(
+                target.getAbsorptionAmount(), targetZeroed, postStacks);
+            if (remainingAbsorb < target.getAbsorptionAmount()) {
+                target.setAbsorptionAmount(remainingAbsorb);
+            }
+            if (target.invulnerableTime > ExistentialErasurePolicy.ERASED_INVULN_CAP_TICKS) {
+                target.invulnerableTime = ExistentialErasurePolicy.computeErasedInvulnerableTime(
+                    target.invulnerableTime, targetZeroed, postStacks);
+            }
+        }
+
         // Rift Dagger passive: Backstab Crit (120-degree rear cone -> 1.45x damage & +4 extra VoidPower)
         if (mainHand.getItem() instanceof NihilityDagger) {
             Vec3 targetLook = target.getLookAngle();
@@ -284,17 +301,30 @@ public final class PlayerWeaponActions {
         var data = entity.getPersistentData();
         long gameTime = entity.level().getGameTime();
         long healLockUntil = data.getLongOr(HEAL_LOCK_UNTIL, 0L);
-        if (healLockUntil >= gameTime) {
-            event.setAmount(0.0F);
-            return;
-        }
-        if (healLockUntil != 0L) {
+        boolean healLocked = healLockUntil >= gameTime;
+        if (!healLocked && healLockUntil != 0L) {
             data.remove(HEAL_LOCK_UNTIL);
         }
 
+        boolean zeroed = entity.hasEffect(ModEffects.ZEROED);
         int stacks = getExistenceStacks(entity, gameTime);
+        if (ExistentialErasurePolicy.shouldCancelHealing(zeroed, healLocked, stacks)) {
+            event.setAmount(0.0F);
+            event.setCanceled(true);
+            if (entity.level() instanceof ServerLevel serverLevel && event.getAmount() <= 0.0F) {
+                serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                    entity.getX(), entity.getY() + entity.getBbHeight() * 0.65, entity.getZ(),
+                    1, 0.0, 0.0, 0.0, 0.0);
+                serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                    entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
+                    2, 0.22, 0.22, 0.22, 0.01);
+            }
+            return;
+        }
+
         if (stacks > 0) {
-            event.setAmount(event.getAmount() * (1.0F - stacks * 0.2F));
+            float remaining = ExistentialErasurePolicy.computeRemainingHeal(event.getAmount(), false, false, stacks);
+            event.setAmount(remaining);
         }
     }
 

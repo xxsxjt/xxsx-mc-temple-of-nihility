@@ -9,6 +9,7 @@ import com.templenihility.challenge.SaintChallengeService;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.init.ModItems;
 import com.templenihility.init.ModParticles;
+import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -147,10 +148,11 @@ public class NihilitySaint extends NihilityCreature {
         this.bossEvent.setVisible(combatActive);
         if (combatActive) {
             this.bossEvent.setProgress(Math.max(0.0F, Math.min(1.0F, getHealth() / Math.max(1.0F, getMaxHealth()))));
-            this.bossEvent.setName(getDisplayName());
-            this.bossEvent.setColor(isWingShieldActive()
-                ? BossEvent.BossBarColor.YELLOW
-                : (isSwordLiberation() ? BossEvent.BossBarColor.BLUE : BossEvent.BossBarColor.WHITE));
+            this.bossEvent.setName(isSwordLiberation()
+                ? Component.translatable("entity.templenihility.nihility_saint.phase2")
+                : getDisplayName());
+            // Strictly achromatic Boss Bar (never bright blue/yellow magic glow)
+            this.bossEvent.setColor(BossEvent.BossBarColor.WHITE);
         }
     }
 
@@ -236,15 +238,37 @@ public class NihilitySaint extends NihilityCreature {
         long gameTime = level.getGameTime();
         boolean combatActive = isRitualChallengeActive() || (getDisposition().isCombat() && getTarget() != null);
 
-        // Quiet, dignified Sword Liberation escalation below 45% HP (NO cliché shockwave!)
-        boolean shouldLiberate = combatActive && getMaxHealth() > 0.0F && getHealth() <= getMaxHealth() * 0.45F;
-        if (shouldLiberate && !isSwordLiberation()) {
+        // Phase 2: Spatial Collapse at <= 50% HP — timeless Void Stasis freeze & vacuum hush (never bright magic glow!)
+        if (SaintPhase2Policy.shouldEnterPhase2(getHealth(), getMaxHealth(), isSwordLiberation())) {
             entityData.set(DATA_SWORD_LIBERATION, true);
+            VoidStasisManager.addTimedZone(level, position(),
+                SaintPhase2Policy.COLLAPSE_STASIS_RADIUS, SaintPhase2Policy.COLLAPSE_STASIS_TICKS);
             level.playSound(null, getX(), getY(), getZ(),
-                SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.1F, 1.45F);
-        } else if (!combatActive && isSwordLiberation() && getHealth() >= getMaxHealth() * 0.92F) {
+                SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.25F, 0.48F);
+            for (int i = 0; i < 12; i++) {
+                double a = (Math.PI * 2.0 * i) / 12.0;
+                level.sendParticles(ModParticles.VOID_SLASH.get(),
+                    getX() + Math.cos(a) * 3.2, getY() + 1.4, getZ() + Math.sin(a) * 3.2,
+                    1, 0.0, 0.0, 0.0, 0.0);
+            }
+            level.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                getX(), getY() + 1.8, getZ(), 6, 1.4, 0.8, 1.4, 0.0);
+        } else if (SaintPhase2Policy.shouldResetPhase2(getHealth(), getMaxHealth(), combatActive, isSwordLiberation())) {
             entityData.set(DATA_SWORD_LIBERATION, false);
             entityData.set(DATA_ASTROLABE_CHARGE, 0);
+        }
+        if (isSwordLiberation() && tickCount % SaintPhase2Policy.SPATIAL_SHEAR_INTERVAL_TICKS == 0) {
+            // Colorless orthogonal spatial-shear plane markers around the collapsed Saint
+            double shearAngle = (tickCount * 0.17) % (Math.PI * 2.0);
+            for (int k = -1; k <= 1; k += 2) {
+                level.sendParticles(ModParticles.VOID_SLASH.get(),
+                    getX() + Math.cos(shearAngle) * 2.6 * k,
+                    getY() + 1.5 + 0.5 * k,
+                    getZ() + Math.sin(shearAngle) * 2.6 * k,
+                    1, 0.0, 0.0, 0.0, 0.0);
+            }
+            level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                getX(), getY() + 1.7, getZ(), 1, 0.0, 0.0, 0.0, 0.0);
         }
 
         // Sync Twin Swords physical recall timer

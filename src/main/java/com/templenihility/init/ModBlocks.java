@@ -6,6 +6,7 @@ import com.templenihility.block.NihilityEnergyCellBlock;
 import com.templenihility.block.NihilityEnergyPrismBlock;
 import com.templenihility.block.NihilityTransportCoreBlock;
 import com.templenihility.block.NihilityVaultBlock;
+import com.templenihility.block.StasisAnchorBlock;
 import com.templenihility.block.StillnessObeliskBlock;
 import com.templenihility.item.NihilityAspect;
 import java.util.function.Consumer;
@@ -190,6 +191,11 @@ public class ModBlocks {
             .lightLevel(state -> state.getValue(StillnessObeliskBlock.ACTIVE) ? 10 : 2)
             .requiresCorrectToolForDrops()));
 
+    public static final DeferredBlock<StasisAnchorBlock> STASIS_ANCHOR = registerBlock("stasis_anchor_block",
+        id -> new StasisAnchorBlock(blockProperties(id).strength(6.0f, 1200.0f).sound(SoundType.DEEPSLATE)
+            .lightLevel(state -> state.getValue(StasisAnchorBlock.ACTIVE) ? 7 : 1)
+            .requiresCorrectToolForDrops()));
+
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Function<Identifier, T> block) {
         DeferredBlock<T> toReturn = BLOCKS.register(name, block);
         registerBlockItem(name, toReturn);
@@ -276,6 +282,18 @@ public class ModBlocks {
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_transport_core_1").withStyle(ChatFormatting.DARK_AQUA));
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_transport_core_2").withStyle(ChatFormatting.AQUA));
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_transport_core_3").withStyle(ChatFormatting.GRAY));
+                }
+            });
+            return;
+        }
+        if ("stasis_anchor_block".equals(name)) {
+            ModItems.ITEMS.register(name, id -> new BlockItem(block.get(), ModItems.itemProperties(id).useBlockDescriptionPrefix()) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                            Consumer<Component> tooltip, TooltipFlag flag) {
+                    tooltip.accept(NihilityAspect.VOID.line());
+                    tooltip.accept(Component.translatable("tooltip.templenihility.stasis_anchor_block")
+                        .withStyle(NihilityAspect.VOID.detailStyle()));
                 }
             });
             return;

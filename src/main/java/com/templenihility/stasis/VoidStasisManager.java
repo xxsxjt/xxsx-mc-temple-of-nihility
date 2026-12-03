@@ -1,0 +1,300 @@
+package com.templenihility.stasis;
+
+import com.templenihility.block.StasisAnchorBlock;
+import com.templenihility.entity.NihilitySaint;
+import com.templenihility.init.ModParticles;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/**
+ * Server-side timeless Void Stasis simulation engine.
+ *
+ * <p>Holds active timed stasis lenses/boss zones and redstone/right-click Stasis Anchors.
+ * Entities inside any zone preserve their momentum, gravity flag, falling-block timer,
+ * item lifetime, and fire duration; the exact tick they exit or the zone closes, their
+ * original velocity resumes seamlessly.
+ */
+public final class VoidStasisManager {
+    private static final Map<ResourceKey<Level>, List<TimedZone>> TIMED_ZONES = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Map<BlockPos, Double>> ANCHOR_ZONES = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Map<UUID, FrozenRecord>> FROZEN = new HashMap<>();
+
+    private VoidStasisManager() {
+    }
+
+    public static void addTimedZone(ServerLevel level, Vec3 center, double radius, int durationTicks) {
+        if (durationTicks <= 0 || radius <= 0.0) {
+            return;
+        }
+        List<TimedZone> list = TIMED_ZONES.computeIfAbsent(level.dimension(), k -> new ArrayList<>());
+        if (list.size() >= VoidStasisPolicy.MAX_ZONES_PER_LEVEL) {
+            list.remove(0);
+        }
+        long expiresAt = level.getGameTime() + durationTicks;
+        list.add(new TimedZone(center, radius, expiresAt));
+    }
+
+    public static void registerAnchor(ServerLevel level, BlockPos pos, double radius) {
+        ANCHOR_ZONES.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(pos.immutable(), radius);
+    }
+
+    public static void unregisterAnchor(ServerLevel level, BlockPos pos) {
+        Map<BlockPos, Double> map = ANCHOR_ZONES.get(level.dimension());
+        if (map != null) {
+            map.remove(pos);
+        }
+    }
+
+    public static boolean isPositionInStasis(ServerLevel level, Vec3 pos) {
+        ResourceKey<Level> dim = level.dimension();
+        List<TimedZone> timed = TIMED_ZONES.get(dim);
+        if (timed != null) {
+            long now = level.getGameTime();
+            for (TimedZone z : timed) {
+                if (now <= z.expiresAt && VoidStasisPolicy.isInsideSphere(
+                        z.center.x, z.center.y, z.center.z, pos.x, pos.y, pos.z, z.radius)) {
+                    return true;
+                }
+            }
+        }
+        Map<BlockPos, Double> anchors = ANCHOR_ZONES.get(dim);
+        if (anchors != null) {
+            for (Map.Entry<BlockPos, Double> e : anchors.entrySet()) {
+                BlockPos p = e.getKey();
+                if (VoidStasisPolicy.isInsideSphere(
+                        p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, pos.x, pos.y, pos.z, e.getValue())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static void serverStopping(ServerStoppingEvent event) {
+        TIMED_ZONES.clear();
+        ANCHOR_ZONES.clear();
+        FROZEN.clear();
+    }
+
+    public static void levelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        ResourceKey<Level> dim = level.dimension();
+        long now = level.getGameTime();
+
+        List<ActiveZone> activeZones = collectAndPruneZones(level, dim, now);
+        Map<UUID, FrozenRecord> frozenMap = FROZEN.computeIfAbsent(dim, k -> new HashMap<>());
+        if (activeZones.isEmpty() && frozenMap.isEmpty()) {
+            return;
+        }
+
+        Set<UUID> touchedThisTick = new HashSet<>();
+        for (ActiveZone zone : activeZones) {
+            if (now % 5L == 0L) {
+                emitRefractionBoundary(level, zone, now);
+            }
+            AABB box = new AABB(
+                zone.center.x - zone.radius, zone.center.y - zone.radius, zone.center.z - zone.radius,
+                zone.center.x + zone.radius, zone.center.y + zone.radius, zone.center.z + zone.radius);
+            List<Entity> candidates = level.getEntities((Entity) null, box, Entity::isAlive);
+            for (Entity entity : candidates) {
+                if (!VoidStasisPolicy.isInsideSphere(
+                        zone.center.x, zone.center.y, zone.center.z,
+                        entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
+                        zone.radius)) {
+                    continue;
+                }
+                boolean shouldFreeze = VoidStasisPolicy.shouldFreezeEntityType(
+                    entity instanceof Player,
+                    entity.isSpectator(),
+                    entity instanceof Projectile,
+                    entity instanceof FallingBlockEntity,
+                    entity instanceof ItemEntity,
+                    entity instanceof Mob,
+                    entity instanceof NihilitySaint);
+                if (!shouldFreeze) {
+                    continue;
+                }
+                UUID id = entity.getUUID();
+                touchedThisTick.add(id);
+                FrozenRecord record = frozenMap.get(id);
+                if (record == null) {
+                    record = captureRecord(entity, now);
+                    frozenMap.put(id, record);
+                }
+                applyStasisFrame(level, entity, record, now);
+            }
+        }
+
+        // Release any entity that exited all stasis zones or whose zone expired/deactivated
+        Iterator<Map.Entry<UUID, FrozenRecord>> it = frozenMap.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, FrozenRecord> entry = it.next();
+            if (touchedThisTick.contains(entry.getKey())) {
+                continue;
+            }
+            Entity entity = level.getEntity(entry.getKey());
+            if (entity != null && entity.isAlive()) {
+                releaseEntity(level, entity, entry.getValue());
+            }
+            it.remove();
+        }
+    }
+
+    private static List<ActiveZone> collectAndPruneZones(ServerLevel level, ResourceKey<Level> dim, long now) {
+        List<ActiveZone> active = new ArrayList<>();
+
+        List<TimedZone> timed = TIMED_ZONES.get(dim);
+        if (timed != null) {
+            Iterator<TimedZone> it = timed.iterator();
+            while (it.hasNext()) {
+                TimedZone z = it.next();
+                if (now > z.expiresAt) {
+                    it.remove();
+                } else {
+                    active.add(new ActiveZone(z.center, z.radius));
+                }
+            }
+        }
+
+        Map<BlockPos, Double> anchors = ANCHOR_ZONES.get(dim);
+        if (anchors != null) {
+            Iterator<Map.Entry<BlockPos, Double>> it = anchors.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<BlockPos, Double> e = it.next();
+                BlockPos pos = e.getKey();
+                if (!level.isLoaded(pos)) {
+                    continue;
+                }
+                BlockState state = level.getBlockState(pos);
+                if (!(state.getBlock() instanceof StasisAnchorBlock) || !state.getValue(StasisAnchorBlock.ACTIVE)) {
+                    it.remove();
+                    continue;
+                }
+                active.add(new ActiveZone(Vec3.atCenterOf(pos), e.getValue()));
+            }
+        }
+        return active;
+    }
+
+    private static FrozenRecord captureRecord(Entity entity, long now) {
+        Vec3 raw = entity.getDeltaMovement();
+        double[] clamped = VoidStasisPolicy.clampStoredVelocity(raw.x, raw.y, raw.z);
+        int fallingTime = entity instanceof FallingBlockEntity fb ? Math.max(1, fb.time) : 0;
+        return new FrozenRecord(
+            new Vec3(clamped[0], clamped[1], clamped[2]),
+            entity.isNoGravity(),
+            entity.getRemainingFireTicks(),
+            fallingTime,
+            entity.getX(),
+            entity.getY(),
+            entity.getZ(),
+            now
+        );
+    }
+
+    private static void applyStasisFrame(ServerLevel level, Entity entity, FrozenRecord rec, long now) {
+        entity.setNoGravity(true);
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.hurtMarked = true;
+        entity.resetFallDistance();
+
+        if (rec.savedFireTicks > 0) {
+            entity.setRemainingFireTicks(rec.savedFireTicks);
+        }
+
+        if (entity instanceof Projectile) {
+            // Keep projectile locked at its frozen spatial coordinate until release
+            entity.setPos(rec.frozenX, rec.frozenY, rec.frozenZ);
+        } else if (entity instanceof FallingBlockEntity fb) {
+            fb.time = Math.min(rec.savedFallingTime, 2);
+            fb.setPos(rec.frozenX, rec.frozenY, rec.frozenZ);
+        } else if (entity instanceof ItemEntity item) {
+            // Timeless Void: prevent item despawn decay while frozen
+            if (item.getAge() > 60 && item.lifespan < Integer.MAX_VALUE - 40) {
+                item.lifespan += 1;
+            }
+            item.setPos(rec.frozenX, rec.frozenY, rec.frozenZ);
+        } else if (entity instanceof Mob mob) {
+            mob.getNavigation().stop();
+            mob.setSpeed(0.0F);
+            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 5, 10, true, false, false));
+        }
+
+        if (now % 12L == 0L) {
+            level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
+                entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
+                1, 0.12, 0.12, 0.12, 0.0);
+        }
+    }
+
+    private static void releaseEntity(ServerLevel level, Entity entity, FrozenRecord rec) {
+        entity.setNoGravity(rec.hadNoGravity);
+        entity.setDeltaMovement(rec.savedVelocity);
+        entity.hurtMarked = true;
+        level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+            entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
+            1, 0.0, 0.0, 0.0, 0.0);
+    }
+
+    private static void emitRefractionBoundary(ServerLevel level, ActiveZone zone, long now) {
+        double phase = (now * 0.03) % (Math.PI * 2.0);
+        int points = 8;
+        for (int i = 0; i < points; i++) {
+            double[] off = VoidStasisPolicy.computeBoundaryRingOffset(i, points, zone.radius, phase);
+            level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
+                zone.center.x + off[0],
+                zone.center.y + 0.6 + off[1],
+                zone.center.z + off[2],
+                1, 0.0, 0.0, 0.0, 0.0);
+        }
+        if (now % 20L == 0L) {
+            level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                zone.center.x, zone.center.y + 0.35, zone.center.z,
+                1, 0.0, 0.0, 0.0, 0.0);
+        }
+    }
+
+    private record TimedZone(Vec3 center, double radius, long expiresAt) {
+    }
+
+    private record ActiveZone(Vec3 center, double radius) {
+    }
+
+    private record FrozenRecord(
+        Vec3 savedVelocity,
+        boolean hadNoGravity,
+        int savedFireTicks,
+        int savedFallingTime,
+        double frozenX,
+        double frozenY,
+        double frozenZ,
+        long frozenAtTick
+    ) {
+    }
+}
