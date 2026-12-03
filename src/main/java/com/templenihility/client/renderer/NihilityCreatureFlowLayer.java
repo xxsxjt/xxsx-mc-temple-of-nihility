@@ -38,6 +38,8 @@ public class NihilityCreatureFlowLayer extends RenderLayer<NihilityRenderState, 
             0xF000F0,
             OverlayTexture.NO_OVERLAY,
             flowingTint(state),
+            null,
+            0,
             null
         );
     }
