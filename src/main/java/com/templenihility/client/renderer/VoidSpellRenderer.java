@@ -76,15 +76,17 @@ public class VoidSpellRenderer extends EntityRenderer<VoidSpellEntity, VoidSpell
             RenderTypes.entityCutout(BASE_TEXTURE),
             state.lightCoords,
             OverlayTexture.NO_OVERLAY,
-            0xFFFFFFFF,
+            -1,
+            null,
+            0,
             null
         );
 
         int auraTint = switch (state.kind) {
-            case JUDGMENT_LANCE -> 0xF0FFE69E;
-            case AEGIS_SHIELD -> 0xF0FFE296;
-            case MONOLITH_PILLAR -> state.dropping ? 0xF0A6F4FF : 0xEE68DCFF;
-            case CRYSTAL_BOLT -> 0xEE82F2FF;
+            case JUDGMENT_LANCE -> 0xB8E4E8EE;
+            case AEGIS_SHIELD -> 0xB8D8DEE6;
+            case MONOLITH_PILLAR -> state.dropping ? 0xC0EEF2F6 : 0xA8C8D0DA;
+            case CRYSTAL_BOLT -> 0xA8D4DCE4;
             default -> state.returning ? 0xEEB5F8FF : 0xEE7CEEFF;
         };
         poseStack.scale(1.06f, 1.06f, 1.06f);
@@ -96,6 +98,8 @@ public class VoidSpellRenderer extends EntityRenderer<VoidSpellEntity, VoidSpell
             0xF000F0,
             OverlayTexture.NO_OVERLAY,
             auraTint,
+            null,
+            0,
             null
         );
         poseStack.popPose();
