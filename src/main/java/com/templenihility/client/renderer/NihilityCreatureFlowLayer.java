@@ -34,7 +34,7 @@ public class NihilityCreatureFlowLayer extends RenderLayer<NihilityRenderState, 
             flowModel,
             state,
             poseStack,
-            RenderTypes.entityTranslucentEmissive(FLOW_TEXTURE),
+            RenderTypes.entityTranslucent(FLOW_TEXTURE),
             0xF000F0,
             OverlayTexture.NO_OVERLAY,
             flowingTint(state),
@@ -45,7 +45,7 @@ public class NihilityCreatureFlowLayer extends RenderLayer<NihilityRenderState, 
     private static int flowingTint(NihilityRenderState state) {
         float pulse = 0.88f + 0.12f * Mth.sin(state.ageInTicks * 0.12f + state.tier);
         int lum = Math.round(218 * pulse);
-        int alpha = 120;
+        int alpha = 78;
 
         boolean heightened =
             (state.tier >= 5 && (state.saintWingShieldTicks > 0 || state.saintAstrolabeCharge >= 5 || state.saintSwordLiberation))
@@ -56,13 +56,13 @@ public class NihilityCreatureFlowLayer extends RenderLayer<NihilityRenderState, 
 
         if (heightened) {
             lum = Math.round(245 * pulse);
-            alpha = 185;
+            alpha = 132;
         } else if (state.disposition == Disposition.CHALLENGE) {
             lum = Math.round(240 * pulse);
             alpha = 175;
         } else if (state.disposition == Disposition.ALERT || state.disposition == Disposition.HOSTILE) {
             lum = Math.round(230 * pulse);
-            alpha = 152;
+            alpha = 104;
         }
         int r = clampByte(lum - 4);
         int g = clampByte(lum);

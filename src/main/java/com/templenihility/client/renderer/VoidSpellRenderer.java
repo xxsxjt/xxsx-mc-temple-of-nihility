@@ -92,7 +92,7 @@ public class VoidSpellRenderer extends EntityRenderer<VoidSpellEntity, VoidSpell
             model,
             state,
             poseStack,
-            RenderTypes.entityTranslucentEmissive(FLOW_TEXTURE),
+            RenderTypes.entityTranslucent(FLOW_TEXTURE),
             0xF000F0,
             OverlayTexture.NO_OVERLAY,
             auraTint,
