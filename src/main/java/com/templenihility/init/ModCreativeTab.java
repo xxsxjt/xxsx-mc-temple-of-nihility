@@ -114,7 +114,9 @@ public class ModCreativeTab {
                 output.accept(ModBlocks.NIHILITY_BRICK_SLAB.get());
                 output.accept(ModBlocks.NIHILITY_BRICK_WALL.get());
                 output.accept(ModBlocks.STILLNESS_LANTERN.get());
+                output.accept(ModItems.STASIS_LENS.get());
                 output.accept(ModBlocks.STILLNESS_OBELISK.get());
+                output.accept(ModBlocks.STASIS_ANCHOR.get());
                 output.accept(ModBlocks.NIHILITY_STONE.get());
                 output.accept(ModBlocks.NIHILITY_CRYSTAL_BLOCK.get());
                 output.accept(ModBlocks.NIHILITY_BRICKS.get());

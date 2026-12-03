@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=true": {
+      "model": "templenihility:block/stasis_anchor_block"
+    },
+    "active=false": {
+      "model": "templenihility:block/stasis_anchor_block_inactive"
+    }
+  }
+}

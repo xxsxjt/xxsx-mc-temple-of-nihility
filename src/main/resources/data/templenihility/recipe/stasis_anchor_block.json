@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "VGV",
+    "GCG",
+    "OSO"
+  ],
+  "key": {
+    "V": "templenihility:void_rift_stone",
+    "G": "templenihility:nihility_glass",
+    "C": "templenihility:nihility_core",
+    "O": "templenihility:stillness_obsidian",
+    "S": "templenihility:nihility_rune"
+  },
+  "result": {
+    "id": "templenihility:stasis_anchor_block",
+    "count": 1
+  }
+}

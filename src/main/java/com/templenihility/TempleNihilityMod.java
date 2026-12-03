@@ -27,6 +27,7 @@ import com.templenihility.energy.VoidPower;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.client.ModClientEvents;
+import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.world.GravityFieldManager;
 import com.templenihility.world.TempleCommand;
 import org.slf4j.Logger;
@@ -105,6 +106,8 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(PlayerWeaponActions::playerCloned);
         NeoForge.EVENT_BUS.addListener(NihilityActionService::playerLoggedOut);
         NeoForge.EVENT_BUS.addListener(GravityFieldManager::levelTick);
+        NeoForge.EVENT_BUS.addListener(VoidStasisManager::levelTick);
+        NeoForge.EVENT_BUS.addListener(VoidStasisManager::serverStopping);
         NeoForge.EVENT_BUS.addListener(TempleCommand::levelTick);
         NeoForge.EVENT_BUS.addListener(VoidPhaseEvents::playerTick);
         NeoForge.EVENT_BUS.addListener(VoidPhaseEvents::incomingDamage);

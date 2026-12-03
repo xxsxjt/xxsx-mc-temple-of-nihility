@@ -4,6 +4,8 @@ import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.CreatureActionPolicy.Phase;
 import com.templenihility.action.CreatureProjectileDefensePolicy;
 import com.templenihility.init.ModParticles;
+import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.stasis.VoidStasisPolicy;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.EnumSet;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -132,6 +134,7 @@ public class NihilityEnvoy extends NihilityCreature {
                                              LivingEntity target, long elapsed) {
         if (action == ActionType.ENVOY_RIFT_DIRECTION && markCreatureActionApplied()) {
             applyRiftDirection(level, target);
+            VoidStasisManager.addTimedZone(level, target.position(), VoidStasisPolicy.ENVOY_STASIS_RADIUS, VoidStasisPolicy.ENVOY_STASIS_DURATION_TICKS);
         }
     }
 

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "templenihility:block/stasis_anchor_block_inactive"
+  }
+}

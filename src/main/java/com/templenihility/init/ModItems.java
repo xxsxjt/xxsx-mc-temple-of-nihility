@@ -91,6 +91,9 @@ public class ModItems {
     public static final DeferredItem<Item> NIHILITY_ZEROING_SEAL = ITEMS.register("nihility_zeroing_seal",
         id -> new NihilityZeroingSealItem(itemProperties(id).stacksTo(1).rarity(Rarity.EPIC)));
 
+    public static final DeferredItem<Item> STASIS_LENS = ITEMS.register("stasis_lens",
+        id -> new StasisLensItem(itemProperties(id).stacksTo(1).rarity(Rarity.RARE)));
+
     public static final DeferredItem<Item> NIHILITY_NEGATIVE_MASS_CHARM = ITEMS.register("nihility_negative_mass_charm",
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(1).rarity(Rarity.EPIC),
             true, "tooltip.templenihility.nihility_negative_mass_charm", NihilityAspect.CHAOS));

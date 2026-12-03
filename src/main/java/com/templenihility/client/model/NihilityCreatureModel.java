@@ -55,6 +55,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
     protected final ModelPart haloTop;
     protected final ModelPart haloBot;
     protected final ModelPart crownSpire;
+    protected final ModelPart outerCollapseRing;
     protected final ModelPart swordLeft;
     protected final ModelPart swordRight;
 
@@ -92,6 +93,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.haloTop = this.haloGroup.getChild("halo_top");
         this.haloBot = this.haloGroup.getChild("halo_bot");
         this.crownSpire = this.haloGroup.getChild("crown_spire");
+        this.outerCollapseRing = this.haloGroup.getChild("outer_collapse_ring");
         this.swordLeft = root.getChild("sword_left");
         this.swordRight = root.getChild("sword_right");
     }
@@ -281,6 +283,18 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             CubeListBuilder.create()
                 .texOffs(88, 0).addBox(-0.55f, -12.2f, -0.45f, 1.1f, 3.8f, 0.9f, def),
             PartPose.offset(0.0f, -0.4f, 0.0f));
+        // Phase 2 Spatial Collapse: counter-rotating outer colorless refraction ring
+        halo.addOrReplaceChild("outer_collapse_ring",
+            CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-4.2f, -11.2f, -0.4f, 8.4f, 0.75f, 0.8f, def)
+                .texOffs(88, 0).addBox(-4.2f, 10.45f, -0.4f, 8.4f, 0.75f, 0.8f, def)
+                .texOffs(88, 0).addBox(-11.2f, -4.2f, -0.4f, 0.75f, 8.4f, 0.8f, def)
+                .texOffs(88, 0).addBox(10.45f, -4.2f, -0.4f, 0.75f, 8.4f, 0.8f, def)
+                .texOffs(64, 24).addBox(-8.6f, -8.6f, -0.45f, 2.2f, 2.2f, 0.9f, def)
+                .texOffs(64, 24).addBox(6.4f, -8.6f, -0.45f, 2.2f, 2.2f, 0.9f, def)
+                .texOffs(64, 24).addBox(-8.6f, 6.4f, -0.45f, 2.2f, 2.2f, 0.9f, def)
+                .texOffs(64, 24).addBox(6.4f, 6.4f, -0.45f, 2.2f, 2.2f, 0.9f, def),
+            PartPose.ZERO);
 
         // T5 Saint Twin Hovering Sheared Monolith Greatblades
         root.addOrReplaceChild("sword_left",
@@ -347,6 +361,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.haloGroup.visible = tier >= 4;
         this.haloBot.visible = isSaint;
         this.crownSpire.visible = isSaint;
+        this.outerCollapseRing.visible = isSaint && state.saintSwordLiberation;
 
         // Clean baseline reset
         float hover = isSaint
@@ -463,6 +478,12 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             : (isSaint ? 0.10f + state.saintAstrolabeCharge * 0.04f + 0.06f * Mth.sin(age * 0.06f) : 0.08f * Mth.sin(age * 0.06f));
         this.crownSpire.zRot = -this.haloGroup.zRot; // Keeps spire vertical!
         this.crownSpire.y = -1.0f + Mth.sin(age * 0.12f) * 0.45f;
+        if (this.outerCollapseRing.visible) {
+            // Counter-rotate smoothly against inner octagonal ring for spatial-collapse gyroscope silhouette
+            this.outerCollapseRing.zRot = -this.haloGroup.zRot * 1.85f;
+            this.outerCollapseRing.xRot = 0.28f + 0.10f * Mth.sin(age * 0.08f);
+            this.outerCollapseRing.yRot = 0.18f * Mth.cos(age * 0.07f);
+        }
 
         // T5 Saint 6 Seraphic Blade-Wings baseline
         float wingBreath = Mth.sin(age * 0.1f) * 0.09f;

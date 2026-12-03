@@ -620,5 +620,15 @@
   "tooltip.templenihility.nihility_singularity": "[Void] Condense 24 Nihility Crystal Blocks at a Tier III altar for 120 energy; required for endgame equipment and the Abyssal Catalyst.",
   "tooltip.templenihility.abyssal_catalyst": "[Chaos] Endgame catalyst fused from a Saint Heart, Singularity, Nether Star, Dragon Breath, and other ingredients; forge T3 equipment with an additional Singularity.",
   "tooltip.templenihility.nihility_zeroing_seal": "[Nihility Zeroing] 10s cooldown. Strips buffs, absorption, and momentum from non-player monsters within 8 blocks; inflicts 8s Zeroed (-6 armor, -35% armor, -35% knockback resistance, +25% damage taken). Clears negative power, grants absorption up to 45% max HP proportional to cleared debt, and 6s Stillness.",
-  "tooltip.templenihility.nihility_negative_mass_charm": "[Chaos Negative Power] Carry, hold in offhand, or equip to overdraft Void Power down to negative maximum capacity. Deeper debt grants up to +60% damage and +20% damage taken. Clear debt with a Zeroing Seal or Stillness Obelisk."
+  "tooltip.templenihility.nihility_negative_mass_charm": "[Chaos Negative Power] Carry, hold in offhand, or equip to overdraft Void Power down to negative maximum capacity. Deeper debt grants up to +60% damage and +20% damage taken. Clear debt with a Zeroing Seal or Stillness Obelisk.",
+  "block.templenihility.stasis_anchor_block": "Void Stasis Anchor",
+  "item.templenihility.stasis_anchor_block": "Void Stasis Anchor",
+  "item.templenihility.stasis_lens": "Void Stasis Lens",
+  "tooltip.templenihility.stasis_anchor_block": "[Void Timeless Field] Right-click or redstone toggle: projects a 6-block stasis sphere freezing projectiles, falling blocks, item decay, fire timers, and non-boss mobs in mid-air; resumes preserved velocity on release.",
+  "tooltip.templenihility.stasis_lens": "[Void Local Stasis] Right-click (16 VP, 8s CD) to project a 5s, 4.5-block timeless stasis field at your aim point, halting arrows, falling blocks, and foes before releasing their preserved momentum.",
+  "message.templenihility.stasis_anchor_on": "Void Stasis Anchor active: time halted within 6 blocks",
+  "message.templenihility.stasis_anchor_off": "Void Stasis Anchor retracted: preserved momentum released",
+  "message.templenihility.stasis_lens_cast": "Stasis Lens projected: local space frozen for 5s",
+  "message.templenihility.stasis_lens_no_energy": "Insufficient Void Power (%s required)",
+  "entity.templenihility.nihility_saint.phase2": "Nihility Saint — Spatial Collapse"
 }

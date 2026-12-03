@@ -620,5 +620,15 @@
   "tooltip.templenihility.nihility_singularity": "【虚空】III 级祭坛以 24 个虚空水晶块与 120 能量凝聚；终阶装备与深渊触媒的关键材料。",
   "tooltip.templenihility.abyssal_catalyst": "【混沌】融合圣灵残心、虚无奇点、下界之星与龙息等材料的终阶触媒；与额外的虚无奇点共同锻造 T3 装备。",
   "tooltip.templenihility.nihility_zeroing_seal": "【虚无·归零】10 秒冷却；清除 8 格内非玩家敌对生物的增益、吸收盾与惯性，施加 8 秒归零蚀刻（护甲 -6 且 -35%、抗击退 -35%、承伤 +25%）；清空自身负能量，按债务比例获得至多 45% 生命上限的吸收盾，并获得 6 秒空寂。",
-  "tooltip.templenihility.nihility_negative_mass_charm": "【混沌·负能量】背包持有、副手持有或佩戴即可透支虚无能量，最低为能量上限的负值；债务越深，伤害至多 +60%，承伤至多 +20%。归零印契或空寂碑可清债。"
+  "tooltip.templenihility.nihility_negative_mass_charm": "【混沌·负能量】背包持有、副手持有或佩戴即可透支虚无能量，最低为能量上限的负值；债务越深，伤害至多 +60%，承伤至多 +20%。归零印契或空寂碑可清债。",
+  "block.templenihility.stasis_anchor_block": "虚空静滞锚柱",
+  "item.templenihility.stasis_anchor_block": "虚空静滞锚柱",
+  "item.templenihility.stasis_lens": "静滞折镜",
+  "tooltip.templenihility.stasis_anchor_block": "【虚空·无时间场】右键或红石信号切换：展开 6 格无时间静滞场，将抛射物、下落方块、掉落物寿命、燃烧与非首领生物动量定格于半空；关闭瞬间恢复原动量。",
+  "tooltip.templenihility.stasis_lens": "【虚空·局部静滞】右键消耗 16 虚无能量（8 秒冷却），在准星落点展开 5 秒、半径 4.5 格的无时间静滞场，定格箭雨、落沙与敌怪动量，消散时恢复原速。",
+  "message.templenihility.stasis_anchor_on": "虚空静滞锚柱已展开：6 格内时间已定格",
+  "message.templenihility.stasis_anchor_off": "虚空静滞锚柱已收束：定格动量已释放",
+  "message.templenihility.stasis_lens_cast": "静滞折镜展开：局部空间时间定格 5 秒",
+  "message.templenihility.stasis_lens_no_energy": "虚无能量不足（需要 %s 点）",
+  "entity.templenihility.nihility_saint.phase2": "虚无圣者 · 空间坍缩"
 }
