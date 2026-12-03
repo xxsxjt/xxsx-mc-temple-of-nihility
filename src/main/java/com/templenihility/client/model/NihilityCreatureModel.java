@@ -106,39 +106,63 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         CubeDeformation def = new CubeDeformation(inflate);
         CubeDeformation hoodDef = new CubeDeformation(inflate + 0.12f);
 
-        // Head & sculpted recessed hood
+        // Head & deeply sculpted architectural cowl + recessed faceless visor brow
         PartDefinition head = root.addOrReplaceChild("head",
-            CubeListBuilder.create().texOffs(0, 0).addBox(-3.0f, -7.0f, -3.0f, 6.0f, 7.0f, 6.0f, def),
+            CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3.0f, -7.0f, -3.0f, 6.0f, 7.0f, 6.0f, def)
+                .texOffs(0, 0).addBox(-2.6f, -6.2f, -3.35f, 5.2f, 5.6f, 0.5f, def),
             PartPose.offset(0.0f, 0.5f, 0.0f));
         head.addOrReplaceChild("hood",
-            CubeListBuilder.create().texOffs(24, 0).addBox(-3.5f, -7.6f, -3.5f, 7.0f, 8.0f, 7.0f, hoodDef),
+            CubeListBuilder.create()
+                .texOffs(24, 0).addBox(-3.6f, -7.8f, -3.6f, 7.2f, 8.2f, 7.2f, hoodDef)
+                .texOffs(24, 0).addBox(-3.9f, -8.2f, -4.4f, 7.8f, 2.2f, 5.0f, def)
+                .texOffs(24, 0).addBox(-2.4f, -9.2f, -3.2f, 4.8f, 1.4f, 6.6f, def)
+                .texOffs(24, 0).addBox(-4.0f, -6.2f, -3.9f, 1.0f, 6.4f, 3.2f, def)
+                .texOffs(24, 0).addBox(3.0f, -6.2f, -3.9f, 1.0f, 6.4f, 3.2f, def)
+                .texOffs(24, 0).addBox(-4.2f, -0.4f, -3.2f, 8.4f, 1.6f, 6.4f, def),
             PartPose.ZERO);
 
-        // Sculpted ceremonial torso + floating pleated robe skirt + sovereign cape
+        // Sculpted ceremonial torso + layered mantle sternum + split architectural robe skirt + draped cape
         PartDefinition body = root.addOrReplaceChild("body",
-            CubeListBuilder.create().texOffs(0, 16).addBox(-3.0f, 0.0f, -2.0f, 6.0f, 11.0f, 4.0f, def),
+            CubeListBuilder.create()
+                .texOffs(0, 16).addBox(-3.2f, 0.0f, -2.1f, 6.4f, 11.0f, 4.2f, def)
+                .texOffs(0, 16).addBox(-2.2f, 0.8f, -2.65f, 4.4f, 6.2f, 0.8f, def)
+                .texOffs(20, 16).addBox(-3.6f, 8.8f, -2.5f, 7.2f, 2.2f, 5.0f, def),
             PartPose.offset(0.0f, 0.5f, 0.0f));
         body.addOrReplaceChild("robe_skirt",
-            CubeListBuilder.create().texOffs(20, 16).addBox(-4.0f, 10.0f, -3.0f, 8.0f, 12.0f, 6.0f, def),
+            CubeListBuilder.create()
+                .texOffs(20, 16).addBox(-4.0f, 10.2f, -2.9f, 8.0f, 11.4f, 5.8f, def)
+                .texOffs(20, 16).addBox(-2.1f, 10.4f, -3.35f, 4.2f, 10.6f, 0.7f, def)
+                .texOffs(20, 16).addBox(-4.45f, 10.4f, -2.2f, 0.8f, 9.6f, 4.4f, def)
+                .texOffs(20, 16).addBox(3.65f, 10.4f, -2.2f, 0.8f, 9.6f, 4.4f, def),
             PartPose.ZERO);
         body.addOrReplaceChild("cape",
-            CubeListBuilder.create().texOffs(52, 0).addBox(-5.0f, -1.5f, 2.1f, 10.0f, 14.0f, 2.0f, def),
+            CubeListBuilder.create()
+                .texOffs(52, 0).addBox(-4.8f, -1.2f, 2.2f, 9.6f, 13.6f, 1.4f, def)
+                .texOffs(52, 0).addBox(-3.6f, 11.8f, 2.5f, 7.2f, 4.2f, 1.0f, def),
             PartPose.offsetAndRotation(0.0f, 0.5f, 0.0f, 0.14f, 0.0f, 0.0f));
 
-        // Articulated arms + T2 Follower Crescent Halberd attached to rightArm
+        // Articulated arms + T2 Follower Sheared Pole-Blade STRICTLY anchored inside right hand fist (ZERO floating!)
         PartDefinition rightArm = root.addOrReplaceChild("right_arm",
-            CubeListBuilder.create().texOffs(0, 32).addBox(-2.0f, -1.0f, -1.5f, 3.0f, 11.0f, 3.0f, def),
+            CubeListBuilder.create()
+                .texOffs(0, 32).addBox(-2.0f, -1.0f, -1.5f, 3.0f, 11.0f, 3.0f, def)
+                .texOffs(24, 34).addBox(-2.3f, 4.8f, -1.8f, 3.6f, 4.4f, 3.6f, def),
             PartPose.offset(-4.4f, 1.8f, 0.0f));
         rightArm.addOrReplaceChild("halberd",
             CubeListBuilder.create()
-                .texOffs(100, 36).addBox(-0.6f, -15.0f, -0.6f, 1.2f, 22.0f, 1.2f, def)
-                .texOffs(100, 8).addBox(-0.6f, -19.0f, -0.5f, 1.2f, 4.2f, 1.0f, def)
-                .texOffs(100, 8).addBox(-3.6f, -15.8f, -0.4f, 3.0f, 5.6f, 0.8f, def)
-                .texOffs(100, 36).addBox(0.6f, -14.2f, -0.5f, 1.6f, 1.4f, 1.0f, def),
-            PartPose.offsetAndRotation(-0.6f, 8.8f, -3.2f, 1.28f, 0.0f, 0.0f));
+                .texOffs(100, 36).addBox(-0.55f, -14.5f, -0.55f, 1.1f, 22.0f, 1.1f, def)
+                .texOffs(100, 36).addBox(-0.85f, -1.6f, -0.85f, 1.7f, 3.2f, 1.7f, def)
+                .texOffs(100, 36).addBox(-0.85f, 6.8f, -0.85f, 1.7f, 1.6f, 1.7f, def)
+                .texOffs(100, 8).addBox(-0.6f, -19.2f, -0.45f, 1.2f, 4.4f, 0.9f, def)
+                .texOffs(100, 8).addBox(-3.6f, -15.6f, -0.4f, 3.1f, 5.8f, 0.8f, def)
+                .texOffs(100, 8).addBox(-4.4f, -14.6f, -0.3f, 0.9f, 3.8f, 0.6f, def)
+                .texOffs(100, 36).addBox(0.55f, -14.0f, -0.45f, 1.8f, 1.3f, 0.9f, def),
+            PartPose.offsetAndRotation(-0.5f, 9.0f, -0.2f, 1.42f, 0.0f, 0.0f));
 
         root.addOrReplaceChild("left_arm",
-            CubeListBuilder.create().texOffs(0, 32).mirror().addBox(-1.0f, -1.0f, -1.5f, 3.0f, 11.0f, 3.0f, def),
+            CubeListBuilder.create()
+                .texOffs(0, 32).mirror().addBox(-1.0f, -1.0f, -1.5f, 3.0f, 11.0f, 3.0f, def)
+                .texOffs(24, 34).mirror().addBox(-1.3f, 4.8f, -1.8f, 3.6f, 4.4f, 3.6f, def),
             PartPose.offset(4.4f, 1.8f, 0.0f));
 
         // Tucked greave legs beneath the floating robe
@@ -149,88 +173,129 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             CubeListBuilder.create().texOffs(12, 32).mirror().addBox(-1.5f, 0.0f, -1.5f, 3.0f, 10.0f, 3.0f, def),
             PartPose.offset(1.7f, 12.0f, 0.0f));
 
-        // Broad flared layered pauldrons (T2, T4, T5)
+        // Multi-tiered beveled slate pauldrons (T2, T4, T5)
         root.addOrReplaceChild("left_pauldron",
-            CubeListBuilder.create().texOffs(24, 34).addBox(-1.2f, -1.6f, -3.0f, 5.0f, 4.0f, 6.0f, def),
+            CubeListBuilder.create()
+                .texOffs(24, 34).addBox(-1.2f, -1.6f, -3.0f, 5.0f, 3.4f, 6.0f, def)
+                .texOffs(24, 34).addBox(-0.4f, -2.5f, -2.4f, 4.6f, 1.2f, 4.8f, def),
             PartPose.offsetAndRotation(3.8f, 1.2f, 0.0f, 0.0f, 0.0f, -0.22f));
         root.addOrReplaceChild("right_pauldron",
-            CubeListBuilder.create().texOffs(24, 34).mirror().addBox(-3.8f, -1.6f, -3.0f, 5.0f, 4.0f, 6.0f, def),
+            CubeListBuilder.create()
+                .texOffs(24, 34).mirror().addBox(-3.8f, -1.6f, -3.0f, 5.0f, 3.4f, 6.0f, def)
+                .texOffs(24, 34).mirror().addBox(-4.2f, -2.5f, -2.4f, 4.6f, 1.2f, 4.8f, def),
             PartPose.offsetAndRotation(-3.8f, 1.2f, 0.0f, 0.0f, 0.0f, 0.22f));
 
-        // T1 Believer floating focus crystal
+        // T1 Believer suspended spatial-shard prism
         root.addOrReplaceChild("focus_orb",
-            CubeListBuilder.create().texOffs(88, 8).addBox(-1.5f, -3.5f, -1.0f, 3.0f, 7.0f, 2.0f, def),
+            CubeListBuilder.create()
+                .texOffs(88, 8).addBox(-1.2f, -2.8f, -1.0f, 2.4f, 5.6f, 2.0f, def)
+                .texOffs(88, 0).addBox(-0.6f, -4.4f, -0.5f, 1.2f, 1.2f, 1.0f, def)
+                .texOffs(88, 0).addBox(-0.6f, 3.2f, -0.5f, 1.2f, 1.2f, 1.0f, def),
             PartPose.offset(-7.2f, 6.0f, -1.5f));
 
-        // T3 Envoy twin orbiting runic monolith tablets
+        // T3 Envoy twin orbiting sheared monolith tablets
         root.addOrReplaceChild("orbit_left",
-            CubeListBuilder.create().texOffs(88, 8).addBox(-1.5f, -5.0f, -1.0f, 3.0f, 10.0f, 2.0f, def),
+            CubeListBuilder.create()
+                .texOffs(88, 8).addBox(-1.4f, -4.8f, -0.9f, 2.8f, 5.4f, 1.8f, def)
+                .texOffs(88, 8).addBox(-1.1f, 1.5f, -0.75f, 2.2f, 3.8f, 1.5f, def),
             PartPose.offset(8.0f, 4.0f, 1.5f));
         root.addOrReplaceChild("orbit_right",
-            CubeListBuilder.create().texOffs(88, 8).addBox(-1.5f, -5.0f, -1.0f, 3.0f, 10.0f, 2.0f, def),
+            CubeListBuilder.create()
+                .texOffs(88, 8).addBox(-1.4f, -4.8f, -0.9f, 2.8f, 5.4f, 1.8f, def)
+                .texOffs(88, 8).addBox(-1.1f, 1.5f, -0.75f, 2.2f, 3.8f, 1.5f, def),
             PartPose.offset(-8.0f, 4.0f, 1.5f));
 
-        // T4 Grand Envoy 4 orbiting Aegis Shield Pillars
+        // T4 Grand Envoy 4 orbiting sheared stasis slabs
         for (int i = 0; i < 4; i++) {
             root.addOrReplaceChild("shield_" + i,
-                CubeListBuilder.create().texOffs(88, 8).addBox(-1.5f, -5.0f, -1.0f, 3.0f, 10.0f, 2.0f, def),
+                CubeListBuilder.create()
+                    .texOffs(88, 8).addBox(-1.6f, -5.0f, -0.8f, 3.2f, 6.2f, 1.6f, def)
+                    .texOffs(88, 8).addBox(-1.2f, 2.1f, -0.65f, 2.4f, 3.2f, 1.3f, def),
                 PartPose.offset(0.0f, 5.0f, 0.0f));
         }
 
-        // T5 Saint 6 articulated razor-thin Seraphic Obsidian Blade-Wings (swept cleanly behind cape!)
+        // T5 Saint 6 Sculpted Spatial-Shear Monolith Arcs (multi-segment split by crisp spatial-shear air gaps!)
         root.addOrReplaceChild("wing_ul",
-            CubeListBuilder.create().texOffs(76, 0).addBox(-0.6f, -17.5f, -1.2f, 1.2f, 19.0f, 2.8f, def),
+            CubeListBuilder.create()
+                .texOffs(76, 0).addBox(-0.55f, -8.2f, -1.2f, 1.1f, 9.2f, 2.4f, def)
+                .texOffs(76, 0).addBox(0.35f, -15.6f, -1.0f, 1.0f, 6.3f, 2.0f, def)
+                .texOffs(88, 0).addBox(0.95f, -19.2f, -0.6f, 0.7f, 2.8f, 1.2f, def),
             PartPose.offset(2.6f, 1.2f, 4.6f));
         root.addOrReplaceChild("wing_ur",
-            CubeListBuilder.create().texOffs(76, 0).mirror().addBox(-0.6f, -17.5f, -1.2f, 1.2f, 19.0f, 2.8f, def),
+            CubeListBuilder.create()
+                .texOffs(76, 0).mirror().addBox(-0.55f, -8.2f, -1.2f, 1.1f, 9.2f, 2.4f, def)
+                .texOffs(76, 0).mirror().addBox(-1.35f, -15.6f, -1.0f, 1.0f, 6.3f, 2.0f, def)
+                .texOffs(88, 0).mirror().addBox(-1.65f, -19.2f, -0.6f, 0.7f, 2.8f, 1.2f, def),
             PartPose.offset(-2.6f, 1.2f, 4.6f));
         root.addOrReplaceChild("wing_ml",
-            CubeListBuilder.create().texOffs(76, 0).addBox(-0.6f, -15.5f, -1.2f, 1.2f, 17.0f, 2.6f, def),
+            CubeListBuilder.create()
+                .texOffs(76, 0).addBox(-0.5f, -7.2f, -1.1f, 1.0f, 8.2f, 2.2f, def)
+                .texOffs(76, 0).addBox(0.35f, -13.8f, -0.9f, 0.9f, 5.5f, 1.8f, def)
+                .texOffs(88, 0).addBox(0.85f, -16.8f, -0.55f, 0.65f, 2.3f, 1.1f, def),
             PartPose.offset(3.0f, 4.6f, 4.9f));
         root.addOrReplaceChild("wing_mr",
-            CubeListBuilder.create().texOffs(76, 0).mirror().addBox(-0.6f, -15.5f, -1.2f, 1.2f, 17.0f, 2.6f, def),
+            CubeListBuilder.create()
+                .texOffs(76, 0).mirror().addBox(-0.5f, -7.2f, -1.1f, 1.0f, 8.2f, 2.2f, def)
+                .texOffs(76, 0).mirror().addBox(-1.25f, -13.8f, -0.9f, 0.9f, 5.5f, 1.8f, def)
+                .texOffs(88, 0).mirror().addBox(-1.5f, -16.8f, -0.55f, 0.65f, 2.3f, 1.1f, def),
             PartPose.offset(-3.0f, 4.6f, 4.9f));
         root.addOrReplaceChild("wing_ll",
-            CubeListBuilder.create().texOffs(76, 0).addBox(-0.5f, -13.0f, -1.1f, 1.0f, 14.5f, 2.4f, def),
+            CubeListBuilder.create()
+                .texOffs(76, 0).addBox(-0.45f, -6.2f, -1.0f, 0.9f, 7.0f, 2.0f, def)
+                .texOffs(76, 0).addBox(0.3f, -11.6f, -0.8f, 0.8f, 4.4f, 1.6f, def)
+                .texOffs(88, 0).addBox(0.75f, -14.2f, -0.5f, 0.6f, 1.9f, 1.0f, def),
             PartPose.offset(2.5f, 8.2f, 5.2f));
         root.addOrReplaceChild("wing_lr",
-            CubeListBuilder.create().texOffs(76, 0).mirror().addBox(-0.5f, -13.0f, -1.1f, 1.0f, 14.5f, 2.4f, def),
+            CubeListBuilder.create()
+                .texOffs(76, 0).mirror().addBox(-0.45f, -6.2f, -1.0f, 0.9f, 7.0f, 2.0f, def)
+                .texOffs(76, 0).mirror().addBox(-1.1f, -11.6f, -0.8f, 0.8f, 4.4f, 1.6f, def)
+                .texOffs(88, 0).mirror().addBox(-1.35f, -14.2f, -0.5f, 0.6f, 1.9f, 1.0f, def),
             PartPose.offset(-2.5f, 8.2f, 5.2f));
 
-        // T4/T5 Delicate Golden Astrolabe Halo & Slender Sovereign Crown Spire
+        // T4/T5 Sculpted Octagonal Refraction Ring + Compact Non-Reflective Dark Event-Horizon Core
         PartDefinition halo = root.addOrReplaceChild("halo_group",
-            CubeListBuilder.create(),
-            PartPose.offset(0.0f, -5.8f, 4.8f));
+            CubeListBuilder.create()
+                .texOffs(64, 24).addBox(-1.5f, -1.5f, -0.7f, 3.0f, 3.0f, 1.4f, def),
+            PartPose.offset(0.0f, -5.6f, 4.8f));
         halo.addOrReplaceChild("halo_top",
-            CubeListBuilder.create().texOffs(88, 0).addBox(-4.5f, -6.8f, -0.5f, 9.0f, 1.0f, 1.0f, def),
+            CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-3.0f, -7.2f, -0.45f, 6.0f, 0.9f, 0.9f, def)
+                .texOffs(88, 0).addBox(3.4f, -6.4f, -0.4f, 2.4f, 0.85f, 0.8f, def)
+                .texOffs(88, 0).addBox(-5.8f, -6.4f, -0.4f, 2.4f, 0.85f, 0.8f, def),
             PartPose.ZERO);
         halo.addOrReplaceChild("halo_bot",
-            CubeListBuilder.create().texOffs(88, 0).addBox(-4.5f, 5.8f, -0.5f, 9.0f, 1.0f, 1.0f, def),
+            CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-3.0f, 6.3f, -0.45f, 6.0f, 0.9f, 0.9f, def)
+                .texOffs(88, 0).addBox(3.4f, 5.55f, -0.4f, 2.4f, 0.85f, 0.8f, def)
+                .texOffs(88, 0).addBox(-5.8f, 5.55f, -0.4f, 2.4f, 0.85f, 0.8f, def),
             PartPose.ZERO);
         halo.addOrReplaceChild("halo_outer_l",
-            CubeListBuilder.create().texOffs(88, 0).addBox(-4.5f, -0.5f, -0.5f, 9.0f, 1.0f, 1.0f, def),
-            PartPose.offsetAndRotation(6.2f, 0.0f, 0.0f, 0.0f, 0.0f, Mth.HALF_PI));
+            CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-3.2f, -0.45f, -0.45f, 6.4f, 0.9f, 0.9f, def),
+            PartPose.offsetAndRotation(6.6f, 0.0f, 0.0f, 0.0f, 0.0f, Mth.HALF_PI));
         halo.addOrReplaceChild("halo_outer_r",
-            CubeListBuilder.create().texOffs(88, 0).addBox(-4.5f, -0.5f, -0.5f, 9.0f, 1.0f, 1.0f, def),
-            PartPose.offsetAndRotation(-6.2f, 0.0f, 0.0f, 0.0f, 0.0f, Mth.HALF_PI));
+            CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-3.2f, -0.45f, -0.45f, 6.4f, 0.9f, 0.9f, def),
+            PartPose.offsetAndRotation(-6.6f, 0.0f, 0.0f, 0.0f, 0.0f, Mth.HALF_PI));
         halo.addOrReplaceChild("crown_spire",
-            CubeListBuilder.create().texOffs(88, 0).addBox(-0.7f, -11.5f, -0.6f, 1.4f, 6.2f, 1.2f, def),
-            PartPose.offset(0.0f, -0.5f, 0.0f));
+            CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-0.55f, -12.2f, -0.45f, 1.1f, 3.8f, 0.9f, def),
+            PartPose.offset(0.0f, -0.4f, 0.0f));
 
-        // T5 Saint Twin Hovering Void Greatswords — true tapered dark-obsidian blades pointing SKYWARD with sleek gold crossguards!
+        // T5 Saint Twin Hovering Sheared Monolith Greatblades
         root.addOrReplaceChild("sword_left",
             CubeListBuilder.create()
-                .texOffs(100, 36).addBox(-0.6f, 4.0f, -0.6f, 1.2f, 5.0f, 1.2f, def)
-                .texOffs(100, 36).addBox(-2.8f, 2.6f, -0.8f, 5.6f, 1.4f, 1.6f, def)
-                .texOffs(100, 8).addBox(-1.1f, -13.4f, -0.45f, 2.2f, 16.0f, 0.9f, def)
-                .texOffs(100, 8).addBox(-0.7f, -17.0f, -0.35f, 1.4f, 3.6f, 0.7f, def),
+                .texOffs(100, 36).addBox(-0.55f, 4.0f, -0.55f, 1.1f, 4.8f, 1.1f, def)
+                .texOffs(100, 36).addBox(-2.6f, 2.8f, -0.7f, 5.2f, 1.2f, 1.4f, def)
+                .texOffs(100, 8).addBox(-1.15f, -10.8f, -0.45f, 2.3f, 13.6f, 0.9f, def)
+                .texOffs(100, 8).addBox(-0.85f, -16.8f, -0.38f, 1.7f, 4.8f, 0.76f, def),
             PartPose.offset(14.5f, 2.0f, 2.8f));
         root.addOrReplaceChild("sword_right",
             CubeListBuilder.create()
-                .texOffs(100, 36).addBox(-0.6f, 4.0f, -0.6f, 1.2f, 5.0f, 1.2f, def)
-                .texOffs(100, 36).addBox(-2.8f, 2.6f, -0.8f, 5.6f, 1.4f, 1.6f, def)
-                .texOffs(100, 8).mirror().addBox(-1.1f, -13.4f, -0.45f, 2.2f, 16.0f, 0.9f, def)
-                .texOffs(100, 8).mirror().addBox(-0.7f, -17.0f, -0.35f, 1.4f, 3.6f, 0.7f, def),
+                .texOffs(100, 36).addBox(-0.55f, 4.0f, -0.55f, 1.1f, 4.8f, 1.1f, def)
+                .texOffs(100, 36).addBox(-2.6f, 2.8f, -0.7f, 5.2f, 1.2f, 1.4f, def)
+                .texOffs(100, 8).mirror().addBox(-1.15f, -10.8f, -0.45f, 2.3f, 13.6f, 0.9f, def)
+                .texOffs(100, 8).mirror().addBox(-0.85f, -16.8f, -0.38f, 1.7f, 4.8f, 0.76f, def),
             PartPose.offset(-14.5f, 2.0f, 2.8f));
 
         return LayerDefinition.create(mesh, 128, 64);
@@ -690,14 +755,14 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
                 this.leftArm.xRot = -0.95f;
                 this.leftArm.yRot = 0.55f;
             } else if (state.followerHalberdStance == NihilityFollower.STANCE_SWEEP_ACTIVE) {
-                // Explosive wide horizontal halberd sweep across front!
-                this.body.yRot = 0.78f;
-                this.body.xRot = 0.24f;
-                this.rightArm.xRot = -1.12f;
-                this.rightArm.yRot = 1.25f;
-                this.rightArm.zRot = -0.92f;
-                this.leftArm.xRot = -0.82f;
-                this.leftArm.yRot = -0.65f;
+                // Controlled forward-across horizontal pole-blade sweep (keeps shaft locked cleanly in front!)
+                this.body.yRot = 0.52f;
+                this.body.xRot = 0.18f;
+                this.rightArm.xRot = -1.18f;
+                this.rightArm.yRot = 0.68f;
+                this.rightArm.zRot = -0.36f;
+                this.leftArm.xRot = -0.88f;
+                this.leftArm.yRot = -0.45f;
             } else if (state.followerHalberdStance == NihilityFollower.STANCE_GUARD_PARRY) {
                 // Brace halberd horizontally across chest in armored parry stance!
                 this.body.xRot = -0.06f;

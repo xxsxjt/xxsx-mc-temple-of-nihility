@@ -888,17 +888,26 @@ public class TempleGenerator {
             f.chest(side * 13, 7, 4, Direction.SOUTH, COMPLEX_RELICS_LOOT);
         }
 
-        // Grand Sanctum floating spire & celestial halo
-        f.put(0, 12, 0, crystal());
-        f.put(0, 13, 0, lamp());
-        f.put(0, 14, 0, crystal());
-        f.put(0, 15, 0, brickWall());
-        for (int i = -2; i <= 2; i++) {
-            f.put(i, 12, -2, glass());
-            f.put(i, 12, 2, glass());
-            f.put(-2, 12, i, glass());
-            f.put(2, 12, i, glass());
-        }
+        // Grand Sanctum sheared monolith spire & mid-air frozen Void fragments
+        f.put(0, 11, 0, chiseled());
+        f.put(0, 12, 0, stillnessObsidian());
+        // Clean 2-block spatial shear gap (y=13..14) isolating the upper monolith
+        f.put(0, 13, 0, Blocks.AIR.defaultBlockState());
+        f.put(0, 14, 0, Blocks.AIR.defaultBlockState());
+        f.put(0, 15, 0, ModBlocks.VOID_RIFT_STONE.get().defaultBlockState());
+        f.put(0, 16, 0, stillnessObsidian());
+        f.put(0, 17, 0, crystal());
+        f.put(0, 18, 0, brickWall());
+        f.put(0, 19, 0, ModBlocks.STILLNESS_LANTERN.get().defaultBlockState());
+        // Asymmetrically suspended stone fragments frozen around the shear plane
+        f.put(-2, 13, 0, crackedBricks());
+        f.put(2, 14, 0, stillnessObsidian());
+        f.put(0, 15, -2, bricks());
+        f.put(0, 13, 2, stone());
+        f.put(-2, 16, -2, glass());
+        f.put(2, 16, -2, glass());
+        f.put(-2, 16, 2, glass());
+        f.put(2, 16, 2, glass());
 
         // South approach braziers
         for (int z = -14; z <= -6; z += 4) {
@@ -1075,7 +1084,10 @@ public class TempleGenerator {
                 BlockPos p = top.below(dy);
                 if (!isInside(bounds, p)) continue;
                 if (level.getBlockState(p).isAir() || level.getBlockState(p).canBeReplaced()) {
-                    level.setBlock(p, dy == 0 ? bricks() : stone(), 2);
+                    BlockState course = dy == 0 ? bricks()
+                        : (dy == 1 ? crackedBricks()
+                        : (dy == 2 ? stone() : Blocks.STONE.defaultBlockState()));
+                    level.setBlock(p, course, 2);
                 }
             }
         }
@@ -1168,7 +1180,7 @@ public class TempleGenerator {
                     for (int z : zs) {
                         BlockPos p = map(x, minY, z);
                         if (isInside(bounds, p) && level.getBlockState(p).isAir()) {
-                            level.setBlock(p, Blocks.AMETHYST_CLUSTER.defaultBlockState(), 2);
+                            level.setBlock(p, ModBlocks.VOID_RIFT_STONE.get().defaultBlockState(), 2);
                         }
                     }
                 }
