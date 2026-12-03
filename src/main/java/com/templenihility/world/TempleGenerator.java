@@ -1104,7 +1104,7 @@ public class TempleGenerator {
 
         BlockState accentTrim() {
             return switch (bp.theme()) {
-                case INTACT_GILDED -> ModBlocks.CHAOS_PRISM_BLOCK.get().defaultBlockState();
+                case INTACT_GILDED -> chiseled();
                 case WEATHERED_RUIN -> stillnessObsidian();
                 case CRYSTAL_OVERGROWN -> ModBlocks.VOID_RIFT_STONE.get().defaultBlockState();
                 case ABYSSAL_SEALED -> ModBlocks.ABYSSAL_BASALT.get().defaultBlockState();

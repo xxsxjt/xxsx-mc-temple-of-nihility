@@ -220,43 +220,43 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
                 .texOffs(76, 0).addBox(-0.55f, -8.2f, -1.2f, 1.1f, 9.2f, 2.4f, def)
                 .texOffs(76, 0).addBox(0.35f, -15.6f, -1.0f, 1.0f, 6.3f, 2.0f, def)
                 .texOffs(88, 0).addBox(0.95f, -19.2f, -0.6f, 0.7f, 2.8f, 1.2f, def),
-            PartPose.offset(2.6f, 1.2f, 4.6f));
+            PartPose.offset(3.8f, 1.2f, 5.4f));
         root.addOrReplaceChild("wing_ur",
             CubeListBuilder.create()
                 .texOffs(76, 0).mirror().addBox(-0.55f, -8.2f, -1.2f, 1.1f, 9.2f, 2.4f, def)
                 .texOffs(76, 0).mirror().addBox(-1.35f, -15.6f, -1.0f, 1.0f, 6.3f, 2.0f, def)
                 .texOffs(88, 0).mirror().addBox(-1.65f, -19.2f, -0.6f, 0.7f, 2.8f, 1.2f, def),
-            PartPose.offset(-2.6f, 1.2f, 4.6f));
+            PartPose.offset(-3.8f, 1.2f, 5.4f));
         root.addOrReplaceChild("wing_ml",
             CubeListBuilder.create()
                 .texOffs(76, 0).addBox(-0.5f, -7.2f, -1.1f, 1.0f, 8.2f, 2.2f, def)
                 .texOffs(76, 0).addBox(0.35f, -13.8f, -0.9f, 0.9f, 5.5f, 1.8f, def)
                 .texOffs(88, 0).addBox(0.85f, -16.8f, -0.55f, 0.65f, 2.3f, 1.1f, def),
-            PartPose.offset(3.0f, 4.6f, 4.9f));
+            PartPose.offset(4.2f, 4.6f, 5.7f));
         root.addOrReplaceChild("wing_mr",
             CubeListBuilder.create()
                 .texOffs(76, 0).mirror().addBox(-0.5f, -7.2f, -1.1f, 1.0f, 8.2f, 2.2f, def)
                 .texOffs(76, 0).mirror().addBox(-1.25f, -13.8f, -0.9f, 0.9f, 5.5f, 1.8f, def)
                 .texOffs(88, 0).mirror().addBox(-1.5f, -16.8f, -0.55f, 0.65f, 2.3f, 1.1f, def),
-            PartPose.offset(-3.0f, 4.6f, 4.9f));
+            PartPose.offset(-4.2f, 4.6f, 5.7f));
         root.addOrReplaceChild("wing_ll",
             CubeListBuilder.create()
                 .texOffs(76, 0).addBox(-0.45f, -6.2f, -1.0f, 0.9f, 7.0f, 2.0f, def)
                 .texOffs(76, 0).addBox(0.3f, -11.6f, -0.8f, 0.8f, 4.4f, 1.6f, def)
                 .texOffs(88, 0).addBox(0.75f, -14.2f, -0.5f, 0.6f, 1.9f, 1.0f, def),
-            PartPose.offset(2.5f, 8.2f, 5.2f));
+            PartPose.offset(3.6f, 8.2f, 6.0f));
         root.addOrReplaceChild("wing_lr",
             CubeListBuilder.create()
                 .texOffs(76, 0).mirror().addBox(-0.45f, -6.2f, -1.0f, 0.9f, 7.0f, 2.0f, def)
                 .texOffs(76, 0).mirror().addBox(-1.1f, -11.6f, -0.8f, 0.8f, 4.4f, 1.6f, def)
                 .texOffs(88, 0).mirror().addBox(-1.35f, -14.2f, -0.5f, 0.6f, 1.9f, 1.0f, def),
-            PartPose.offset(-2.5f, 8.2f, 5.2f));
+            PartPose.offset(-3.6f, 8.2f, 6.0f));
 
         // T4/T5 Sculpted Octagonal Refraction Ring + Compact Non-Reflective Dark Event-Horizon Core
         PartDefinition halo = root.addOrReplaceChild("halo_group",
             CubeListBuilder.create()
                 .texOffs(64, 24).addBox(-1.5f, -1.5f, -0.7f, 3.0f, 3.0f, 1.4f, def),
-            PartPose.offset(0.0f, -5.6f, 4.8f));
+            PartPose.offset(0.0f, -8.4f, 5.4f));
         halo.addOrReplaceChild("halo_top",
             CubeListBuilder.create()
                 .texOffs(88, 0).addBox(-3.0f, -7.2f, -0.45f, 6.0f, 0.9f, 0.9f, def)
@@ -456,7 +456,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
 
         // T4/T5 Celestial Astrolabe Halo — spin & overhead crown tilt reflect Astrolabe Charge (0..6) & Sword Liberation
         float saintHaloRate = 0.048f + state.saintAstrolabeCharge * 0.045f + (state.saintSwordLiberation ? 0.06f : 0.0f);
-        this.haloGroup.y = -5.2f + hover - (isSaint && state.saintSwordLiberation ? 2.2f : (isSaint ? state.saintAstrolabeCharge * 0.22f : 0.0f));
+        this.haloGroup.y = -8.4f + hover - (isSaint && state.saintSwordLiberation ? 1.8f : (isSaint ? state.saintAstrolabeCharge * 0.20f : 0.0f));
         this.haloGroup.zRot = age * (isSaint ? saintHaloRate : 0.03f);
         this.haloGroup.xRot = isSaint && state.saintSwordLiberation
             ? 0.48f + 0.08f * Mth.sin(age * 0.09f)
@@ -476,14 +476,14 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         float swordOrbitZ = state.saintSwordLiberation ? -1.4f : 2.8f;
         float swordForwardPitch = state.saintSwordLiberation ? 0.42f : 0.08f;
         this.swordLeft.x = swordOrbitX + Mth.sin(age * 0.07f) * 0.85f;
-        this.swordLeft.y = 1.0f + hover + Mth.sin(age * 0.12f) * 1.15f;
+        this.swordLeft.y = 3.2f + hover + Mth.sin(age * 0.12f) * 1.15f;
         this.swordLeft.z = swordOrbitZ;
         this.swordLeft.xRot = swordForwardPitch + Mth.sin(age * 0.08f) * 0.07f;
         this.swordLeft.yRot = -0.22f;
         this.swordLeft.zRot = state.saintSwordLiberation ? 0.36f : 0.26f;
 
         this.swordRight.x = -swordOrbitX - Mth.sin(age * 0.07f) * 0.85f;
-        this.swordRight.y = 1.0f + hover + Mth.cos(age * 0.12f) * 1.15f;
+        this.swordRight.y = 3.2f + hover + Mth.cos(age * 0.12f) * 1.15f;
         this.swordRight.z = swordOrbitZ;
         this.swordRight.xRot = swordForwardPitch + Mth.cos(age * 0.08f) * 0.07f;
         this.swordRight.yRot = 0.22f;
@@ -867,12 +867,12 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.wingLL.y = 7.8f + hover;
         this.wingLR.y = 7.8f + hover;
 
-        this.wingUL.z = 4.6f + wingZShift;
-        this.wingUR.z = 4.6f + wingZShift;
-        this.wingML.z = 4.9f + wingZShift;
-        this.wingMR.z = 4.9f + wingZShift;
-        this.wingLL.z = 5.2f + wingZShift;
-        this.wingLR.z = 5.2f + wingZShift;
+        this.wingUL.z = 5.4f + wingZShift;
+        this.wingUR.z = 5.4f + wingZShift;
+        this.wingML.z = 5.7f + wingZShift;
+        this.wingMR.z = 5.7f + wingZShift;
+        this.wingLL.z = 6.0f + wingZShift;
+        this.wingLR.z = 6.0f + wingZShift;
 
         this.wingUL.zRot = (0.58f + wingBreath) * wingSpread;
         this.wingUR.zRot = -(0.58f + wingBreath) * wingSpread;
