@@ -16,21 +16,24 @@ public final class CombatFeedbackPolicy {
 
     public enum Kind {
         PHASE_DODGE(0, 0xFFE2E8F0, 34, true, "相位闪避", "hud.templenihility.feedback.phase_dodge"),
-        ZERO_COUNTER(1, 0xFFFDE68A, 34, false, "归零反击", "hud.templenihility.feedback.zero_counter"),
-        WARD_MEMBRANE(2, 0xFFC4B5FD, 30, false, "归零薄膜", "hud.templenihility.feedback.ward_membrane"),
-        AEGIS_SHIELD(3, 0xFFA78BFA, 44, true, "相位庇护", "hud.templenihility.feedback.aegis_shield"),
-        GAUNTLET_BURST(4, 0xFFF59E0B, 36, false, "五连崩灭", "hud.templenihility.feedback.gauntlet_burst"),
-        FATE_CRIT(5, 0xFFFBBF24, 28, false, "命定暴击", "hud.templenihility.feedback.fate_crit"),
+        ZERO_COUNTER(1, 0xFFF1F5F9, 34, false, "归零反击", "hud.templenihility.feedback.zero_counter"),
+        WARD_MEMBRANE(2, 0xFFCBD5E1, 30, false, "归零薄膜", "hud.templenihility.feedback.ward_membrane"),
+        AEGIS_SHIELD(3, 0xFFE2E8F0, 44, true, "相位庇护", "hud.templenihility.feedback.aegis_shield"),
+        GAUNTLET_BURST(4, 0xFFE2E8F0, 36, false, "五连崩灭", "hud.templenihility.feedback.gauntlet_burst"),
+        FATE_CRIT(5, 0xFFCBD5E1, 28, false, "命定暴击", "hud.templenihility.feedback.fate_crit"),
         ECLIPSE_AMBUSH(6, 0xFFE2E8F0, 32, false, "蚀影伏击", "hud.templenihility.feedback.eclipse_ambush"),
-        SENTINEL_DEFLECT(7, 0xFF38BDF8, 30, false, "哨兵偏折", "hud.templenihility.feedback.sentinel_deflect"),
-        ABYSS_SLAM(8, 0xFFEF4444, 34, false, "深渊重压", "hud.templenihility.feedback.abyss_slam"),
-        CHAOS_CROWN(9, 0xFFF59E0B, 64, true, "死境过载", "hud.templenihility.feedback.chaos_crown"),
-        SOUL_ANCHOR(10, 0xFFDC2626, 64, true, "魂锚免死", "hud.templenihility.feedback.soul_anchor"),
-        ZERO_EXECUTE(11, 0xFFE2E8F0, 34, false, "归零斩杀", "hud.templenihility.feedback.zero_execute"),
-        DAGGER_MARK(12, 0xFFC4B5FD, 30, false, "缺口引爆", "hud.templenihility.feedback.dagger_mark"),
+        SENTINEL_DEFLECT(7, 0xFFCBD5E1, 30, false, "哨兵偏折", "hud.templenihility.feedback.sentinel_deflect"),
+        ABYSS_SLAM(8, 0xFFCBD5E1, 34, false, "深渊重压", "hud.templenihility.feedback.abyss_slam"),
+        CHAOS_CROWN(9, 0xFFF8FAFC, 64, true, "死境过载", "hud.templenihility.feedback.chaos_crown"),
+        SOUL_ANCHOR(10, 0xFFF8FAFC, 64, true, "魂锚免死", "hud.templenihility.feedback.soul_anchor"),
+        ZERO_EXECUTE(11, 0xFFF8FAFC, 34, false, "归零斩杀", "hud.templenihility.feedback.zero_execute"),
+        DAGGER_MARK(12, 0xFFCBD5E1, 30, false, "缺口引爆", "hud.templenihility.feedback.dagger_mark"),
         AXE_SHATTER(13, 0xFFE2E8F0, 30, false, "破界碎甲", "hud.templenihility.feedback.axe_shatter"),
-        RECOVERY_ORB(14, 0xFFF87171, 44, true, "复苏护主", "hud.templenihility.feedback.recovery_orb"),
-        DAGGER_BACKSTAB(15, 0xFF38BDF8, 28, false, "背刺暴击", "hud.templenihility.feedback.dagger_backstab");
+        RECOVERY_ORB(14, 0xFFE2E8F0, 44, true, "复苏护主", "hud.templenihility.feedback.recovery_orb"),
+        DAGGER_BACKSTAB(15, 0xFFCBD5E1, 28, false, "背刺暴击", "hud.templenihility.feedback.dagger_backstab"),
+        EVENT_REWIND(16, 0xFFF8FAFC, 48, true, "事件退回", "hud.templenihility.feedback.event_rewind"),
+        STASIS_FIELD(17, 0xFFE2E8F0, 32, false, "空间静滞", "hud.templenihility.feedback.stasis_field"),
+        ZEROING_STRIP(18, 0xFFE2E8F0, 36, true, "概念剥离", "hud.templenihility.feedback.zeroing_strip");
 
         public final int id;
         public final int accentArgb;

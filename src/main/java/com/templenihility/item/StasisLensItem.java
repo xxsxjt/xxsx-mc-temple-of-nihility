@@ -1,7 +1,9 @@
 package com.templenihility.item;
 
+import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModParticles;
+import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.stasis.VoidStasisPolicy;
 import java.util.function.Consumer;
@@ -70,6 +72,7 @@ public class StasisLensItem extends Item {
             SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.85F, 0.55F);
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
             center.x, center.y, center.z, 6, 0.8, 0.6, 0.8, 0.01);
+        NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STASIS_FIELD, -VoidStasisPolicy.LENS_ENERGY_COST, "");
         player.sendOverlayMessage(Component.translatable("message.templenihility.stasis_lens_cast"));
         return InteractionResult.SUCCESS;
     }

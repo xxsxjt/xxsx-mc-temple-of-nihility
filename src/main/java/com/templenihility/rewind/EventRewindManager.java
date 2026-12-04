@@ -1,8 +1,11 @@
 package com.templenihility.rewind;
 
 import com.templenihility.energy.VoidPower;
+import com.templenihility.client.SpatialDistortionPolicy;
+import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.init.ModParticles;
 import com.templenihility.network.NihilityNetwork;
+import com.templenihility.stasis.VoidStasisManager;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -61,7 +64,7 @@ public final class EventRewindManager {
         if (!EventRewindPolicy.shouldRewindHit(armed, event.getAmount(), player.getHealth(), bypass)) {
             return;
         }
-        ARMED.remove(player.getUUID());
+        ArmedWindow win = ARMED.remove(player.getUUID());
         event.setCanceled(true);
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
@@ -85,8 +88,27 @@ public final class EventRewindManager {
                 player.getZ() + Math.sin(angle) * 1.15,
                 1, 0.0, 0.0, 0.0, 0.0);
         }
+        // Instant 3D Spatial Rewind Collapse Shell around the erased impact
+        VoidStasisManager.addTimedZone(level, player.position().add(0.0, 1.0, 0.0),
+            EventRewindPolicy.REWIND_SHELL_RADIUS, EventRewindPolicy.REWIND_SHELL_TICKS,
+            SpatialDistortionPolicy.KIND_COLLAPSE);
+        // Emit spatial-echo tether from the armed anchor coordinate back to the player
+        if (win != null) {
+            double dx = player.getX() - win.anchorX;
+            double dy = player.getY() - win.anchorY;
+            double dz = player.getZ() - win.anchorZ;
+            if (EventRewindPolicy.shouldEmitAnchorEcho(dx * dx + dy * dy + dz * dz)) {
+                for (int s = 0; s <= 6; s++) {
+                    double t = s / 6.0;
+                    level.sendParticles(s == 0 ? ModParticles.ZERO_SIGIL.get() : ModParticles.NIHILITY_RIPPLE.get(),
+                        win.anchorX + dx * t, win.anchorY + 1.0 + dy * t, win.anchorZ + dz * t,
+                        1, 0.0, 0.0, 0.0, 0.0);
+                }
+            }
+        }
         level.sendParticles(ModParticles.ZERO_SIGIL.get(),
             player.getX(), player.getY() + 1.25, player.getZ(), 5, 0.45, 0.4, 0.45, 0.0);
+        NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.EVENT_REWIND, next - current, "");
         player.sendOverlayMessage(Component.translatable("message.templenihility.event_rewound", next));
         NihilityNetwork.syncHud(player);
     }

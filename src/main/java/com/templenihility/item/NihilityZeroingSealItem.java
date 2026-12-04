@@ -4,7 +4,11 @@ import com.templenihility.TempleNihilityMod;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModEffects;
+import com.templenihility.client.SpatialDistortionPolicy;
+import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.init.ModParticles;
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.stasis.VoidStasisManager;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
@@ -57,11 +61,14 @@ public class NihilityZeroingSealItem extends Item {
         }
 
         player.getCooldowns().addCooldown(stack, 20 * 10);
+        int strippedTargets = 0;
         for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(PULSE_RADIUS), living -> living.isAlive()
                     && !(living instanceof Player)
-                    && living.getType().getCategory() == MobCategory.MONSTER
+                    && (living.getType().getCategory() == MobCategory.MONSTER
+                        || (living instanceof Mob m && m.getTarget() == player))
                     && living.distanceToSqr(player) <= PULSE_RADIUS * PULSE_RADIUS)) {
+            strippedTargets++;
             for (MobEffectInstance effect : List.copyOf(target.getActiveEffects())) {
                 if (effect.getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL) {
                     target.removeEffect(effect.getEffect());
@@ -110,6 +117,11 @@ public class NihilityZeroingSealItem extends Item {
             player.getX(), player.getY() + 0.55, player.getZ(), 3, 0.4, 0.18, 0.4, 0.008);
         serverLevel.sendParticles(ModParticles.CHAOS_GLINT.get(),
             player.getX(), player.getY() + 0.45, player.getZ(), 10, 0.7, 0.25, 0.7, 0.025);
+        // Project a crisp 0.9s 3D alabaster refraction pulse dome matching the conceptual strip radius
+        VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
+            PULSE_RADIUS, 18, SpatialDistortionPolicy.KIND_RITUAL);
+        NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.ZEROING_STRIP, 0,
+            strippedTargets > 0 ? "×" + strippedTargets : "");
         serverLevel.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
             SoundSource.PLAYERS, 1.0F, 0.65F);
         player.swing(hand, true);

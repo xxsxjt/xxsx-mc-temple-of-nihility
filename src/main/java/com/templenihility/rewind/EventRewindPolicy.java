@@ -16,6 +16,9 @@ public final class EventRewindPolicy {
     public static final float MIN_TRIGGER_DAMAGE = 6.0F;
     public static final int RECLAMATION_INTERVAL_TICKS = 80;
     public static final int RECLAMATION_STEP = 4;
+    public static final double REWIND_SHELL_RADIUS = 4.2;
+    public static final int REWIND_SHELL_TICKS = 24;
+    public static final double REWIND_ECHO_MAX_DISTANCE = 16.0;
 
     private EventRewindPolicy() {
     }
@@ -55,5 +58,15 @@ public final class EventRewindPolicy {
             return currentExistence;
         }
         return Math.min(0, currentExistence + RECLAMATION_STEP);
+    }
+
+    /**
+     * Emits a spatial-echo particle tether back to the armed anchor when the player moved
+     * a readable distance within REWIND_ECHO_MAX_DISTANCE blocks.
+     */
+    public static boolean shouldEmitAnchorEcho(double distanceSq) {
+        return Double.isFinite(distanceSq)
+            && distanceSq >= 0.36
+            && distanceSq <= REWIND_ECHO_MAX_DISTANCE * REWIND_ECHO_MAX_DISTANCE;
     }
 }
