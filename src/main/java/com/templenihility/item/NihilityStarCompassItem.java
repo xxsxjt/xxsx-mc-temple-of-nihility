@@ -1,10 +1,10 @@
 package com.templenihility.item;
 
 import java.util.function.Consumer;
+import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -74,8 +74,8 @@ public class NihilityStarCompassItem extends NihilityTooltipItem {
             double x = startX + offset[0];
             double y = startY + offset[1];
             double z = startZ + offset[2];
-            serverLevel.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
-            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+            serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+            serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
         }
         serverLevel.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
             SoundSource.PLAYERS, 0.9F, 1.15F);
@@ -88,6 +88,6 @@ public class NihilityStarCompassItem extends NihilityTooltipItem {
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, display, tooltip, flag);
         tooltip.accept(Component.translatable("tooltip.templenihility.nihility_star_compass_use")
-            .withStyle(ChatFormatting.DARK_AQUA));
+            .withStyle(ChatFormatting.GRAY));
     }
 }

@@ -46,7 +46,7 @@ public final class ModEffects {
             Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "zeroed_flat_armor");
 
         private ZeroedEffect() {
-            super(MobEffectCategory.HARMFUL, 0xF43F5E);
+            super(MobEffectCategory.HARMFUL, 0xD8DCE2);
             addAttributeModifier(Attributes.ARMOR,
                 Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "zeroed_armor"),
                 -0.35, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);

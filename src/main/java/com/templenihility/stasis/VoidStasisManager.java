@@ -51,6 +51,7 @@ public final class VoidStasisManager {
     private static final Map<ResourceKey<Level>, Map<BlockPos, Double>> ANCHOR_ZONES = new HashMap<>();
     private static final Map<ResourceKey<Level>, Map<UUID, FrozenRecord>> FROZEN = new HashMap<>();
     private static final Map<UUID, Integer> LAST_SYNCED_COUNT = new HashMap<>();
+    private static final Set<ResourceKey<Level>> DIRTY_SYNC_DIMS = new HashSet<>();
 
     private VoidStasisManager() {
     }
@@ -69,16 +70,18 @@ public final class VoidStasisManager {
         }
         long expiresAt = level.getGameTime() + durationTicks;
         list.add(new TimedZone(center, radius, expiresAt, kind));
+        DIRTY_SYNC_DIMS.add(level.dimension());
     }
 
     public static void registerAnchor(ServerLevel level, BlockPos pos, double radius) {
         ANCHOR_ZONES.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(pos.immutable(), radius);
+        DIRTY_SYNC_DIMS.add(level.dimension());
     }
 
     public static void unregisterAnchor(ServerLevel level, BlockPos pos) {
         Map<BlockPos, Double> map = ANCHOR_ZONES.get(level.dimension());
-        if (map != null) {
-            map.remove(pos);
+        if (map != null && map.remove(pos) != null) {
+            DIRTY_SYNC_DIMS.add(level.dimension());
         }
     }
 
@@ -112,6 +115,7 @@ public final class VoidStasisManager {
         ANCHOR_ZONES.clear();
         FROZEN.clear();
         LAST_SYNCED_COUNT.clear();
+        DIRTY_SYNC_DIMS.clear();
     }
 
     public static void levelTick(LevelTickEvent.Post event) {
@@ -128,8 +132,9 @@ public final class VoidStasisManager {
 
         List<ActiveZone> activeZones = collectAndPruneZones(level, dim, now);
 
-        // Sync active spatial-distortion shells to nearby clients every 10 ticks
-        if (now % 10L == 0L && !level.players().isEmpty()) {
+        // Sync immediately on zone creation/removal/expiry (0-tick latency) plus periodic 10-tick refresh
+        boolean dirty = DIRTY_SYNC_DIMS.remove(dim);
+        if ((dirty || now % 10L == 0L) && !level.players().isEmpty()) {
             syncZonesToPlayers(level, activeZones);
         }
 
@@ -254,6 +259,7 @@ public final class VoidStasisManager {
                 TimedZone z = it.next();
                 if (now > z.expiresAt) {
                     it.remove();
+                    DIRTY_SYNC_DIMS.add(dim);
                 } else {
                     active.add(new ActiveZone(z.center, z.radius, z.kind));
                 }
@@ -272,6 +278,7 @@ public final class VoidStasisManager {
                 BlockState state = level.getBlockState(pos);
                 if (!(state.getBlock() instanceof StasisAnchorBlock) || !state.getValue(StasisAnchorBlock.ACTIVE)) {
                     it.remove();
+                    DIRTY_SYNC_DIMS.add(dim);
                     continue;
                 }
                 active.add(new ActiveZone(Vec3.atCenterOf(pos), e.getValue(), SpatialDistortionPolicy.KIND_ANCHOR));

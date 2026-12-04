@@ -1,6 +1,7 @@
 package com.templenihility.rewind;
 
 import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 
 class EventRewindPolicyTest {
@@ -31,5 +32,16 @@ class EventRewindPolicyTest {
         assertEquals(-16, EventRewindPolicy.computeReclaimedExistence(-20, 80L));
         assertEquals(-20, EventRewindPolicy.computeReclaimedExistence(-20, 81L));
         assertEquals(0, EventRewindPolicy.computeReclaimedExistence(-2, 160L));
+    }
+
+    @Test
+    void spatialRewindShellAndAnchorEchoBoundsAreValid() {
+        assertTrue(EventRewindPolicy.REWIND_SHELL_RADIUS >= 3.0);
+        assertTrue(EventRewindPolicy.REWIND_SHELL_TICKS >= 16);
+        assertFalse(EventRewindPolicy.shouldEmitAnchorEcho(0.10));
+        assertTrue(EventRewindPolicy.shouldEmitAnchorEcho(4.0));
+        assertTrue(EventRewindPolicy.shouldEmitAnchorEcho(256.0));
+        assertFalse(EventRewindPolicy.shouldEmitAnchorEcho(400.0));
+        assertFalse(EventRewindPolicy.shouldEmitAnchorEcho(Double.NaN));
     }
 }

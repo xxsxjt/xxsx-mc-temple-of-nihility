@@ -2,6 +2,7 @@ package com.templenihility.client;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.templenihility.effect.CombatFeedbackPolicy;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Permanent regression guard enforcing Temple of Nihility's achromatic conceptual aesthetic:
  * - Zero vanilla magenta Rarity.EPIC or LIGHT_PURPLE/DARK_PURPLE formatting in item code.
+ * - Strictly achromatic CombatFeedbackPolicy HUD accents & ModEffects swirl colors.
+ * - Zero legacy fantasy particle leaks (SOUL_FIRE_FLAME, PORTAL, WITCH, DRAGON_BREATH).
  * - Zero vivid purple/magenta, crimson, or neon-cyan high-saturation regressions across
  *   item, GUI, block, worn armor (entity/equipment), and particle textures.
  */
@@ -35,6 +38,35 @@ class AchromaticHygieneTest {
                     "LIGHT_PURPLE forbidden in " + f.getFileName());
                 assertFalse(src.contains("ChatFormatting.DARK_PURPLE"),
                     "DARK_PURPLE forbidden in " + f.getFileName());
+            }
+        }
+    }
+
+    @Test
+    void combatFeedbackAccentsEffectsAndParticlesAreStrictlyAchromatic() throws IOException {
+        for (CombatFeedbackPolicy.Kind kind : CombatFeedbackPolicy.Kind.values()) {
+            int argb = kind.accentArgb;
+            int r = (argb >>> 16) & 0xFF;
+            int g = (argb >>> 8) & 0xFF;
+            int b = argb & 0xFF;
+            int spread = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+            assertTrue(spread <= 36,
+                "Non-achromatic combat feedback accent for " + kind + ": #" + Integer.toHexString(argb));
+        }
+        String modEffectsSrc = Files.readString(Path.of("src/main/java/com/templenihility/init/ModEffects.java"));
+        assertFalse(modEffectsSrc.contains("0xF43F5E"), "Hot-pink ZeroedEffect swirl color forbidden");
+
+        Path mainJava = Path.of("src/main/java/com/templenihility");
+        try (Stream<Path> files = Files.walk(mainJava)) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String src = Files.readString(f);
+                for (String banned : List.of(
+                        "ParticleTypes.SOUL_FIRE_FLAME",
+                        "ParticleTypes.PORTAL",
+                        "ParticleTypes.WITCH",
+                        "ParticleTypes.DRAGON_BREATH")) {
+                    assertFalse(src.contains(banned), banned + " forbidden in " + f.getFileName());
+                }
             }
         }
     }
