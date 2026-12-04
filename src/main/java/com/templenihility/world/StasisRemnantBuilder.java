@@ -1,27 +1,48 @@
 package com.templenihility.world;
 
+import com.templenihility.TempleNihilityMod;
 import com.templenihility.block.StasisAnchorBlock;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.init.ModParticles;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.stasis.VoidStasisPolicy;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * Places a terrain-blended Wilderness Stasis Remnant ("野外静滞残柱"):
  * a cold-stone monolith cleaved cleanly along an oblique spatial plane with an
- * embedded active Stasis Anchor and permanently frozen stone debris hovering above.
+ * embedded active Stasis Anchor, permanently frozen stone debris hovering above,
+ * and a sealed relic cache barrel flush with the stone skirt.
+ *
+ * <p>Works identically for chunk-clipped natural Overworld worldgen and `/temple remnant`.
  */
 public final class StasisRemnantBuilder {
+    public static final ResourceKey<LootTable> REMNANT_LOOT = ResourceKey.create(
+        Registries.LOOT_TABLE,
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "chests/stasis_remnant"));
 
     private StasisRemnantBuilder() {
     }
 
     public static BlockPos build(ServerLevel level, BlockPos origin) {
+        return build(level, origin, null);
+    }
+
+    public static BlockPos build(WorldGenLevel level, BlockPos origin, @Nullable BoundingBox clip) {
         BlockState stone = ModBlocks.NIHILITY_STONE.get().defaultBlockState();
         BlockState bricks = ModBlocks.NIHILITY_BRICKS.get().defaultBlockState();
         BlockState cracked = ModBlocks.CRACKED_NIHILITY_BRICKS.get().defaultBlockState();
@@ -42,7 +63,7 @@ public final class StasisRemnantBuilder {
                     BlockState fill = depth == 0
                         ? (distSq <= 2 ? deepslate : (distSq <= 5 ? stone : tuff))
                         : (distSq <= 4 ? basalt : Blocks.DEEPSLATE.defaultBlockState());
-                    level.setBlock(pos, fill, Block.UPDATE_CLIENTS);
+                    setBlockSafe(level, pos, fill, clip, Block.UPDATE_CLIENTS);
                 }
             }
         }
@@ -52,7 +73,8 @@ public final class StasisRemnantBuilder {
             for (int dx = -3; dx <= 3; dx++) {
                 for (int dz = -3; dz <= 3; dz++) {
                     if (dx * dx + dz * dz <= 11) {
-                        level.setBlock(origin.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        setBlockSafe(level, origin.offset(dx, dy, dz),
+                            Blocks.AIR.defaultBlockState(), clip, Block.UPDATE_CLIENTS);
                     }
                 }
             }
@@ -72,32 +94,51 @@ public final class StasisRemnantBuilder {
                     BlockState mat = (dx == 0 && dz == 0)
                         ? pillar
                         : ((dy + dx + dz) % 3 == 0 ? cracked : bricks);
-                    level.setBlock(pos, mat, Block.UPDATE_CLIENTS);
+                    setBlockSafe(level, pos, mat, clip, Block.UPDATE_CLIENTS);
                 }
             }
         }
 
         // 3. Exposed active Void Stasis Anchor embedded right on the focal shear face
         BlockPos anchorPos = origin.offset(0, 4, 0);
-        level.setBlock(origin.offset(0, 4, -1), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        level.setBlock(origin.offset(0, 3, -1), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        setBlockSafe(level, origin.offset(0, 4, -1), Blocks.AIR.defaultBlockState(), clip, Block.UPDATE_CLIENTS);
+        setBlockSafe(level, origin.offset(0, 3, -1), Blocks.AIR.defaultBlockState(), clip, Block.UPDATE_CLIENTS);
         BlockState activeAnchor = ModBlocks.STASIS_ANCHOR.get()
             .defaultBlockState()
             .setValue(StasisAnchorBlock.ACTIVE, true);
-        level.setBlock(anchorPos, activeAnchor, Block.UPDATE_ALL);
-        VoidStasisManager.registerAnchor(level, anchorPos, VoidStasisPolicy.ANCHOR_RADIUS);
+        setBlockSafe(level, anchorPos, activeAnchor, clip, Block.UPDATE_ALL);
 
-        // 4. Permanently frozen stone debris suspended mid-air above the diagonal cut
-        for (StasisRemnantPolicy.DebrisOffset off : StasisRemnantPolicy.floatingDebrisOffsets()) {
-            BlockPos pos = origin.offset(off.dx(), off.dy(), off.dz());
-            level.setBlock(pos, off.cracked() ? cracked : basalt, Block.UPDATE_CLIENTS);
+        // 4. Sealed remnant supply cache tucked flush in front of the sheared face
+        BlockPos cachePos = origin.offset(0, 0, -2);
+        if (clip == null || clip.isInside(cachePos)) {
+            BlockState barrelState = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+            level.setBlock(cachePos, barrelState, Block.UPDATE_CLIENTS);
+            if (level.getBlockEntity(cachePos) instanceof RandomizableContainerBlockEntity container) {
+                container.setLootTable(REMNANT_LOOT);
+                container.setLootTableSeed(origin.asLong() ^ 0x5EEDBEEFL);
+            }
         }
 
-        // Subtle colorless refraction burst on generation
-        level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            anchorPos.getX() + 0.5, anchorPos.getY() + 0.5, anchorPos.getZ() + 0.5,
-            6, 1.4, 1.2, 1.4, 0.01);
+        // 5. Permanently frozen stone debris suspended mid-air above the diagonal cut
+        for (StasisRemnantPolicy.DebrisOffset off : StasisRemnantPolicy.floatingDebrisOffsets()) {
+            BlockPos pos = origin.offset(off.dx(), off.dy(), off.dz());
+            setBlockSafe(level, pos, off.cracked() ? cracked : basalt, clip, Block.UPDATE_CLIENTS);
+        }
+
+        if (level instanceof ServerLevel serverLevel) {
+            VoidStasisManager.registerAnchor(serverLevel, anchorPos, VoidStasisPolicy.ANCHOR_RADIUS);
+            serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                anchorPos.getX() + 0.5, anchorPos.getY() + 0.5, anchorPos.getZ() + 0.5,
+                6, 1.4, 1.2, 1.4, 0.01);
+        }
 
         return anchorPos;
+    }
+
+    private static void setBlockSafe(WorldGenLevel level, BlockPos pos, BlockState state,
+                                     @Nullable BoundingBox clip, int flags) {
+        if (clip == null || clip.isInside(pos)) {
+            level.setBlock(pos, state, flags);
+        }
     }
 }

@@ -1,0 +1,43 @@
+{
+  "parent": "templenihility:templenihility/build_altar",
+  "display": {
+    "icon": {
+      "id": "templenihility:stasis_anchor_block"
+    },
+    "title": {
+      "translate": "advancement.templenihility.stasis_field.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.stasis_field.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "obtain_anchor": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:stasis_anchor_block"
+          }
+        ]
+      }
+    },
+    "obtain_lens": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:stasis_lens"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtain_anchor",
+      "obtain_lens"
+    ]
+  ]
+}

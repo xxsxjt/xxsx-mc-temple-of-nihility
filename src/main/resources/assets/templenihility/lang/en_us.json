@@ -640,5 +640,17 @@
   "message.templenihility.stripping_stage_quiescence": "Stripping Ritual [2/4]: Quiescence — Draining combustion and vigor",
   "message.templenihility.stripping_stage_void": "Stripping Ritual [3/4]: Void — Local space locked in timeless stasis",
   "message.templenihility.stripping_stage_nihility": "Stripping Ritual [4/4]: Nihility — Converging toward absolute zero",
-  "message.templenihility.stripping_complete": "4-Stage Stripping Ritual complete: Zero Pendulum materialized above the altar"
+  "message.templenihility.stripping_complete": "4-Stage Stripping Ritual complete: Zero Pendulum materialized above the altar",
+  "guide.templenihility.page.21.title": "Void Stasis & Remnants",
+  "guide.templenihility.page.21.body": "Stasis Anchors (right-click or redstone) and Stasis Lenses project a 3D refractive distortion sphere.\n\nArrows, falling sand, and items freeze mid-air with preserved momentum, resuming seamlessly when released.\n\nWilderness Stasis Remnants generate naturally across the Overworld with an active anchor and buried supply barrel.",
+  "guide.templenihility.page.22.title": "Existence & Pendulum",
+  "guide.templenihility.page.22.body": "The Existence Scale can dip into Negative Existence (-50 to 0), letting you force void powers under deficit at the cost of existential strain.\n\nThe Zero Pendulum records recent world events: use it to rewind nearby block breaks or explosions, or sneak-use to anchor yourself back 3 seconds.",
+  "guide.templenihility.page.23.title": "Stripping & Collapse",
+  "guide.templenihility.page.23.body": "Zeroing Altar rituals strip targets across four phases: Matter -> Heat -> Void Stasis -> Pure Nihility.\n\nBelow 50% HP, the Nihility Saint triggers a 9-block Spatial Collapse—a dark refractive dome with dual shear rings that halts projectiles in mid-air.",
+  "advancement.templenihility.stasis_field.title": "Frozen Trajectory",
+  "advancement.templenihility.stasis_field.desc": "Obtain a Stasis Anchor or Stasis Lens to suspend momentum in mid-air.",
+  "advancement.templenihility.zero_pendulum.title": "Causal Rewind",
+  "advancement.templenihility.zero_pendulum.desc": "Forge a Zero Pendulum to undo recent destruction or rewind yourself.",
+  "advancement.templenihility.stripping_ritual.title": "Fourfold Stripping",
+  "advancement.templenihility.stripping_ritual.desc": "Obtain a Zeroing Seal forged through the Zeroing Altar's stripping ritual."
 }

@@ -1,0 +1,27 @@
+{
+  "parent": "templenihility:templenihility/build_altar",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_altar"
+    },
+    "title": {
+      "translate": "advancement.templenihility.stripping_ritual.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.stripping_ritual.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtain_seal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_zeroing_seal"
+          }
+        ]
+      }
+    }
+  }
+}

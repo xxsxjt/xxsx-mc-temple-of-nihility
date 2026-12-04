@@ -1,0 +1,6 @@
+{
+  "type": "templenihility:stasis_remnant",
+  "biomes": "#templenihility:has_structure/nihility_temple",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}
