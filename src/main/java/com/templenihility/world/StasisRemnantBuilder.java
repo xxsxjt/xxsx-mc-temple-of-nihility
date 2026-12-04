@@ -77,8 +77,10 @@ public final class StasisRemnantBuilder {
             }
         }
 
-        // 3. Exposed active Void Stasis Anchor embedded right on the focal shear core
-        BlockPos anchorPos = origin.offset(0, 3, 0);
+        // 3. Exposed active Void Stasis Anchor embedded right on the focal shear face
+        BlockPos anchorPos = origin.offset(0, 4, 0);
+        level.setBlock(origin.offset(0, 4, -1), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(origin.offset(0, 3, -1), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         BlockState activeAnchor = ModBlocks.STASIS_ANCHOR.get()
             .defaultBlockState()
             .setValue(StasisAnchorBlock.ACTIVE, true);

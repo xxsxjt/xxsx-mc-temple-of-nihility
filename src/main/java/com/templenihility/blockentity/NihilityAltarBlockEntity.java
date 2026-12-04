@@ -499,7 +499,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         Vec3 spawn = Vec3.atCenterOf(pos).add(0.0, 1.15, 0.0);
         ItemEntity forged = new ItemEntity(serverLevel, spawn.x, spawn.y, spawn.z,
             new ItemStack(ModItems.ZERO_PENDULUM.get()));
-        forged.setDeltaMovement(0.0, 0.06, 0.0);
+        forged.setDeltaMovement(0.0, 0.0, 0.0);
         forged.setNoGravity(true);
         serverLevel.addFreshEntity(forged);
         serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.9F, 0.55F);
