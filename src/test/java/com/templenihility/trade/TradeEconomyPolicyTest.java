@@ -65,4 +65,17 @@ class TradeEconomyPolicyTest {
                 "Gated T3 progression item leaked into tier " + spec.tier() + " trade: " + spec.resultId());
         }
     }
+
+    @Test
+    void everyCatalogItemIdIsResolvedByTradeManager() throws java.io.IOException {
+        java.nio.file.Path managerPath = java.nio.file.Path.of(
+            "src/main/java/com/templenihility/trade/TradeManager.java");
+        String managerSource = java.nio.file.Files.readString(managerPath);
+        for (TradeCatalog.OfferSpec spec : TradeCatalog.allOffers()) {
+            assertTrue(managerSource.contains("case \"" + spec.costId() + "\""),
+                "TradeManager.resolveItem missing costId: " + spec.costId());
+            assertTrue(managerSource.contains("case \"" + spec.resultId() + "\""),
+                "TradeManager.resolveItem missing resultId: " + spec.resultId());
+        }
+    }
 }

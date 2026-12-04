@@ -1,5 +1,6 @@
 package com.templenihility.trade;
 
+import com.templenihility.init.ModBlocks;
 import com.templenihility.init.ModItems;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,6 +51,10 @@ public class TradeManager {
             case "nihility_sentinel_eye" -> ModItems.NIHILITY_SENTINEL_EYE.get();
             case "nihility_star_compass" -> ModItems.NIHILITY_STAR_COMPASS.get();
             case "nihility_trader_seal" -> ModItems.NIHILITY_TRADER_SEAL.get();
+            case "stasis_lens" -> ModItems.STASIS_LENS.get();
+            case "stasis_anchor_block" -> ModBlocks.STASIS_ANCHOR.asItem();
+            case "nihility_zeroing_seal" -> ModItems.NIHILITY_ZEROING_SEAL.get();
+            case "zero_pendulum" -> ModItems.ZERO_PENDULUM.get();
             case "minecraft:bread" -> Items.BREAD;
             case "minecraft:iron_ingot" -> Items.IRON_INGOT;
             case "minecraft:golden_apple" -> Items.GOLDEN_APPLE;

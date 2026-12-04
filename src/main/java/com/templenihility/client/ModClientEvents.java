@@ -64,6 +64,7 @@ public class ModClientEvents {
         NihilityNetwork.setClientStasisZonesHandler(ClientStasisZoneState::applySync);
         NeoForge.EVENT_BUS.addListener(ModClientEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(SpatialDistortionRenderer::onSubmitCustomGeometry);
+        NeoForge.EVENT_BUS.addListener(VacuumSilenceHandler::onPlaySound);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::onUseItemStop);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::renderPlayerPre);

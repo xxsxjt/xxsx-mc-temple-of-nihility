@@ -216,6 +216,12 @@ public class NihilityGrandEnvoy extends NihilityCreature {
         domainOrigin = blockPosition();
         domainUntilGameTime = level.getGameTime() + GrandEnvoyActionPolicy.DOMAIN_DURATION_TICKS;
         entityData.set(DATA_DOMAIN_ACTIVE, true);
+        com.templenihility.stasis.VoidStasisManager.addTimedZone(
+            level,
+            Vec3.atCenterOf(domainOrigin).add(0.0, 1.2, 0.0),
+            7.5,
+            GrandEnvoyActionPolicy.DOMAIN_DURATION_TICKS,
+            com.templenihility.client.SpatialDistortionPolicy.KIND_LENS);
         NihilityVisualEffects.grandEnvoyDomainStart(this, domainOrigin);
     }
 

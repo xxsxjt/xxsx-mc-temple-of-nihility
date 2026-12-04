@@ -71,4 +71,18 @@ class SpatialDistortionPolicyTest {
         assertTrue(SpatialDistortionPolicy.isNearCollapseZone(4.0, 70.0, 0.0, collapse));
         assertFalse(SpatialDistortionPolicy.isNearCollapseZone(25.0, 70.0, 0.0, collapse));
     }
+
+    @Test
+    void acousticVacuumDampeningSilencesCollapseMoreDeeplyThanAnchor() {
+        assertEquals(1.0F, SpatialDistortionPolicy.computeAcousticDampening(0.0F, false), 1e-4F);
+        float stasisVol = SpatialDistortionPolicy.computeAcousticDampening(1.0F, false);
+        float collapseVol = SpatialDistortionPolicy.computeAcousticDampening(1.0F, true);
+        assertEquals(0.42F, stasisVol, 1e-3F);
+        assertEquals(0.18F, collapseVol, 1e-3F);
+        assertTrue(collapseVol < stasisVol);
+        assertTrue(SpatialDistortionPolicy.shouldDampenSoundSource("AMBIENT"));
+        assertTrue(SpatialDistortionPolicy.shouldDampenSoundSource("HOSTILE"));
+        assertFalse(SpatialDistortionPolicy.shouldDampenSoundSource("UI"));
+        assertFalse(SpatialDistortionPolicy.shouldDampenSoundSource("MASTER"));
+    }
 }

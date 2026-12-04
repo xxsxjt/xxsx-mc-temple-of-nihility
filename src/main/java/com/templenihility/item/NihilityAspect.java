@@ -6,9 +6,9 @@ import net.minecraft.network.chat.Component;
 
 public enum NihilityAspect {
     NIHILITY("tooltip.templenihility.aspect.nihility", ChatFormatting.WHITE, ChatFormatting.GRAY, false),
-    VOID("tooltip.templenihility.aspect.void", ChatFormatting.AQUA, ChatFormatting.DARK_AQUA, false),
-    CHAOS("tooltip.templenihility.aspect.chaos", ChatFormatting.LIGHT_PURPLE, ChatFormatting.DARK_PURPLE, true),
-    ABYSS("tooltip.templenihility.aspect.abyss", ChatFormatting.DARK_RED, ChatFormatting.RED, false);
+    VOID("tooltip.templenihility.aspect.void", ChatFormatting.AQUA, ChatFormatting.GRAY, false),
+    CHAOS("tooltip.templenihility.aspect.chaos", ChatFormatting.GRAY, ChatFormatting.DARK_GRAY, false),
+    ABYSS("tooltip.templenihility.aspect.abyss", ChatFormatting.DARK_GRAY, ChatFormatting.GRAY, false);
 
     private static final Map<String, NihilityAspect> BY_TOOLTIP = Map.ofEntries(
         Map.entry("tooltip.templenihility.saint_heart", ABYSS),
