@@ -2,6 +2,7 @@ package com.templenihility.stasis;
 
 import com.templenihility.block.StasisAnchorBlock;
 import com.templenihility.client.SpatialDistortionPolicy;
+import com.templenihility.entity.NihilityGrandEnvoy;
 import com.templenihility.entity.NihilitySaint;
 import com.templenihility.init.ModParticles;
 import com.templenihility.network.NihilityNetwork;
@@ -153,14 +154,21 @@ public final class VoidStasisManager {
                         zone.radius)) {
                     continue;
                 }
+                boolean isNihilityBoss = entity instanceof NihilitySaint || entity instanceof NihilityGrandEnvoy;
+                boolean isMob = entity instanceof Mob;
+                if (VoidStasisPolicy.shouldApplyDomainViscosity(zone.kind, isMob, isNihilityBoss)) {
+                    applyDomainViscosityFrame(level, (Mob) entity, now);
+                    continue;
+                }
+                boolean allowMobFreeze = isMob && VoidStasisPolicy.shouldHardFreezeMobInZone(zone.kind, isNihilityBoss);
                 boolean shouldFreeze = VoidStasisPolicy.shouldFreezeEntityType(
                     entity instanceof Player,
                     entity.isSpectator(),
                     entity instanceof Projectile,
                     entity instanceof FallingBlockEntity,
                     entity instanceof ItemEntity,
-                    entity instanceof Mob,
-                    entity instanceof NihilitySaint);
+                    allowMobFreeze,
+                    isNihilityBoss);
                 if (!shouldFreeze) {
                     continue;
                 }
@@ -286,6 +294,24 @@ public final class VoidStasisManager {
             entity.getZ(),
             now
         );
+    }
+
+    private static void applyDomainViscosityFrame(ServerLevel level, Mob mob, long now) {
+        // Fair spatial viscosity: slows approach without stunlocking so enemies can still lunge & retaliate
+        Vec3 motion = mob.getDeltaMovement();
+        mob.setDeltaMovement(
+            motion.x * VoidStasisPolicy.DOMAIN_MOB_DRAG_FACTOR,
+            motion.y,
+            motion.z * VoidStasisPolicy.DOMAIN_MOB_DRAG_FACTOR
+        );
+        if (now % 10L == 0L) {
+            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 22, 1, true, false, false));
+        }
+        if (now % 16L == 0L) {
+            level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
+                mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(),
+                1, 0.16, 0.14, 0.16, 0.0);
+        }
     }
 
     private static void applyStasisFrame(ServerLevel level, Entity entity, FrozenRecord rec, long now) {

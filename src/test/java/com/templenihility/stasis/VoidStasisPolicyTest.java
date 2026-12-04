@@ -47,4 +47,14 @@ class VoidStasisPolicyTest {
         double horiz = Math.hypot(off[0], off[2]);
         assertEquals(6.0, horiz, 1e-6);
     }
+
+    @Test
+    void domainZoneAppliesViscosityInsteadOfHardFreezingMobs() {
+        assertFalse(VoidStasisPolicy.shouldHardFreezeMobInZone((byte) 4, false));
+        assertTrue(VoidStasisPolicy.shouldHardFreezeMobInZone((byte) 1, false));
+        assertFalse(VoidStasisPolicy.shouldHardFreezeMobInZone((byte) 1, true));
+        assertTrue(VoidStasisPolicy.shouldApplyDomainViscosity((byte) 4, true, false));
+        assertFalse(VoidStasisPolicy.shouldApplyDomainViscosity((byte) 4, true, true));
+        assertFalse(VoidStasisPolicy.shouldApplyDomainViscosity((byte) 1, true, false));
+    }
 }

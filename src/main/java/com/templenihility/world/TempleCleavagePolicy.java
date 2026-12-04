@@ -9,8 +9,9 @@ import java.util.List;
  * <ul>
  *   <li>Carves a razor-clean oblique geometric corner slice out of the upper outer roof/wall
  *       (strictly at y >= cutBaseY, never touching floor chests, altars, or wild vaults).</li>
- *   <li>Suspends cleaved cold-stone/brick/basalt fragments permanently mid-air along the
- *       outward normal of the spatial shear plane.</li>
+ *   <li>Exposes a crisp 1-voxel pale-alabaster cross-section rim along the exact diagonal
+ *       shear plane so the architectural cut reads unmistakably against dark temple masonry.</li>
+ *   <li>Suspends tapered architectural slabs/shards mid-air along the outward shear normal.</li>
  *   <li>Places an embedded active Stasis Anchor on the sheared rim so approaching players
  *       automatically awaken a 3D Refractive Spatial Distortion Dome around the cleaved corner.</li>
  * </ul>
@@ -19,19 +20,27 @@ public final class TempleCleavagePolicy {
     public static final int CUT_SPAN = 5;
     public static final int CUT_MAX_HEIGHT_OFFSET = 9;
 
-    public record FragmentOffset(int dx, int dy, int dz, boolean basalt) {
+    public enum FragmentShape {
+        SHEARED_BRICK,
+        DARK_SLAB_TOP,
+        ALABASTER_SLAB,
+        TRAILING_PILLAR
     }
 
+    public record FragmentOffset(int dx, int dy, int dz, FragmentShape shape) {
+    }
+
+    /**
+     * Sculpted, tapered floating debris cluster drifting along (+X, +Y, -Z) outward normal
+     * from the oblique cut plane — avoids noisy bulky cubes while preserving clear silhouette.
+     */
     private static final List<FragmentOffset> SUSPENDED_FRAGMENTS = List.of(
-        new FragmentOffset(1, 2, -1, false),
-        new FragmentOffset(2, 3, -1, true),
-        new FragmentOffset(1, 4, -2, false),
-        new FragmentOffset(3, 4, -2, true),
-        new FragmentOffset(2, 5, -3, false),
-        new FragmentOffset(0, 5, -2, true),
-        new FragmentOffset(3, 6, -1, false),
-        new FragmentOffset(1, 6, -3, true),
-        new FragmentOffset(2, 7, -2, false)
+        new FragmentOffset(0, 3, -1, FragmentShape.ALABASTER_SLAB),
+        new FragmentOffset(1, 4, -1, FragmentShape.SHEARED_BRICK),
+        new FragmentOffset(2, 4, -2, FragmentShape.DARK_SLAB_TOP),
+        new FragmentOffset(1, 5, -2, FragmentShape.DARK_SLAB_TOP),
+        new FragmentOffset(2, 6, -2, FragmentShape.ALABASTER_SLAB),
+        new FragmentOffset(3, 7, -3, FragmentShape.TRAILING_PILLAR)
     );
 
     private TempleCleavagePolicy() {
@@ -45,15 +54,30 @@ public final class TempleCleavagePolicy {
         if (ly < cutBaseY || ly > cutBaseY + CUT_MAX_HEIGHT_OFFSET) {
             return false;
         }
-        // Inward offsets from the outer (+X, -Z) corner: 0 at outer corner, positive moving inward
         int inX = cornerX - lx;
         int inZ = lz - cornerZ;
         if (inX < -1 || inX > CUT_SPAN || inZ < -1 || inZ > CUT_SPAN) {
             return false;
         }
         int upY = ly - cutBaseY;
-        // Oblique spatial plane: higher elevation cleaves deeper into the corner roof/wall
         return (inX + inZ) <= (upY + 1);
+    }
+
+    /**
+     * Returns true when local voxel (lx, ly, lz) sits immediately on the exposed oblique
+     * cross-section rim bordering the removed spatial cut.
+     */
+    public static boolean isOnCleavageRim(int lx, int ly, int lz, int cornerX, int cornerZ, int cutBaseY) {
+        if (ly < cutBaseY || ly > cutBaseY + CUT_MAX_HEIGHT_OFFSET) {
+            return false;
+        }
+        int inX = cornerX - lx;
+        int inZ = lz - cornerZ;
+        if (inX < 0 || inX > CUT_SPAN + 1 || inZ < 0 || inZ > CUT_SPAN + 1) {
+            return false;
+        }
+        int upY = ly - cutBaseY;
+        return (inX + inZ) == (upY + 2);
     }
 
     /**
@@ -65,7 +89,7 @@ public final class TempleCleavagePolicy {
     }
 
     /**
-     * Returns deterministic floating debris offsets relative to (cornerX, cutBaseY, cornerZ)
+     * Returns deterministic sculpted floating debris offsets relative to (cornerX, cutBaseY, cornerZ)
      * frozen permanently along the (+X, +Y, -Z) outward cleavage vector.
      */
     public static List<FragmentOffset> suspendedFragments() {

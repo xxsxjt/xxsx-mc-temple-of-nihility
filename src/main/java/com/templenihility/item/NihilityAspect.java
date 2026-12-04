@@ -5,10 +5,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 public enum NihilityAspect {
-    NIHILITY("tooltip.templenihility.aspect.nihility", ChatFormatting.WHITE, ChatFormatting.GRAY, false),
-    VOID("tooltip.templenihility.aspect.void", ChatFormatting.AQUA, ChatFormatting.GRAY, false),
-    CHAOS("tooltip.templenihility.aspect.chaos", ChatFormatting.GRAY, ChatFormatting.DARK_GRAY, false),
-    ABYSS("tooltip.templenihility.aspect.abyss", ChatFormatting.DARK_GRAY, ChatFormatting.GRAY, false);
+    NIHILITY("tooltip.templenihility.aspect.nihility", 0xF1F5F9, ChatFormatting.GRAY, false),
+    VOID("tooltip.templenihility.aspect.void", 0xCBD5E1, ChatFormatting.GRAY, false),
+    CHAOS("tooltip.templenihility.aspect.chaos", 0xDCE4EE, ChatFormatting.GRAY, false),
+    ABYSS("tooltip.templenihility.aspect.abyss", 0xB8C5D4, ChatFormatting.GRAY, false);
 
     private static final Map<String, NihilityAspect> BY_TOOLTIP = Map.ofEntries(
         Map.entry("tooltip.templenihility.saint_heart", ABYSS),
@@ -67,19 +67,19 @@ public enum NihilityAspect {
     );
 
     private final String translationKey;
-    private final ChatFormatting style;
+    private final int headerColorRgb;
     private final ChatFormatting detailStyle;
     private final boolean usesFoil;
 
-    NihilityAspect(String translationKey, ChatFormatting style, ChatFormatting detailStyle, boolean usesFoil) {
+    NihilityAspect(String translationKey, int headerColorRgb, ChatFormatting detailStyle, boolean usesFoil) {
         this.translationKey = translationKey;
-        this.style = style;
+        this.headerColorRgb = headerColorRgb;
         this.detailStyle = detailStyle;
         this.usesFoil = usesFoil;
     }
 
     public Component line() {
-        return Component.translatable(translationKey).withStyle(style);
+        return Component.translatable(translationKey).withStyle(s -> s.withColor(headerColorRgb));
     }
 
     public ChatFormatting detailStyle() {
