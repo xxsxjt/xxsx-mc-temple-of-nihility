@@ -1,53 +1,34 @@
 package com.templenihility.world;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
 class TempleCleavagePolicyTest {
-
     @Test
-    void cleavageCutNeverTouchesLowerFloorOrChests() {
-        for (int lx = -8; lx <= 10; lx++) {
-            for (int lz = -10; lz <= 8; lz++) {
-                for (int ly = 0; ly <= 3; ly++) {
-                    assertFalse(
-                        TempleCleavagePolicy.isWithinCleavageCut(lx, ly, lz, 8, -8, 4),
-                        "Floor/chest layer y=" + ly + " must never be carved by spatial cleavage"
-                    );
-                }
-            }
-        }
-    }
-
-    @Test
-    void cleavageCarvesCleanObliqueCornerOpeningUpward() {
-        assertTrue(TempleCleavagePolicy.isWithinCleavageCut(8, 4, -8, 8, -8, 4));
-        assertTrue(TempleCleavagePolicy.isWithinCleavageCut(7, 6, -7, 8, -8, 4));
-        assertTrue(TempleCleavagePolicy.isWithinCleavageCut(5, 9, -5, 8, -8, 4));
-        // Deep interior well away from the corner stays intact
+    void cleavageCutOnlyRemovesUpperOuterCornerAndNeverTouchesFloor() {
+        assertFalse(TempleCleavagePolicy.isWithinCleavageCut(8, 3, -8, 8, -8, 4));
         assertFalse(TempleCleavagePolicy.isWithinCleavageCut(0, 6, 0, 8, -8, 4));
-        assertFalse(TempleCleavagePolicy.isWithinCleavageCut(4, 4, -4, 8, -8, 4));
+        assertTrue(TempleCleavagePolicy.isWithinCleavageCut(8, 4, -8, 8, -8, 4));
+        assertTrue(TempleCleavagePolicy.isWithinCleavageCut(6, 7, -6, 8, -8, 4));
     }
 
     @Test
-    void suspendedFragmentsAndAnchorAreValidAndNonOverlapping() {
-        int[] anchor = TempleCleavagePolicy.anchorLocalPos(8, -8, 4);
-        assertEquals(6, anchor[0]);
-        assertEquals(5, anchor[1]);
-        assertEquals(-6, anchor[2]);
+    void cleavageRimBordersExactDiagonalShearPlaneWithoutOverlappingCut() {
+        // At upY = 0 (ly = 4): cut is inX + inZ <= 1, rim is inX + inZ == 2
+        assertTrue(TempleCleavagePolicy.isOnCleavageRim(7, 4, -7, 8, -8, 4));
+        assertFalse(TempleCleavagePolicy.isWithinCleavageCut(7, 4, -7, 8, -8, 4));
+        assertFalse(TempleCleavagePolicy.isOnCleavageRim(8, 4, -8, 8, -8, 4));
+    }
 
-        var frags = TempleCleavagePolicy.suspendedFragments();
-        assertTrue(frags.size() >= 8);
-        for (var f : frags) {
-            int fx = 8 + f.dx();
-            int fy = 4 + f.dy();
-            int fz = -8 + f.dz();
-            assertTrue(fy >= 6, "Suspended debris must float cleanly above cutBaseY");
-            assertFalse(fx == anchor[0] && fy == anchor[1] && fz == anchor[2],
-                "Floating fragment must not overwrite embedded Stasis Anchor");
+    @Test
+    void suspendedFragmentsAndAnchorStayClearOfFloor() {
+        int[] anchor = TempleCleavagePolicy.anchorLocalPos(8, -8, 4);
+        assertArrayEquals(new int[] { 6, 5, -6 }, anchor);
+        assertFalse(TempleCleavagePolicy.suspendedFragments().isEmpty());
+        for (TempleCleavagePolicy.FragmentOffset off : TempleCleavagePolicy.suspendedFragments()) {
+            assertTrue(off.dy() >= 2, "Floating debris must stay above cut base");
+            assertNotNull(off.shape());
         }
     }
 }

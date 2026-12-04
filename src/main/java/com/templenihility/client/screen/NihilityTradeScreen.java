@@ -71,30 +71,30 @@ public class NihilityTradeScreen extends AbstractContainerScreen<NihilityTradeMe
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         // Left header centered over contracts well
         graphics.centeredText(font, Component.translatable("screen.templenihility.trade_contracts_label"),
-            53, 8, 0xFFD8EEF2);
+            53, 8, 0xFFE2E8F0);
 
         // Right header: trader title on left, tier badge flush right (zero overlap)
         Component tierLabel = Component.translatable("screen.templenihility.trade_tier", menu.getTier());
         int tierWidth = font.width(tierLabel);
         int maxTitleWidth = Math.max(40, 154 - tierWidth);
-        graphics.text(font, compactText(title, maxTitleWidth), 108, 8, 0xFFE6F6F8, false);
-        graphics.text(font, tierLabel, 268 - tierWidth, 8, 0xFF56E0E8, false);
+        graphics.text(font, compactText(title, maxTitleWidth), 108, 8, 0xFFF1F5F9, false);
+        graphics.text(font, tierLabel, 268 - tierWidth, 8, 0xFFCBD5E1, false);
 
         // Centered slot headers cleanly above slots at y=34
         graphics.centeredText(font, Component.translatable("screen.templenihility.trade_payment"),
-            NihilityTradeMenu.PAYMENT_SLOT_X + 8, 23, 0xFF8FB2BC);
+            NihilityTradeMenu.PAYMENT_SLOT_X + 8, 23, 0xFF94A3B8);
         graphics.centeredText(font, Component.translatable("screen.templenihility.trade_required"),
-            NihilityTradeMenu.REQUIRED_SLOT_X + 8, 23, 0xFF8FB2BC);
+            NihilityTradeMenu.REQUIRED_SLOT_X + 8, 23, 0xFF94A3B8);
         graphics.centeredText(font, Component.translatable("screen.templenihility.trade_result"),
-            NihilityTradeMenu.RESULT_SLOT_X + 8, 23, 0xFF8FB2BC);
+            NihilityTradeMenu.RESULT_SLOT_X + 8, 23, 0xFF94A3B8);
 
         TradeOffer selectedOffer = menu.getSelectedOffer();
         if (selectedOffer != null) {
             Component selText = Component.translatable("screen.templenihility.trade_selected",
                 compactOfferName(createResult(selectedOffer), 64));
-            graphics.text(font, compactText(selText, 86), 108, 59, 0xFFA9CCD2, false);
+            graphics.text(font, compactText(selText, 86), 108, 59, 0xFFCBD5E1, false);
         }
-        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF8FB2BC, false);
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF94A3B8, false);
     }
 
     @Override
@@ -118,11 +118,11 @@ public class NihilityTradeScreen extends AbstractContainerScreen<NihilityTradeMe
         boolean selected = index == menu.getSelectedIndex();
 
         if (selected) {
-            graphics.fill(x, y, x + OFFER_WIDTH, y + OFFER_HEIGHT, 0x3D24AEB7);
-            graphics.outline(x, y, OFFER_WIDTH, OFFER_HEIGHT, 0xFF24AEB7);
+            graphics.fill(x, y, x + OFFER_WIDTH, y + OFFER_HEIGHT, 0x36CBD5E1);
+            graphics.outline(x, y, OFFER_WIDTH, OFFER_HEIGHT, 0xFF94A3B8);
         } else if (hovered) {
-            graphics.fill(x, y, x + OFFER_WIDTH, y + OFFER_HEIGHT, 0x2424AEB7);
-            graphics.outline(x, y, OFFER_WIDTH, OFFER_HEIGHT, 0xFF4B7A86);
+            graphics.fill(x, y, x + OFFER_WIDTH, y + OFFER_HEIGHT, 0x20CBD5E1);
+            graphics.outline(x, y, OFFER_WIDTH, OFFER_HEIGHT, 0xFF64748B);
         } else if (row % 2 == 1) {
             graphics.fill(x + 1, y, x + OFFER_WIDTH - 1, y + OFFER_HEIGHT, 0x12FFFFFF);
         }
@@ -134,11 +134,11 @@ public class NihilityTradeScreen extends AbstractContainerScreen<NihilityTradeMe
         // Crisp custom cyan mini-arrow between cost and result
         int arrowX = x + 36;
         int arrowY = y + 9;
-        int shaftColor = selected ? 0xFF56E0E8 : 0xFF24AEB7;
+        int shaftColor = selected ? 0xFFCBD5E1 : 0xFF94A3B8;
         graphics.fill(arrowX, arrowY, arrowX + 11, arrowY + 2, shaftColor);
         graphics.fill(arrowX + 11, arrowY - 2, arrowX + 12, arrowY + 4, shaftColor);
-        graphics.fill(arrowX + 12, arrowY - 1, arrowX + 13, arrowY + 3, 0xFF7FF0F5);
-        graphics.fill(arrowX + 13, arrowY, arrowX + 14, arrowY + 2, 0xFF7FF0F5);
+        graphics.fill(arrowX + 12, arrowY - 1, arrowX + 13, arrowY + 3, 0xFFF1F5F9);
+        graphics.fill(arrowX + 13, arrowY, arrowX + 14, arrowY + 2, 0xFFF1F5F9);
 
         ItemStack result = createResult(offer);
         graphics.fakeItem(result, x + 62, itemY);
@@ -150,16 +150,16 @@ public class NihilityTradeScreen extends AbstractContainerScreen<NihilityTradeMe
         int sy = topPos + SCROLL_Y;
         int maxScroll = maxScrollOffset();
         if (maxScroll <= 0) {
-            graphics.fill(sx, sy, sx + SCROLL_WIDTH, sy + 24, 0xFF1E2B3D);
-            graphics.outline(sx, sy, SCROLL_WIDTH, 24, 0xFF2C3E56);
+            graphics.fill(sx, sy, sx + SCROLL_WIDTH, sy + 24, 0xFF1E242E);
+            graphics.outline(sx, sy, SCROLL_WIDTH, 24, 0xFF334155);
             return;
         }
 
         int thumbHeight = Math.max(22, SCROLL_HEIGHT * NihilityTradeMenu.OFFERS_PER_PAGE / menu.getOfferCount());
         int trackSpan = Math.max(1, SCROLL_HEIGHT - thumbHeight);
         int offset = Math.round((float) scrollOffset / maxScroll * trackSpan);
-        graphics.fill(sx, sy + offset, sx + SCROLL_WIDTH, sy + offset + thumbHeight, 0xFF24AEB7);
-        graphics.outline(sx, sy + offset, SCROLL_WIDTH, thumbHeight, 0xFF56E0E8);
+        graphics.fill(sx, sy + offset, sx + SCROLL_WIDTH, sy + offset + thumbHeight, 0xFF94A3B8);
+        graphics.outline(sx, sy + offset, SCROLL_WIDTH, thumbHeight, 0xFFCBD5E1);
     }
 
     private void addOfferTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {

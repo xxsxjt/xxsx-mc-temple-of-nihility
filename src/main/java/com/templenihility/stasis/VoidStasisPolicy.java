@@ -20,6 +20,9 @@ public final class VoidStasisPolicy {
     public static final int SAINT_COLLAPSE_DURATION_TICKS = 60; // 3s
     public static final double ENVOY_STASIS_RADIUS = 3.5;
     public static final int ENVOY_STASIS_DURATION_TICKS = 45;
+    public static final double GRAND_ENVOY_DOMAIN_RADIUS = 7.5;
+    public static final int GRAND_ENVOY_DOMAIN_DURATION_TICKS = 160; // 8s tactical window
+    public static final double DOMAIN_MOB_DRAG_FACTOR = 0.84;
 
     public static final double MAX_RESTORED_SPEED = 4.0;
     public static final int MAX_ZONES_PER_LEVEL = 48;
@@ -46,6 +49,27 @@ public final class VoidStasisPolicy {
             return false;
         }
         return isProjectile || isFallingBlock || isItemEntity || isMob;
+    }
+
+
+    /**
+     * In a T4 Grand Envoy combat domain (KIND_DOMAIN = 4), projectiles, falling blocks,
+     * and dropped items still hard-freeze mid-air, whereas living mobs receive tactical
+     * spatial viscosity drag instead of zero-counterplay complete paralysis.
+     */
+    public static boolean shouldHardFreezeMobInZone(byte zoneKind, boolean isNihilityBoss) {
+        if (isNihilityBoss) {
+            return false;
+        }
+        return zoneKind != 4;
+    }
+
+    /**
+     * Returns true when a mob inside a KIND_DOMAIN combat zone should receive fair
+     * spatial viscosity drag (slowed but still able to lunge and fight back).
+     */
+    public static boolean shouldApplyDomainViscosity(byte zoneKind, boolean isMob, boolean isNihilityBoss) {
+        return zoneKind == 4 && isMob && !isNihilityBoss;
     }
 
     /**

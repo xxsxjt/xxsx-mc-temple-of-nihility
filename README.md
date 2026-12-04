@@ -1,14 +1,14 @@
 # 虚无圣殿（Temple of Nihility）
 
-**Temple of Nihility `0.4.0-beta.2`** 是一款面向 **Minecraft 26.1.2 / NeoForge 26.1.2.124** 的独立风格内容模组。它剥离传统西幻魔力与玄学套路，以「**失序 / 归寂 / 虚空 / 虚无**」为存在递减轴，呈现无色空间扭曲、断界浮空圣殿、五阶雕琢兜帽归尘与圣者首领战、38 件动态像素装备与 Curios 饰品、无刷屏虚无能量 HUD、归零祭坛仪式与虚空宝库多方块仓储网络。
+**Temple of Nihility `0.4.0-beta.3`** 是一款面向 **Minecraft 26.1.2 / NeoForge 26.1.2.124** 的独立风格内容模组。它剥离传统西幻魔力与玄学套路，以「**失序 / 归寂 / 虚空 / 虚无**」为存在递减轴，呈现无色空间扭曲、断界浮空圣殿、五阶雕琢兜帽归尘与圣者首领战、38 件动态像素装备与 Curios 饰品、无刷屏虚无能量 HUD、归零祭坛仪式与虚空宝库多方块仓储网络。
 
 ## 版本与分支
 
 | 分支 | Minecraft | Loader | Loader 版本 | Mod 版本 | 发布产物 |
 |---|---|---|---|---|---|
-| `main` / `release/neoforge-26.1.2`（公开测试版 / Pre-release） | `26.1.2` | NeoForge | `26.1.2.124+` | `0.4.0-beta.2` | `temple-of-nihility-neoforge-26.1.2-0.4.0-beta.2.jar` |
+| `main` / `release/neoforge-26.1.2`（公开测试版 / Pre-release） | `26.1.2` | NeoForge | `26.1.2.124+` | `0.4.0-beta.3` | `temple-of-nihility-neoforge-26.1.2-0.4.0-beta.3.jar` |
 
-> 请从 [GitHub Releases](https://github.com/xxsxjt/xxsx-mc-temple-of-nihility/releases) 下载对应 Minecraft 版本的 JAR（`Latest` 指向 **NeoForge 26.1.2 `0.4.0-beta.2`** 公开测试版）。
+> 请从 [GitHub Releases](https://github.com/xxsxjt/xxsx-mc-temple-of-nihility/releases) 下载对应 Minecraft 版本的 JAR（`Latest` 指向 **NeoForge 26.1.2 `0.4.0-beta.3`** 公开测试版）。
 
 ## 核心内容
 
@@ -39,7 +39,7 @@
 ./gradlew check build --no-daemon
 ```
 
-构建产物输出于 `build/libs/temple-of-nihility-neoforge-26.1.2-0.4.0-beta.2.jar`。
+构建产物输出于 `build/libs/temple-of-nihility-neoforge-26.1.2-0.4.0-beta.3.jar`。
 
 ## 开源协议（License）
 

@@ -984,11 +984,19 @@ public class TempleGenerator {
      * so approaching players awaken a 3D Refractive Spatial Distortion Dome around the cleaved corner.
      */
     private static void applySpatialCleavageCorner(StructureFrame f, int cornerX, int cornerZ, int cutBaseY) {
-        for (int lx = cornerX - TempleCleavagePolicy.CUT_SPAN; lx <= cornerX + 1; lx++) {
-            for (int lz = cornerZ - 1; lz <= cornerZ + TempleCleavagePolicy.CUT_SPAN; lz++) {
+        BlockState shearAlabaster = Blocks.SMOOTH_QUARTZ.defaultBlockState();
+        BlockState shearDiorite = Blocks.POLISHED_DIORITE.defaultBlockState();
+        for (int lx = cornerX - TempleCleavagePolicy.CUT_SPAN - 1; lx <= cornerX + 1; lx++) {
+            for (int lz = cornerZ - 1; lz <= cornerZ + TempleCleavagePolicy.CUT_SPAN + 1; lz++) {
                 for (int ly = cutBaseY; ly <= cutBaseY + TempleCleavagePolicy.CUT_MAX_HEIGHT_OFFSET; ly++) {
                     if (TempleCleavagePolicy.isWithinCleavageCut(lx, ly, lz, cornerX, cornerZ, cutBaseY)) {
                         f.put(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                    } else if (TempleCleavagePolicy.isOnCleavageRim(lx, ly, lz, cornerX, cornerZ, cutBaseY)) {
+                        BlockPos worldPos = f.map(lx, ly, lz);
+                        if (isInside(f.bounds, worldPos) && !f.level.getBlockState(worldPos).isAir()) {
+                            // Surgical pale-alabaster cross-section exposing the oblique spatial cut against dark masonry
+                            f.put(lx, ly, lz, ((lx + ly + lz) & 1) == 0 ? shearAlabaster : shearDiorite);
+                        }
                     }
                 }
             }
@@ -1004,10 +1012,20 @@ public class TempleGenerator {
                 VoidStasisManager.registerAnchor(serverLevel, worldAnchor, VoidStasisPolicy.ANCHOR_RADIUS);
             }
         }
-        BlockState basalt = ModBlocks.NIHILITY_BRICKS.get().defaultBlockState();
-        BlockState cracked = ModBlocks.CRACKED_NIHILITY_BRICKS.get().defaultBlockState();
+        BlockState shearedBrick = ModBlocks.CRACKED_NIHILITY_BRICKS.get().defaultBlockState();
+        BlockState darkSlabTop = Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState()
+            .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP);
+        BlockState alabasterSlab = Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState()
+            .setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.BOTTOM);
+        BlockState trailingPillar = Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState();
         for (TempleCleavagePolicy.FragmentOffset off : TempleCleavagePolicy.suspendedFragments()) {
-            f.put(cornerX + off.dx(), cutBaseY + off.dy(), cornerZ + off.dz(), off.basalt() ? basalt : cracked);
+            BlockState fragState = switch (off.shape()) {
+                case SHEARED_BRICK -> shearedBrick;
+                case DARK_SLAB_TOP -> darkSlabTop;
+                case ALABASTER_SLAB -> alabasterSlab;
+                case TRAILING_PILLAR -> trailingPillar;
+            };
+            f.put(cornerX + off.dx(), cutBaseY + off.dy(), cornerZ + off.dz(), fragState);
         }
     }
 
