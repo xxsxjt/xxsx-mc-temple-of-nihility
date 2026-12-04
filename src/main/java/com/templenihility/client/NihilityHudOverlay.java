@@ -105,20 +105,20 @@ public final class NihilityHudOverlay {
             String tag = Component.translatable("hud.templenihility.counter", sec).getString();
             int tw = font.width(tag);
             graphics.text(font, tag, x + BAR_WIDTH - tw - 4, y + 4,
-                withAlpha(0xFDE68A, (int) (alpha * 255.0F)), false);
+                withAlpha(0xF8FAFC, (int) (alpha * 255.0F)), false);
         } else if (NihilityHudState.overdriveTicks() > 0) {
             int sec = Math.max(1, (NihilityHudState.overdriveTicks() + 19) / 20);
             String tag = Component.translatable("hud.templenihility.overdrive", sec).getString();
             int tw = font.width(tag);
             graphics.text(font, tag, x + BAR_WIDTH - tw - 4, y + 4,
-                withAlpha(0xF59E0B, (int) (alpha * 255.0F)), false);
+                withAlpha(0xCBD5E1, (int) (alpha * 255.0F)), false);
         } else if (NihilityHudState.gauntletStacks() > 0) {
             int stacks = NihilityHudState.gauntletStacks();
             int pipBaseX = x + BAR_WIDTH - 24;
             for (int i = 0; i < 5; i++) {
                 int px = pipBaseX + i * 4;
                 int pc = i < stacks
-                    ? withAlpha(stacks == 5 ? 0xFDE68A : 0xF59E0B, (int) (alpha * 255.0F))
+                    ? withAlpha(stacks == 5 ? 0xF8FAFC : 0xCBD5E1, (int) (alpha * 255.0F))
                     : withAlpha(0x334155, (int) (alpha * 180.0F));
                 graphics.fill(px, y + 6, px + 3, y + 9, pc);
             }
@@ -127,7 +127,7 @@ public final class NihilityHudOverlay {
             String tag = Component.translatable("hud.templenihility.shield", sh).getString();
             int tw = font.width(tag);
             graphics.text(font, tag, x + BAR_WIDTH - tw - 4, y + 4,
-                withAlpha(0xFCA5A5, (int) (alpha * 240.0F)), false);
+                withAlpha(0xE2E8F0, (int) (alpha * 240.0F)), false);
         } else if (negativeDomain) {
             String negTag = Component.translatable("hud.templenihility.negative_existence").getString();
             int tw = font.width(negTag);

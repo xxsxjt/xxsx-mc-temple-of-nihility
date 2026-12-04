@@ -58,7 +58,7 @@ public class NihilityArmor extends Item {
             tooltip.accept(Component.translatable("tooltip.templenihility.stillstone_armor_set_1").withStyle(ChatFormatting.WHITE));
             tooltip.accept(Component.translatable("tooltip.templenihility.stillstone_armor_set_2").withStyle(ChatFormatting.GRAY));
         } else if (tier == Tier.SHADE) {
-            tooltip.accept(Component.translatable("tooltip.templenihility.tier_2_badge").withStyle(ChatFormatting.AQUA));
+            tooltip.accept(Component.translatable("tooltip.templenihility.tier_2_badge").withStyle(ChatFormatting.WHITE));
             tooltip.accept(Component.translatable("tooltip.templenihility.shade_armor_set_1").withStyle(ChatFormatting.WHITE));
             tooltip.accept(Component.translatable("tooltip.templenihility.shade_armor_set_2").withStyle(ChatFormatting.GRAY));
         } else {
@@ -77,6 +77,6 @@ public class NihilityArmor extends Item {
             .copyTag()
             .getIntOr(NihilityArmorEvents.STACK_VOID_POWER_MAX_KEY, NihilityArmorEvents.getMaxVoidPower());
         tooltip.accept(Component.translatable("tooltip.templenihility.nihility_armor_power",
-            power, maxPower).withStyle(ChatFormatting.AQUA));
+            power, maxPower).withStyle(ChatFormatting.WHITE));
     }
 }

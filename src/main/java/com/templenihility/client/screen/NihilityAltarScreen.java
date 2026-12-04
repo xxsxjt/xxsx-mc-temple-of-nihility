@@ -77,26 +77,26 @@ public class NihilityAltarScreen extends AbstractContainerScreen<NihilityAltarMe
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        graphics.text(font, title, titleLabelX, titleLabelY, 0xFFEAF8FB, false);
+        graphics.text(font, title, titleLabelX, titleLabelY, 0xFFF1F5F9, false);
 
         // Tier pill text centered inside (96..184, y=8)
         Component tierComp = compact(Component.translatable(menu.getTierNameKey()), 82);
         int tierX = 96 + Math.max(2, (88 - font.width(tierComp)) / 2);
-        int tierColor = menu.getTier() >= 3 ? 0xFF5EEAD4 : (menu.getTier() >= 1 ? 0xFF66D9E8 : 0xFF94A3B8);
+        int tierColor = menu.getTier() >= 3 ? 0xFFF1F5F9 : (menu.getTier() >= 1 ? 0xFFCBD5E1 : 0xFF94A3B8);
         graphics.text(font, tierComp, tierX, 8, tierColor, false);
 
         // Centered slot labels above Input (46..62 -> center 54) and Output (130..146 -> center 138)
         Component inLabel = Component.translatable("screen.templenihility.altar_input");
         Component outLabel = Component.translatable("screen.templenihility.altar_output");
-        graphics.text(font, inLabel, 54 - font.width(inLabel) / 2, 28, 0xFF8CB4C2, false);
-        graphics.text(font, outLabel, 138 - font.width(outLabel) / 2, 28, 0xFF8CB4C2, false);
+        graphics.text(font, inLabel, 54 - font.width(inLabel) / 2, 28, 0xFF94A3B8, false);
+        graphics.text(font, outLabel, 138 - font.width(outLabel) / 2, 28, 0xFF94A3B8, false);
 
         drawVoidConduit(graphics);
         drawRitualPreview(graphics, mouseX, mouseY);
 
         Component parts = compact(Component.translatable("screen.templenihility.altar_parts",
             menu.getRuneCount(), menu.getCrystalCount(), menu.getPillarCount(), menu.getChiseledCount()), 168);
-        graphics.text(font, parts, 12, 105, 0xFF8CB4C2, false);
+        graphics.text(font, parts, 12, 105, 0xFF94A3B8, false);
         if (isStructureHovered(mouseX, mouseY)) {
             graphics.setComponentTooltipForNextFrame(font, List.of(
                 Component.translatable("screen.templenihility.altar_structure_tip_1"),
@@ -105,20 +105,20 @@ public class NihilityAltarScreen extends AbstractContainerScreen<NihilityAltarMe
             ), mouseX, mouseY);
         }
 
-        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF8CB4C2, false);
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF94A3B8, false);
     }
 
     private void drawVoidConduit(GuiGraphicsExtractor graphics) {
         boolean ready = menu.getRitualStatus() == Status.READY;
         double wave = (Math.sin(animationTicks * 0.20) + 1.0) * 0.5;
         int alpha = ready ? (int) (185 + wave * 70) : (int) (95 + wave * 45);
-        int barColor = (alpha << 24) | (ready ? 0x5EEAD4 : 0x528896);
-        int coreColor = (alpha << 24) | (ready ? 0xCCFBF1 : 0x8CB4C2);
+        int barColor = (alpha << 24) | (ready ? 0xE2E8F0 : 0x64748B);
+        int coreColor = (alpha << 24) | (ready ? 0xFFFFFF : 0xCBD5E1);
 
         graphics.fill(73, 50, 115, 51, barColor);
         int pulseX = 74 + (animationTicks * (ready ? 2 : 1)) % 38;
         graphics.fill(pulseX, 49, Math.min(115, pulseX + 6), 52, coreColor);
-        graphics.fill(95, 49, 98, 52, ready ? 0xFF5EEAD4 : 0xFF476978);
+        graphics.fill(95, 49, 98, 52, ready ? 0xFFF1F5F9 : 0xFF475569);
     }
 
     private void drawRitualPreview(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -132,25 +132,25 @@ public class NihilityAltarScreen extends AbstractContainerScreen<NihilityAltarMe
             color = 0xFF94A3B8;
         } else if (ritualStatus == Status.NO_RECIPE || preview == null) {
             status = Component.translatable("screen.templenihility.altar_preview_unknown");
-            color = 0xFFF87171;
+            color = 0xFFE2A8A8;
         } else if (ritualStatus == Status.NOT_ENOUGH_INPUT) {
             status = Component.translatable("screen.templenihility.altar_preview_missing",
                 input.getCount(), preview.inputCount());
-            color = 0xFFFBBF24;
+            color = 0xFFD6CFC2;
         } else if (ritualStatus == Status.TIER_TOO_LOW) {
             status = Component.translatable("screen.templenihility.altar_preview_tier",
                 Component.translatable(NihilityAltarBlockEntity.tierNameKey(preview.minTier())));
-            color = 0xFFFBBF24;
+            color = 0xFFD6CFC2;
         } else if (ritualStatus == Status.OUTPUT_BLOCKED) {
             status = Component.translatable("screen.templenihility.altar_preview_output");
-            color = 0xFFF87171;
+            color = 0xFFE2A8A8;
         } else if (ritualStatus == Status.NOT_ENOUGH_ENERGY) {
             status = Component.translatable("screen.templenihility.altar_preview_energy", preview.energyCost());
-            color = 0xFFFBBF24;
+            color = 0xFFD6CFC2;
         } else {
             status = Component.translatable("screen.templenihility.altar_preview_ready",
                 preview.result().getCount(), preview.result().getHoverName(), preview.energyCost());
-            color = 0xFF5EEAD4;
+            color = 0xFFF1F5F9;
         }
         graphics.text(font, compact(status, 168), 12, 95, color, false);
         if (preview != null && isPreviewHovered(mouseX, mouseY)) {

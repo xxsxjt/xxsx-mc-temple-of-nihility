@@ -41,7 +41,7 @@ public class RiftPickaxe extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
-        tooltip.accept(Component.translatable("tooltip.templenihility.tier_2_badge").withStyle(ChatFormatting.AQUA));
+        tooltip.accept(Component.translatable("tooltip.templenihility.tier_2_badge").withStyle(ChatFormatting.WHITE));
         tooltip.accept(Component.translatable("tooltip.templenihility.rift_pickaxe_desc").withStyle(ChatFormatting.DARK_AQUA));
     }
 }

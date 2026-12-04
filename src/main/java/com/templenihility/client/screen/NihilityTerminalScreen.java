@@ -127,7 +127,7 @@ public class NihilityTerminalScreen extends AbstractContainerScreen<NihilityTerm
         graphics.text(font, Component.translatable("screen.templenihility.terminal_title_short"),
             titleLabelX, titleLabelY, 0xFFEAF8FB, false);
         graphics.text(font, Component.translatable("screen.templenihility.settings_label"),
-            NihilityTerminalLayout.SETTINGS_LABEL_X, NihilityTerminalLayout.SETTINGS_LABEL_Y, 0xFF8CB4C2, false);
+            NihilityTerminalLayout.SETTINGS_LABEL_X, NihilityTerminalLayout.SETTINGS_LABEL_Y, 0xFF94A3B8, false);
         graphics.text(font, Component.translatable("screen.templenihility.vault_status_line",
             formatCount(menu.getVaultCount()), formatCount(menu.getFilteredSlotCount()), formatCount(menu.getStoredItemCount())),
             NihilityTerminalLayout.VAULT_STATUS_X, NihilityTerminalLayout.VAULT_STATUS_Y, 0xFF9AC5D2, false);
@@ -136,13 +136,13 @@ public class NihilityTerminalScreen extends AbstractContainerScreen<NihilityTerm
             NihilityTerminalLayout.STATS_TEXT_X, NihilityTerminalLayout.STATS_TEXT_Y, 0xFFC5DEE6, false);
         graphics.text(font, Component.translatable("screen.templenihility.sort_state",
                 Component.translatable(menu.getSortLabelKey())),
-            NihilityTerminalLayout.SORT_TEXT_X, NihilityTerminalLayout.SORT_TEXT_Y, 0xFF66D9E8, false);
+            NihilityTerminalLayout.SORT_TEXT_X, NihilityTerminalLayout.SORT_TEXT_Y, 0xFFE2E8F0, false);
         graphics.text(font, Component.translatable("screen.templenihility.crafting_label"),
-            NihilityTerminalLayout.CRAFTING_LABEL_X, NihilityTerminalLayout.CRAFTING_LABEL_Y, 0xFF8CB4C2, false);
+            NihilityTerminalLayout.CRAFTING_LABEL_X, NihilityTerminalLayout.CRAFTING_LABEL_Y, 0xFF94A3B8, false);
         drawCapacityBar(graphics);
         drawStorageScrollbar(graphics);
         drawStorageEmptyHint(graphics);
-        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF8CB4C2, false);
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF94A3B8, false);
         addPanelTooltips(graphics, mouseX, mouseY);
 
         if (confirmingDisableChunkload) {
@@ -327,10 +327,10 @@ public class NihilityTerminalScreen extends AbstractContainerScreen<NihilityTerm
         int filled = Math.max(0, Math.min(width, used * width / total));
         graphics.fill(x, y, x + width, y + height, 0xFF0A0E16);
         if (filled > 0) {
-            int barColor = (used * 10 >= total * 9) ? 0xFFE68A4C : 0xFF56D4E5;
+            int barColor = (used * 10 >= total * 9) ? 0xFFCBD5E1 : 0xFF94A3B8;
             graphics.fill(x, y, x + filled, y + height, barColor);
         }
-        graphics.outline(x - 1, y - 1, width + 2, height + 2, 0xFF28384A);
+        graphics.outline(x - 1, y - 1, width + 2, height + 2, 0xFF334155);
     }
 
     private void drawStorageScrollbar(GuiGraphicsExtractor graphics) {
@@ -341,14 +341,14 @@ public class NihilityTerminalScreen extends AbstractContainerScreen<NihilityTerm
         int maxScroll = menu.getMaxScrollOffset();
         graphics.fill(x, y, x + width, y + height, 0xFF0B0F17);
         if (maxScroll <= 0) {
-            graphics.fill(x + 1, y + 2, x + width - 1, y + height - 2, 0xFF1F2B3A);
+            graphics.fill(x + 1, y + 2, x + width - 1, y + height - 2, 0xFF1E242E);
             return;
         }
         int thumbHeight = Math.max(14, height * NihilityTerminalMenu.STORAGE_ROWS
             / (NihilityTerminalMenu.STORAGE_ROWS + maxScroll));
         int thumbY = y + (height - thumbHeight) * menu.getScrollOffset() / maxScroll;
-        graphics.fill(x + 1, thumbY, x + width - 1, thumbY + thumbHeight, 0xFF56D4E5);
-        graphics.fill(x + 1, thumbY, x + width - 1, thumbY + 1, 0xFFA6F3FF);
+        graphics.fill(x + 1, thumbY, x + width - 1, thumbY + thumbHeight, 0xFF94A3B8);
+        graphics.fill(x + 1, thumbY, x + width - 1, thumbY + 1, 0xFFF1F5F9);
     }
 
     private void drawStorageEmptyHint(GuiGraphicsExtractor graphics) {
@@ -364,13 +364,13 @@ public class NihilityTerminalScreen extends AbstractContainerScreen<NihilityTerm
         int boxW = NihilityTerminalMenu.STORAGE_COLUMNS * NihilityTerminalLayout.SLOT_STEP - 18;
         int boxH = 34;
         graphics.fill(boxX, boxY, boxX + boxW, boxY + boxH, 0xE60B1018);
-        graphics.outline(boxX, boxY, boxW, boxH, 0xFF3E7E8F);
-        graphics.fill(boxX + 1, boxY + 1, boxX + boxW - 1, boxY + 2, 0x777EEBFF);
+        graphics.outline(boxX, boxY, boxW, boxH, 0xFF64748B);
+        graphics.fill(boxX + 1, boxY + 1, boxX + boxW - 1, boxY + 2, 0x66E2E8F0);
         graphics.textWithWordWrap(font, message,
             boxX + 8,
             boxY + 7,
             boxW - 16,
-            0xFFD8EFF4);
+            0xFFE2E8F0);
     }
 
     private void addPanelTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -442,24 +442,24 @@ public class NihilityTerminalScreen extends AbstractContainerScreen<NihilityTerm
         graphics.fill(0, 0, imageWidth, imageHeight, 0xB8000000);
         graphics.fill(NihilityTerminalLayout.CONFIRM_PANEL_X, NihilityTerminalLayout.CONFIRM_PANEL_Y,
             NihilityTerminalLayout.CONFIRM_PANEL_X + NihilityTerminalLayout.CONFIRM_PANEL_WIDTH,
-            NihilityTerminalLayout.CONFIRM_PANEL_Y + NihilityTerminalLayout.CONFIRM_PANEL_HEIGHT, 0xF21A2426);
+            NihilityTerminalLayout.CONFIRM_PANEL_Y + NihilityTerminalLayout.CONFIRM_PANEL_HEIGHT, 0xF211151C);
         graphics.outline(NihilityTerminalLayout.CONFIRM_PANEL_X, NihilityTerminalLayout.CONFIRM_PANEL_Y,
-            NihilityTerminalLayout.CONFIRM_PANEL_WIDTH, NihilityTerminalLayout.CONFIRM_PANEL_HEIGHT, 0xFF7EEBFF);
+            NihilityTerminalLayout.CONFIRM_PANEL_WIDTH, NihilityTerminalLayout.CONFIRM_PANEL_HEIGHT, 0xFFCBD5E1);
         graphics.outline(NihilityTerminalLayout.CONFIRM_PANEL_X + 3, NihilityTerminalLayout.CONFIRM_PANEL_Y + 3,
-            NihilityTerminalLayout.CONFIRM_PANEL_WIDTH - 6, NihilityTerminalLayout.CONFIRM_PANEL_HEIGHT - 6, 0xFF3B555A);
+            NihilityTerminalLayout.CONFIRM_PANEL_WIDTH - 6, NihilityTerminalLayout.CONFIRM_PANEL_HEIGHT - 6, 0xFF475569);
         graphics.centeredText(font, Component.translatable("screen.templenihility.confirm_disable_chunkload_title"),
-            imageWidth / 2, NihilityTerminalLayout.CONFIRM_TITLE_Y, 0xFFEAFBFF);
+            imageWidth / 2, NihilityTerminalLayout.CONFIRM_TITLE_Y, 0xFFF8FAFC);
         graphics.textWithWordWrap(font,
             Component.translatable("screen.templenihility.confirm_disable_chunkload_message"),
             NihilityTerminalLayout.CONFIRM_MESSAGE_X, NihilityTerminalLayout.CONFIRM_MESSAGE_Y,
-            NihilityTerminalLayout.CONFIRM_MESSAGE_WIDTH, 0xFFB7CED2);
+            NihilityTerminalLayout.CONFIRM_MESSAGE_WIDTH, 0xFFCBD5E1);
     }
 
     private void extractVoidShards(GuiGraphicsExtractor graphics, float partialTick) {
         float time = animationTicks + partialTick;
         int pulse = (int) ((Math.sin(time * 0.08F) + 1.0F) * 16.0F);
-        int lineColor = (0x38 + pulse) << 24 | 0x7EEBFF;
-        int darkGlow = 0x240B0614;
+        int lineColor = (0x38 + pulse) << 24 | 0xE2E8F0;
+        int darkGlow = 0x240A0D12;
 
         graphics.fill(leftPos + NihilityTerminalLayout.LEFT_GLOW_X, topPos + NihilityTerminalLayout.LEFT_GLOW_Y,
             leftPos + NihilityTerminalLayout.LEFT_GLOW_X + NihilityTerminalLayout.LEFT_GLOW_WIDTH,

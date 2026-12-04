@@ -157,7 +157,7 @@ public final class VoidStasisManager {
                 boolean isNihilityBoss = entity instanceof NihilitySaint || entity instanceof NihilityGrandEnvoy;
                 boolean isMob = entity instanceof Mob;
                 if (VoidStasisPolicy.shouldApplyDomainViscosity(zone.kind, isMob, isNihilityBoss)) {
-                    applyDomainViscosityFrame(level, (Mob) entity, now);
+                    applyDomainViscosityFrame(level, (Mob) entity, zone.kind, now);
                     continue;
                 }
                 boolean allowMobFreeze = isMob && VoidStasisPolicy.shouldHardFreezeMobInZone(zone.kind, isNihilityBoss);
@@ -296,16 +296,18 @@ public final class VoidStasisManager {
         );
     }
 
-    private static void applyDomainViscosityFrame(ServerLevel level, Mob mob, long now) {
+    private static void applyDomainViscosityFrame(ServerLevel level, Mob mob, byte zoneKind, long now) {
         // Fair spatial viscosity: slows approach without stunlocking so enemies can still lunge & retaliate
+        double drag = VoidStasisPolicy.viscosityDragForZone(zoneKind);
         Vec3 motion = mob.getDeltaMovement();
         mob.setDeltaMovement(
-            motion.x * VoidStasisPolicy.DOMAIN_MOB_DRAG_FACTOR,
+            motion.x * drag,
             motion.y,
-            motion.z * VoidStasisPolicy.DOMAIN_MOB_DRAG_FACTOR
+            motion.z * drag
         );
         if (now % 10L == 0L) {
-            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 22, 1, true, false, false));
+            int amp = zoneKind == SpatialDistortionPolicy.KIND_COLLAPSE ? 2 : 1;
+            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 22, amp, true, false, false));
         }
         if (now % 16L == 0L) {
             level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
