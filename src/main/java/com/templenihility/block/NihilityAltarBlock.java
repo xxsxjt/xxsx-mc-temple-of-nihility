@@ -2,7 +2,12 @@ package com.templenihility.block;
 
 import com.mojang.serialization.MapCodec;
 import com.templenihility.blockentity.NihilityAltarBlockEntity;
+import com.templenihility.init.ModBlockEntities;
+import com.templenihility.init.ModItems;
 import com.templenihility.menu.NihilityAltarMenu;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -43,9 +48,33 @@ public class NihilityAltarBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                  BlockEntityType<T> type) {
+        return level.isClientSide() ? null
+            : createTickerHelper(type, ModBlockEntities.NIHILITY_ALTAR.get(), NihilityAltarBlockEntity::serverTick);
+    }
+
+    private static boolean isStrippingCatalyst(ItemStack stack) {
+        return stack.is(ModItems.NIHILITY_CORE.get())
+            || stack.is(ModItems.NIHILITY_CRYSTAL.get())
+            || stack.is(ModItems.STASIS_LENS.get())
+            || stack.is(ModItems.ABYSSAL_CATALYST.get());
+    }
+
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.isShiftKeyDown() && isStrippingCatalyst(stack)) {
+            if (level instanceof ServerLevel serverLevel
+                && level.getBlockEntity(pos) instanceof NihilityAltarBlockEntity altar) {
+                if (altar.startStrippingRitual(serverLevel, player, stack)) {
+                    return InteractionResult.SUCCESS;
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         return open(level, pos, player);
     }
 

@@ -88,6 +88,8 @@ public class TempleCommand {
             .then(Commands.literal("observatory").executes(ctx -> spawn(ctx.getSource(), TempleType.OBSERVATORY)))
             .then(Commands.literal("temple").executes(ctx -> spawn(ctx.getSource(), TempleType.TEMPLE)))
             .then(Commands.literal("complex").executes(ctx -> spawn(ctx.getSource(), TempleType.TEMPLE_COMPLEX)))
+            .then(Commands.literal("remnant").executes(ctx -> spawnRemnant(ctx.getSource())))
+            .then(Commands.literal("ritual_demo").executes(ctx -> startRitualDemo(ctx.getSource())))
             .then(Commands.literal("audit_structures").executes(ctx -> auditStructures(ctx.getSource())))
             .then(Commands.literal("audit_progression").executes(ctx -> auditProgression(ctx.getSource())))
             .then(Commands.literal("demo").executes(ctx -> setupScene(ctx.getSource(), SceneMode.CREATURES)))
@@ -121,6 +123,24 @@ public class TempleCommand {
             src.sendSuccess(() -> Component.literal("§a已生成: " + type.name()), false);
         } catch (Exception e) {
             src.sendFailure(Component.literal("§c生成失败: " + e.getMessage()));
+        }
+        return 1;
+    }
+
+    private static int spawnRemnant(CommandSourceStack src) {
+        if (!(src.getLevel() instanceof ServerLevel level)) return 0;
+        BlockPos pos = BlockPos.containing(src.getPosition());
+        BlockPos anchor = StasisRemnantBuilder.build(level, pos);
+        src.sendSuccess(() -> Component.literal("Stasis Remnant built (anchor at " + anchor.toShortString() + ")"), false);
+        return 1;
+    }
+
+    private static int startRitualDemo(CommandSourceStack src) {
+        if (!(src.getLevel() instanceof ServerLevel level)) return 0;
+        BlockPos pos = BlockPos.containing(src.getPosition());
+        level.setBlock(pos, com.templenihility.init.ModBlocks.NIHILITY_ALTAR.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(pos) instanceof com.templenihility.blockentity.NihilityAltarBlockEntity altar) {
+            altar.startStrippingRitual(level, null, net.minecraft.world.item.ItemStack.EMPTY);
         }
         return 1;
     }

@@ -6,7 +6,17 @@ import com.templenihility.init.ModParticles;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.ritual.NihilityRitualRecipe;
 import com.templenihility.ritual.NihilityRitualService;
+import com.templenihility.init.ModItems;
+import com.templenihility.ritual.AltarStrippingRitualPolicy;
+import com.templenihility.ritual.AltarStrippingRitualPolicy.StrippingStage;
 import com.templenihility.ritual.RitualExecutionPolicy.Status;
+import com.templenihility.stasis.VoidStasisManager;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -30,6 +40,8 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
 
     private final int[] structureData = new int[5];
     private NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
+    private StrippingStage strippingStage = StrippingStage.IDLE;
+    private int strippingTicks = 0;
 
     public NihilityAltarBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.NIHILITY_ALTAR.get(), pos, state);
@@ -383,17 +395,137 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         setChanged();
     }
 
+    public boolean isStrippingRitualActive() {
+        return strippingStage != StrippingStage.IDLE;
+    }
+
+    public StrippingStage getStrippingStage() {
+        return strippingStage;
+    }
+
+    public boolean startStrippingRitual(ServerLevel serverLevel, Player player, ItemStack catalyst) {
+        if (strippingStage != StrippingStage.IDLE) {
+            return false;
+        }
+        if (catalyst != null && !catalyst.isEmpty() && (player == null || !player.getAbilities().instabuild)) {
+            catalyst.shrink(1);
+        }
+        strippingStage = StrippingStage.DISORDER;
+        strippingTicks = 0;
+        setChanged();
+        announceStage(serverLevel, strippingStage);
+        return true;
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, NihilityAltarBlockEntity altar) {
+        if (!(level instanceof ServerLevel serverLevel) || altar.strippingStage == StrippingStage.IDLE) {
+            return;
+        }
+        altar.strippingTicks++;
+        Vec3 center = Vec3.atCenterOf(pos).add(0.0, 0.85, 0.0);
+        switch (altar.strippingStage) {
+            case DISORDER -> {
+                if (altar.strippingTicks % 4 == 0) {
+                    double angle = altar.strippingTicks * 0.45;
+                    serverLevel.sendParticles(ModParticles.VOID_SLASH.get(),
+                        center.x + Math.cos(angle) * 1.4, center.y + 0.3, center.z + Math.sin(angle) * 1.4,
+                        1, 0.0, 0.0, 0.0, 0.0);
+                    serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
+                        center.x, center.y + 0.4, center.z, 3, 0.8, 0.4, 0.8, 0.0);
+                }
+            }
+            case QUIESCENCE -> {
+                if (altar.strippingTicks == 1) {
+                    serverLevel.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.9F, 0.55F);
+                    int r = 4;
+                    for (BlockPos p : BlockPos.betweenClosed(pos.offset(-r, -1, -r), pos.offset(r, 3, r))) {
+                        if (serverLevel.getBlockState(p).is(Blocks.FIRE)) {
+                            serverLevel.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                }
+                if (altar.strippingTicks % 8 == 0) {
+                    serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                        center.x, center.y + 0.1, center.z, 2, 0.6, 0.2, 0.6, 0.01);
+                }
+            }
+            case VOID_STASIS -> {
+                if (altar.strippingTicks == 1 || altar.strippingTicks % 18 == 0) {
+                    VoidStasisManager.addTimedZone(serverLevel, center,
+                        AltarStrippingRitualPolicy.VOID_STAGE_STASIS_RADIUS,
+                        AltarStrippingRitualPolicy.VOID_STAGE_STASIS_REFRESH_TICKS);
+                }
+                if (altar.strippingTicks % 6 == 0) {
+                    double angle = altar.strippingTicks * 0.22;
+                    serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
+                        center.x + Math.cos(angle) * 2.2, center.y + 0.7, center.z + Math.sin(angle) * 2.2,
+                        1, 0.0, 0.0, 0.0, 0.0);
+                }
+            }
+            case NIHILITY -> {
+                if (altar.strippingTicks % 5 == 0) {
+                    serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                        center.x, center.y + 0.8, center.z, 2, 0.35, 0.35, 0.35, 0.0);
+                    serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                        center.x, center.y + 0.6, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+                }
+            }
+            case IDLE -> {}
+        }
+        if (AltarStrippingRitualPolicy.isCompleteTransition(altar.strippingStage, altar.strippingTicks)) {
+            altar.completeStrippingRitual(serverLevel, pos);
+        } else if (AltarStrippingRitualPolicy.shouldAdvanceStage(altar.strippingStage, altar.strippingTicks)) {
+            altar.strippingStage = AltarStrippingRitualPolicy.nextStage(altar.strippingStage);
+            altar.strippingTicks = 0;
+            altar.setChanged();
+            altar.announceStage(serverLevel, altar.strippingStage);
+        }
+    }
+
+    private void announceStage(ServerLevel serverLevel, StrippingStage stage) {
+        AABB area = new AABB(worldPosition).inflate(18.0);
+        Component msg = Component.translatable(stage.messageKey());
+        for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, area)) {
+            player.sendOverlayMessage(msg);
+        }
+        serverLevel.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+            SoundSource.BLOCKS, 0.85F, 0.50F + stage.index() * 0.12F);
+    }
+
+    private void completeStrippingRitual(ServerLevel serverLevel, BlockPos pos) {
+        strippingStage = StrippingStage.IDLE;
+        strippingTicks = 0;
+        setChanged();
+        Vec3 spawn = Vec3.atCenterOf(pos).add(0.0, 1.15, 0.0);
+        ItemEntity forged = new ItemEntity(serverLevel, spawn.x, spawn.y, spawn.z,
+            new ItemStack(ModItems.ZERO_PENDULUM.get()));
+        forged.setDeltaMovement(0.0, 0.06, 0.0);
+        forged.setNoGravity(true);
+        serverLevel.addFreshEntity(forged);
+        serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.9F, 0.55F);
+        serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(), spawn.x, spawn.y, spawn.z, 8, 0.5, 0.4, 0.5, 0.0);
+        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), spawn.x, spawn.y, spawn.z, 4, 0.4, 0.3, 0.4, 0.01);
+        Component doneMsg = Component.translatable("message.templenihility.stripping_complete");
+        for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, new AABB(pos).inflate(18.0))) {
+            player.sendOverlayMessage(doneMsg);
+        }
+    }
+
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         items = NonNullList.withSize(2, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, items);
+        strippingStage = StrippingStage.byIndex(input.getIntOr("StrippingStage", 0));
+        strippingTicks = Math.max(0, input.getIntOr("StrippingTicks", 0));
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, items);
+        output.putInt("StrippingStage", strippingStage.index());
+        output.putInt("StrippingTicks", strippingTicks);
     }
 
     public record StructureInfo(int tier, int runes, int crystals, int pillars, int chiseled) {

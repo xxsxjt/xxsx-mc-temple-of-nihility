@@ -630,5 +630,15 @@
   "message.templenihility.stasis_anchor_off": "虚空静滞锚柱已收束：定格动量已释放",
   "message.templenihility.stasis_lens_cast": "静滞折镜展开：局部空间时间定格 5 秒",
   "message.templenihility.stasis_lens_no_energy": "虚无能量不足（需要 %s 点）",
-  "entity.templenihility.nihility_saint.phase2": "虚无圣者 · 空间坍缩"
+  "entity.templenihility.nihility_saint.phase2": "虚无圣者 · 空间坍缩",
+  "item.templenihility.zero_pendulum": "归零摆",
+  "tooltip.templenihility.zero_pendulum": "右键定格 6 秒事件退回窗口：下次致命或 ≥6 点重创将被直接抹消为未发生（可下潜负存在）",
+  "message.templenihility.zero_pendulum_armed": "归零摆已定格：6 秒内下次重创将退回未发生",
+  "message.templenihility.event_rewound": "事件退回：致命冲击已抹消（未发生） · 存在刻度 %s",
+  "hud.templenihility.negative_existence": "负存在",
+  "message.templenihility.stripping_stage_disorder": "剥离仪式 [1/4]：失序 — 扰乱存在稳态",
+  "message.templenihility.stripping_stage_quiescence": "剥离仪式 [2/4]：归寂 — 抽空燃火与生息",
+  "message.templenihility.stripping_stage_void": "剥离仪式 [3/4]：虚空 — 局部空间时间完全定格",
+  "message.templenihility.stripping_stage_nihility": "剥离仪式 [4/4]：虚无 — 收束存在归零",
+  "message.templenihility.stripping_complete": "四阶剥离仪式完成：「归零摆」已在祭坛上方凝结成器"
 }

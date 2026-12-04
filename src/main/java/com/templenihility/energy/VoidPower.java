@@ -50,8 +50,27 @@ public final class VoidPower {
             .isPresent();
     }
 
+    public static boolean hasZeroPendulum(Player player) {
+        var pendulum = ModItems.ZERO_PENDULUM.get();
+        if (player.getOffhandItem().is(pendulum)) {
+            return true;
+        }
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (player.getInventory().getItem(slot).is(pendulum)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static int getMin(Player player) {
-        return canOverdraft(player) ? -getMax(player) : 0;
+        if (canOverdraft(player)) {
+            return -getMax(player);
+        }
+        if (hasZeroPendulum(player) || player.getPersistentData().getIntOr(PLAYER_KEY, 0) < 0) {
+            return com.templenihility.rewind.EventRewindPolicy.REWIND_NEGATIVE_FLOOR;
+        }
+        return 0;
     }
 
     public static int getMax(Player player) {
