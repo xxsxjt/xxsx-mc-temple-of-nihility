@@ -255,7 +255,7 @@
   "screen.templenihility.sort_count": "Count",
   "screen.templenihility.sort_mod": "Mod",
   "screen.templenihility.vault_stats": "Network: %s vaults, %s slots; drag JEI items to search",
-  "screen.templenihility.vault_status_line": "%sV | %sT | %sI",
+  "screen.templenihility.vault_status_line": "%sV · %sT · %sI",
   "screen.templenihility.page_status": "Scroll %s/%s",
   "screen.templenihility.storage_label": "Storage",
   "screen.templenihility.settings_label": "Settings",

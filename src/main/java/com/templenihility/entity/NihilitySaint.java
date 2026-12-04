@@ -669,6 +669,15 @@ public class NihilitySaint extends NihilityCreature {
         if (target != null && target.isAlive()) {
             level.addFreshEntity(VoidSpellEntity.createJudgmentLance(level, this, target.position(), 15.0F));
         }
+        VoidStasisManager.addTimedZone(
+            level,
+            terminusCenter.add(0.0, 1.0, 0.0),
+            SaintPhase2Policy.TERMINUS_COLLAPSE_RADIUS,
+            SaintPhase2Policy.terminusCollapseTicks(isSwordLiberation()),
+            com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE
+        );
+        level.playSound(null, terminusCenter.x, terminusCenter.y, terminusCenter.z,
+            SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.15F, 0.52F);
         NihilityVisualEffects.saintVoidTerminusActivate(this, terminusCenter);
         if (target instanceof ServerPlayer player) {
             player.sendSystemMessage(Component.translatable("message.templenihility.saint_void_terminus_start"));

@@ -109,7 +109,7 @@ public class NihilityTransportCoreScreen extends AbstractContainerScreen<Nihilit
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Component status = currentStatus();
-        int statusColor = menu.getBlockedReason() == BlockedReason.RUNNING ? 0xFF2D7770 : 0xFF8A623E;
+        int statusColor = menu.getBlockedReason() == BlockedReason.RUNNING ? 0xFFE2E8F0 : 0xFF94A3B8;
         graphics.text(font, compact(Component.translatable(
             "screen.templenihility.transport.title_status", title, status), 160), 8, 6, statusColor, false);
 

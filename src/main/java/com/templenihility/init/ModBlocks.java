@@ -228,7 +228,7 @@ public class ModBlocks {
                                             Consumer<Component> tooltip, TooltipFlag flag) {
                     tooltip.accept(NihilityAspect.NIHILITY.line());
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_altar_1").withStyle(ChatFormatting.DARK_AQUA));
-                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_altar_2").withStyle(ChatFormatting.AQUA));
+                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_altar_2").withStyle(ChatFormatting.GRAY));
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_altar_3").withStyle(ChatFormatting.GRAY));
                 }
             });
@@ -241,7 +241,7 @@ public class ModBlocks {
                                             Consumer<Component> tooltip, TooltipFlag flag) {
                     tooltip.accept(NihilityAspect.VOID.line());
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_vault_1").withStyle(ChatFormatting.DARK_AQUA));
-                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_vault_2").withStyle(ChatFormatting.AQUA));
+                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_vault_2").withStyle(ChatFormatting.GRAY));
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_vault_3").withStyle(ChatFormatting.GRAY));
                 }
             });
@@ -254,7 +254,7 @@ public class ModBlocks {
                                             Consumer<Component> tooltip, TooltipFlag flag) {
                     tooltip.accept(NihilityAspect.NIHILITY.line());
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_prism_1").withStyle(ChatFormatting.DARK_AQUA));
-                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_prism_2").withStyle(ChatFormatting.AQUA));
+                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_prism_2").withStyle(ChatFormatting.GRAY));
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_prism_3").withStyle(ChatFormatting.GRAY));
                 }
             });
@@ -267,7 +267,7 @@ public class ModBlocks {
                                             Consumer<Component> tooltip, TooltipFlag flag) {
                     tooltip.accept(NihilityAspect.NIHILITY.line());
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_cell_1").withStyle(ChatFormatting.DARK_AQUA));
-                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_cell_2").withStyle(ChatFormatting.AQUA));
+                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_cell_2").withStyle(ChatFormatting.GRAY));
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_energy_cell_3").withStyle(ChatFormatting.GRAY));
                 }
             });
@@ -280,7 +280,7 @@ public class ModBlocks {
                                             Consumer<Component> tooltip, TooltipFlag flag) {
                     tooltip.accept(NihilityAspect.VOID.line());
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_transport_core_1").withStyle(ChatFormatting.DARK_AQUA));
-                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_transport_core_2").withStyle(ChatFormatting.AQUA));
+                    tooltip.accept(Component.translatable("tooltip.templenihility.nihility_transport_core_2").withStyle(ChatFormatting.GRAY));
                     tooltip.accept(Component.translatable("tooltip.templenihility.nihility_transport_core_3").withStyle(ChatFormatting.GRAY));
                 }
             });

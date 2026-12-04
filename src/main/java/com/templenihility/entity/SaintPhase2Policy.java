@@ -10,6 +10,9 @@ public final class SaintPhase2Policy {
     public static final int SPATIAL_SHEAR_INTERVAL_TICKS = 14;
     public static final double COLLAPSE_STASIS_RADIUS = 9.0;
     public static final int COLLAPSE_STASIS_TICKS = 60;
+    public static final double TERMINUS_COLLAPSE_RADIUS = 8.5;
+    public static final int TERMINUS_COLLAPSE_TICKS = 50;
+    public static final int TERMINUS_COLLAPSE_PHASE2_TICKS = 65;
 
     private SaintPhase2Policy() {
     }
@@ -26,5 +29,9 @@ public final class SaintPhase2Policy {
             return false;
         }
         return (currentHealth / maxHealth) >= PHASE2_RESET_HP_RATIO;
+    }
+
+    public static int terminusCollapseTicks(boolean phase2) {
+        return phase2 ? TERMINUS_COLLAPSE_PHASE2_TICKS : TERMINUS_COLLAPSE_TICKS;
     }
 }

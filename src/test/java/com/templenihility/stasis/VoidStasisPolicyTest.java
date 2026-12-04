@@ -56,5 +56,8 @@ class VoidStasisPolicyTest {
         assertTrue(VoidStasisPolicy.shouldApplyDomainViscosity((byte) 4, true, false));
         assertFalse(VoidStasisPolicy.shouldApplyDomainViscosity((byte) 4, true, true));
         assertFalse(VoidStasisPolicy.shouldApplyDomainViscosity((byte) 1, true, false));
+        assertTrue(VoidStasisPolicy.shouldApplyDomainViscosity((byte) 3, true, false));
+        assertFalse(VoidStasisPolicy.shouldHardFreezeMobInZone((byte) 3, false));
+        assertTrue(VoidStasisPolicy.viscosityDragForZone((byte) 3) < VoidStasisPolicy.viscosityDragForZone((byte) 4));
     }
 }

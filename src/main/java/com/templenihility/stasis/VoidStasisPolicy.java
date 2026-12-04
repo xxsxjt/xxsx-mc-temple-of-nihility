@@ -23,6 +23,7 @@ public final class VoidStasisPolicy {
     public static final double GRAND_ENVOY_DOMAIN_RADIUS = 7.5;
     public static final int GRAND_ENVOY_DOMAIN_DURATION_TICKS = 160; // 8s tactical window
     public static final double DOMAIN_MOB_DRAG_FACTOR = 0.84;
+    public static final double COLLAPSE_MOB_DRAG_FACTOR = 0.72;
 
     public static final double MAX_RESTORED_SPEED = 4.0;
     public static final int MAX_ZONES_PER_LEVEL = 48;
@@ -61,7 +62,7 @@ public final class VoidStasisPolicy {
         if (isNihilityBoss) {
             return false;
         }
-        return zoneKind != 4;
+        return zoneKind != 4 && zoneKind != 3;
     }
 
     /**
@@ -69,7 +70,12 @@ public final class VoidStasisPolicy {
      * spatial viscosity drag (slowed but still able to lunge and fight back).
      */
     public static boolean shouldApplyDomainViscosity(byte zoneKind, boolean isMob, boolean isNihilityBoss) {
-        return zoneKind == 4 && isMob && !isNihilityBoss;
+        return (zoneKind == 4 || zoneKind == 3) && isMob && !isNihilityBoss;
+    }
+
+
+    public static double viscosityDragForZone(byte zoneKind) {
+        return zoneKind == 3 ? COLLAPSE_MOB_DRAG_FACTOR : DOMAIN_MOB_DRAG_FACTOR;
     }
 
     /**

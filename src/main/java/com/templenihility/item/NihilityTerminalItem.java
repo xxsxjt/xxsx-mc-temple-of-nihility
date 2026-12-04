@@ -75,7 +75,7 @@ public class NihilityTerminalItem extends Item {
         tooltip.accept(Component.translatable("tooltip.templenihility.nihility_terminal").withStyle(ChatFormatting.DARK_AQUA));
         readBoundPos(stack).ifPresentOrElse(
             pos -> tooltip.accept(Component.translatable("tooltip.templenihility.nihility_terminal_bound",
-                readDimension(stack), pos.getX(), pos.getY(), pos.getZ()).withStyle(ChatFormatting.AQUA)),
+                readDimension(stack), pos.getX(), pos.getY(), pos.getZ()).withStyle(ChatFormatting.WHITE)),
             () -> tooltip.accept(Component.translatable("tooltip.templenihility.nihility_terminal_unbound").withStyle(ChatFormatting.GRAY))
         );
     }

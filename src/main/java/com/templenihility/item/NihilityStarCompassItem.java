@@ -36,7 +36,7 @@ public class NihilityStarCompassItem extends NihilityTooltipItem {
         ItemStack stack = player.getItemInHand(hand);
         if (!serverLevel.dimension().equals(Level.OVERWORLD)) {
             player.sendOverlayMessage(Component.translatable("message.templenihility.star_compass.wrong_dimension")
-                .withStyle(ChatFormatting.RED));
+                .withStyle(ChatFormatting.GRAY));
             player.getCooldowns().addCooldown(stack, StarCompassPolicy.COOLDOWN_NOT_FOUND_TICKS);
             return InteractionResult.SUCCESS_SERVER;
         }
@@ -56,13 +56,13 @@ public class NihilityStarCompassItem extends NihilityTooltipItem {
             player.getBlockX(), player.getBlockZ(), found.getX(), found.getZ());
         if (br.band() == ProximityBand.ARRIVED) {
             player.sendOverlayMessage(Component.translatable("message.templenihility.star_compass.arrived",
-                br.horizontalDistance()).withStyle(ChatFormatting.AQUA));
+                br.horizontalDistance()).withStyle(ChatFormatting.WHITE));
         } else {
             Component direction = Component.translatable(br.direction().getTranslationKey());
             boolean near = br.band() == ProximityBand.NEAR;
             String messageKey = near ? "message.templenihility.star_compass.near"
                 : "message.templenihility.star_compass.found";
-            ChatFormatting color = near ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE;
+            ChatFormatting color = near ? ChatFormatting.WHITE : ChatFormatting.GRAY;
             player.sendOverlayMessage(Component.translatable(messageKey, direction, br.horizontalDistance())
                 .withStyle(color));
         }
