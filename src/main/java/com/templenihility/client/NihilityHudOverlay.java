@@ -41,6 +41,37 @@ public final class NihilityHudOverlay {
             graphics.fill(w - 2, 2, w, h - 2, edgeCol);
         }
 
+        // 1b. Subtle achromatic peripheral spatial-shear refraction frame inside Void Stasis / Collapse
+        var zones = ClientStasisZoneState.activeZones();
+        if (!zones.isEmpty()) {
+            var eye = player.getEyePosition();
+            float intensity = SpatialDistortionPolicy.computeProximityIntensity(eye.x, eye.y, eye.z, zones);
+            if (intensity > 0.02F) {
+                boolean collapse = SpatialDistortionPolicy.isNearCollapseZone(eye.x, eye.y, eye.z, zones);
+                int veilAlpha = (int) (intensity * (collapse ? 34.0F : 18.0F));
+                int veilRgb = collapse ? 0x07090D : 0x161B22;
+                int band = collapse ? 10 : 6;
+                int veilCol = withAlpha(veilRgb, veilAlpha);
+                graphics.fill(0, 0, w, band, veilCol);
+                graphics.fill(0, h - band, w, h, veilCol);
+                graphics.fill(0, band, band, h - band, veilCol);
+                graphics.fill(w - band, band, w, h - band, veilCol);
+
+                // Crisp silver optical-refraction hairline + corner shear brackets
+                int lineCol = withAlpha(collapse ? 0xE2E8F0 : 0xCBD5E1, (int) (intensity * (collapse ? 130.0F : 88.0F)));
+                int inset = 4;
+                int corner = 18;
+                graphics.fill(inset, inset, inset + corner, inset + 1, lineCol);
+                graphics.fill(inset, inset, inset + 1, inset + corner, lineCol);
+                graphics.fill(w - inset - corner, inset, w - inset, inset + 1, lineCol);
+                graphics.fill(w - inset - 1, inset, w - inset, inset + corner, lineCol);
+                graphics.fill(inset, h - inset - 1, inset + corner, h - inset, lineCol);
+                graphics.fill(inset, h - inset - corner, inset + 1, h - inset, lineCol);
+                graphics.fill(w - inset - corner, h - inset - 1, w - inset, h - inset, lineCol);
+                graphics.fill(w - inset - 1, h - inset - corner, w - inset, h - inset, lineCol);
+            }
+        }
+
         if (!NihilityHudState.shouldRenderBar(player) && NihilityHudState.power() >= 0) {
             return;
         }

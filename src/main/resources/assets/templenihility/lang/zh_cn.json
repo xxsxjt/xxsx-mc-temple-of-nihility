@@ -640,5 +640,17 @@
   "message.templenihility.stripping_stage_quiescence": "剥离仪式 [2/4]：归寂 — 抽空燃火与生息",
   "message.templenihility.stripping_stage_void": "剥离仪式 [3/4]：虚空 — 局部空间时间完全定格",
   "message.templenihility.stripping_stage_nihility": "剥离仪式 [4/4]：虚无 — 收束存在归零",
-  "message.templenihility.stripping_complete": "四阶剥离仪式完成：「归零摆」已在祭坛上方凝结成器"
+  "message.templenihility.stripping_complete": "四阶剥离仪式完成：「归零摆」已在祭坛上方凝结成器",
+  "guide.templenihility.page.21.title": "虚空静滞与残柱",
+  "guide.templenihility.page.21.body": "静滞锚柱（右击/红石）与静滞折镜会展开 3D 空间折射球域。\n\n域内箭矢、落沙与掉落物被定格于半空并保存动量；解封瞬间按原速继续。\n\n荒野地表会自然生成斜切的「野外静滞残柱」，基座前藏有遗物补给桶。",
+  "guide.templenihility.page.22.title": "存在刻度与归零摆",
+  "guide.templenihility.page.22.body": "存在刻度允许在透支时短暂滑入负存在（-50~0），使你在低存量下仍可强行释放虚无权能，但会伴随存在剥离警示。\n\n归零摆可持续记录世界中的最近事件：短按回溯最近一次方块变化或爆炸，潜行右击则将自身拉回 3 秒前的坐标与生命。",
+  "guide.templenihility.page.23.title": "四阶剥离仪式与坍缩",
+  "guide.templenihility.page.23.body": "在归零祭坛上进行仪式会依次经历：物质→热量→虚空静滞→虚无静寂 四阶段剥离，将目标锻造成无色归零造物。\n\n虚无圣者在生命低于 50% 时会展开 9 格「空间坍缩」：无色黑曜折射穹顶与双剪切环冻结周围飞行物，需冷静绕场破局。",
+  "advancement.templenihility.stasis_field.title": "冻结的轨迹",
+  "advancement.templenihility.stasis_field.desc": "获得静滞锚柱或静滞折镜，首次在空间中凝滞时间与动量。",
+  "advancement.templenihility.zero_pendulum.title": "因果回摆",
+  "advancement.templenihility.zero_pendulum.desc": "铸造归零摆，使已发生的破坏或坠落归于未曾发生。",
+  "advancement.templenihility.stripping_ritual.title": "四重剥离",
+  "advancement.templenihility.stripping_ritual.desc": "经由归零祭坛的四阶剥离仪式，取得归零之印。"
 }

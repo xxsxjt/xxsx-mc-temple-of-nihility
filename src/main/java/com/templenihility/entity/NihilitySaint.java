@@ -242,7 +242,8 @@ public class NihilitySaint extends NihilityCreature {
         if (SaintPhase2Policy.shouldEnterPhase2(getHealth(), getMaxHealth(), isSwordLiberation())) {
             entityData.set(DATA_SWORD_LIBERATION, true);
             VoidStasisManager.addTimedZone(level, position(),
-                SaintPhase2Policy.COLLAPSE_STASIS_RADIUS, SaintPhase2Policy.COLLAPSE_STASIS_TICKS);
+                SaintPhase2Policy.COLLAPSE_STASIS_RADIUS, SaintPhase2Policy.COLLAPSE_STASIS_TICKS,
+                com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE);
             level.playSound(null, getX(), getY(), getZ(),
                 SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.25F, 0.48F);
             for (int i = 0; i < 12; i++) {

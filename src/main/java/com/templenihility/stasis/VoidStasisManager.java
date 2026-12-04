@@ -1,8 +1,11 @@
 package com.templenihility.stasis;
 
 import com.templenihility.block.StasisAnchorBlock;
+import com.templenihility.client.SpatialDistortionPolicy;
 import com.templenihility.entity.NihilitySaint;
 import com.templenihility.init.ModParticles;
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.StasisZoneSyncPayload;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,10 +17,10 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -37,16 +40,25 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * Entities inside any zone preserve their momentum, gravity flag, falling-block timer,
  * item lifetime, and fire duration; the exact tick they exit or the zone closes, their
  * original velocity resumes seamlessly.
+ *
+ * <p>Also automatically wakes up active Stasis Anchors embedded in naturally generated
+ * Wilderness Stasis Remnants (or reloaded chunks) when players walk near, and syncs
+ * active zone geometries to nearby clients for 3D world-space Spatial Distortion rendering.
  */
 public final class VoidStasisManager {
     private static final Map<ResourceKey<Level>, List<TimedZone>> TIMED_ZONES = new HashMap<>();
     private static final Map<ResourceKey<Level>, Map<BlockPos, Double>> ANCHOR_ZONES = new HashMap<>();
     private static final Map<ResourceKey<Level>, Map<UUID, FrozenRecord>> FROZEN = new HashMap<>();
+    private static final Map<UUID, Integer> LAST_SYNCED_COUNT = new HashMap<>();
 
     private VoidStasisManager() {
     }
 
     public static void addTimedZone(ServerLevel level, Vec3 center, double radius, int durationTicks) {
+        addTimedZone(level, center, radius, durationTicks, SpatialDistortionPolicy.KIND_LENS);
+    }
+
+    public static void addTimedZone(ServerLevel level, Vec3 center, double radius, int durationTicks, byte kind) {
         if (durationTicks <= 0 || radius <= 0.0) {
             return;
         }
@@ -55,7 +67,7 @@ public final class VoidStasisManager {
             list.remove(0);
         }
         long expiresAt = level.getGameTime() + durationTicks;
-        list.add(new TimedZone(center, radius, expiresAt));
+        list.add(new TimedZone(center, radius, expiresAt, kind));
     }
 
     public static void registerAnchor(ServerLevel level, BlockPos pos, double radius) {
@@ -98,6 +110,7 @@ public final class VoidStasisManager {
         TIMED_ZONES.clear();
         ANCHOR_ZONES.clear();
         FROZEN.clear();
+        LAST_SYNCED_COUNT.clear();
     }
 
     public static void levelTick(LevelTickEvent.Post event) {
@@ -107,7 +120,18 @@ public final class VoidStasisManager {
         ResourceKey<Level> dim = level.dimension();
         long now = level.getGameTime();
 
+        // Auto-wake naturally generated Wilderness Stasis Remnants & reloaded Stasis Anchors near players
+        if (now % 40L == 0L && !level.players().isEmpty()) {
+            discoverNearbyWorldgenAnchors(level);
+        }
+
         List<ActiveZone> activeZones = collectAndPruneZones(level, dim, now);
+
+        // Sync active spatial-distortion shells to nearby clients every 10 ticks
+        if (now % 10L == 0L && !level.players().isEmpty()) {
+            syncZonesToPlayers(level, activeZones);
+        }
+
         Map<UUID, FrozenRecord> frozenMap = FROZEN.computeIfAbsent(dim, k -> new HashMap<>());
         if (activeZones.isEmpty() && frozenMap.isEmpty()) {
             return;
@@ -166,6 +190,52 @@ public final class VoidStasisManager {
         }
     }
 
+    private static void discoverNearbyWorldgenAnchors(ServerLevel level) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        Map<BlockPos, Double> anchors = ANCHOR_ZONES.computeIfAbsent(level.dimension(), k -> new HashMap<>());
+        for (ServerPlayer player : level.players()) {
+            BlockPos center = player.blockPosition();
+            for (int dx = -12; dx <= 12; dx++) {
+                for (int dz = -12; dz <= 12; dz++) {
+                    for (int dy = -4; dy <= 6; dy++) {
+                        cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                        if (!level.isLoaded(cursor)) {
+                            continue;
+                        }
+                        BlockState state = level.getBlockState(cursor);
+                        if (state.getBlock() instanceof StasisAnchorBlock && state.getValue(StasisAnchorBlock.ACTIVE)) {
+                            anchors.putIfAbsent(cursor.immutable(), VoidStasisPolicy.ANCHOR_RADIUS);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void syncZonesToPlayers(ServerLevel level, List<ActiveZone> activeZones) {
+        double rangeSq = SpatialDistortionPolicy.SYNC_RANGE_BLOCKS * SpatialDistortionPolicy.SYNC_RANGE_BLOCKS;
+        for (ServerPlayer player : level.players()) {
+            List<StasisZoneSyncPayload.ZoneEntry> nearby = new ArrayList<>();
+            for (ActiveZone zone : activeZones) {
+                double dx = zone.center.x - player.getX();
+                double dy = zone.center.y - player.getY();
+                double dz = zone.center.z - player.getZ();
+                if (dx * dx + dy * dy + dz * dz <= rangeSq) {
+                    nearby.add(new StasisZoneSyncPayload.ZoneEntry(
+                        zone.center.x, zone.center.y, zone.center.z, (float) zone.radius, zone.kind));
+                    if (nearby.size() >= SpatialDistortionPolicy.MAX_SYNCED_ZONES) {
+                        break;
+                    }
+                }
+            }
+            int prev = LAST_SYNCED_COUNT.getOrDefault(player.getUUID(), 0);
+            if (!nearby.isEmpty() || prev > 0) {
+                NihilityNetwork.syncStasisZones(player, nearby);
+                LAST_SYNCED_COUNT.put(player.getUUID(), nearby.size());
+            }
+        }
+    }
+
     private static List<ActiveZone> collectAndPruneZones(ServerLevel level, ResourceKey<Level> dim, long now) {
         List<ActiveZone> active = new ArrayList<>();
 
@@ -177,7 +247,7 @@ public final class VoidStasisManager {
                 if (now > z.expiresAt) {
                     it.remove();
                 } else {
-                    active.add(new ActiveZone(z.center, z.radius));
+                    active.add(new ActiveZone(z.center, z.radius, z.kind));
                 }
             }
         }
@@ -196,7 +266,7 @@ public final class VoidStasisManager {
                     it.remove();
                     continue;
                 }
-                active.add(new ActiveZone(Vec3.atCenterOf(pos), e.getValue()));
+                active.add(new ActiveZone(Vec3.atCenterOf(pos), e.getValue(), SpatialDistortionPolicy.KIND_ANCHOR));
             }
         }
         return active;
@@ -280,10 +350,10 @@ public final class VoidStasisManager {
         }
     }
 
-    private record TimedZone(Vec3 center, double radius, long expiresAt) {
+    private record TimedZone(Vec3 center, double radius, long expiresAt, byte kind) {
     }
 
-    private record ActiveZone(Vec3 center, double radius) {
+    private record ActiveZone(Vec3 center, double radius, byte kind) {
     }
 
     private record FrozenRecord(

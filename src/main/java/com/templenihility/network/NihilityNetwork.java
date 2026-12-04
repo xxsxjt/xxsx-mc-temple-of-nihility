@@ -17,6 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public final class NihilityNetwork {
     private static volatile Consumer<NihilityHudPayload> clientHudHandler = p -> {};
     private static volatile Consumer<CombatFeedbackPayload> clientFeedbackHandler = p -> {};
+    private static volatile Consumer<StasisZoneSyncPayload> clientStasisZonesHandler = p -> {};
 
     public static void setClientHudHandler(Consumer<NihilityHudPayload> handler) {
         clientHudHandler = handler != null ? handler : p -> {};
@@ -26,12 +27,21 @@ public final class NihilityNetwork {
         clientFeedbackHandler = handler != null ? handler : p -> {};
     }
 
+    public static void setClientStasisZonesHandler(Consumer<StasisZoneSyncPayload> handler) {
+        clientStasisZonesHandler = handler != null ? handler : p -> {};
+    }
+
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
             .playToServer(VaultSearchPayload.TYPE, VaultSearchPayload.CODEC, NihilityNetwork::handleVaultSearch)
             .playToServer(OpenTerminalPayload.TYPE, OpenTerminalPayload.CODEC, NihilityNetwork::handleOpenTerminal)
             .playToClient(NihilityHudPayload.TYPE, NihilityHudPayload.CODEC, NihilityNetwork::handleHudSync)
-            .playToClient(CombatFeedbackPayload.TYPE, CombatFeedbackPayload.CODEC, NihilityNetwork::handleCombatFeedback);
+            .playToClient(CombatFeedbackPayload.TYPE, CombatFeedbackPayload.CODEC, NihilityNetwork::handleCombatFeedback)
+            .playToClient(StasisZoneSyncPayload.TYPE, StasisZoneSyncPayload.CODEC, NihilityNetwork::handleStasisZones);
+    }
+
+    public static void syncStasisZones(ServerPlayer player, java.util.List<StasisZoneSyncPayload.ZoneEntry> zones) {
+        PacketDistributor.sendToPlayer(player, new StasisZoneSyncPayload(zones));
     }
 
     public static void syncHud(Player player) {
@@ -69,6 +79,10 @@ public final class NihilityNetwork {
 
     private static void handleCombatFeedback(CombatFeedbackPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> clientFeedbackHandler.accept(payload));
+    }
+
+    private static void handleStasisZones(StasisZoneSyncPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> clientStasisZonesHandler.accept(payload));
     }
 
     private static void handleVaultSearch(VaultSearchPayload payload, IPayloadContext context) {

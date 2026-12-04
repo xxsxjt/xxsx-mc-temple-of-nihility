@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '1.2.0'
+version = '0.4.0-beta.1'
 group = 'com.templenihility'
 base.archivesName = 'temple-of-nihility-neoforge-26.1.2'
 
@@ -324,7 +324,7 @@ def verifyExplorationDefinitions = tasks.register('verifyExplorationDefinitions'
         if (complex.type != 'minecraft:chest' || !complexItems.containsAll(complexRequired)) {
             throw new GradleException("Nihility complex relic cache is missing progression entries: ${complexRequired - complexItems}")
         }
-        def extraTables = ['nihility_armory.json', 'nihility_arcane_study.json', 'nihility_vault_stash.json']
+        def extraTables = ['nihility_armory.json', 'nihility_arcane_study.json', 'nihility_vault_stash.json', 'stasis_remnant.json']
         extraTables.each { fileName ->
             def f = file("src/main/resources/data/templenihility/loot_table/chests/${fileName}")
             if (!f.exists()) {
@@ -343,7 +343,8 @@ def verifyAdvancementDefinitions = tasks.register('verifyAdvancementDefinitions'
         'root', 'discover_landmark', 'obtain_star_compass', 'relic_hunter',
         'build_altar', 'refine_crystal', 'inscribe_rune', 'void_vault_network',
         'forge_nihility_core', 'stillstone_initiate', 'rift_adept', 'nihility_regalia',
-        'defeat_grand_envoy', 'vanquish_saint', 'abyssal_catalyst'
+        'defeat_grand_envoy', 'vanquish_saint', 'abyssal_catalyst',
+        'stasis_field', 'zero_pendulum', 'stripping_ritual'
     ]
     def advancementDirectory = file('src/main/resources/data/templenihility/advancement/templenihility')
     def advancementFiles = advancementIds.collect { id -> new File(advancementDirectory, "${id}.json") }

@@ -87,7 +87,7 @@ public class VoidSpellRenderer extends EntityRenderer<VoidSpellEntity, VoidSpell
             case AEGIS_SHIELD -> 0xB8D8DEE6;
             case MONOLITH_PILLAR -> state.dropping ? 0xC0EEF2F6 : 0xA8C8D0DA;
             case CRYSTAL_BOLT -> 0xA8D4DCE4;
-            default -> state.returning ? 0xEEB5F8FF : 0xEE7CEEFF;
+            default -> state.returning ? 0xCCDCE4EC : 0xB8C8D2DC;
         };
         poseStack.scale(1.06f, 1.06f, 1.06f);
         submitNodeCollector.order(1).submitModel(

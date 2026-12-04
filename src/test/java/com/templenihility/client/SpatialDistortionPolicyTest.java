@@ -1,0 +1,74 @@
+package com.templenihility.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.templenihility.client.SpatialDistortionPolicy.ZoneView;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class SpatialDistortionPolicyTest {
+
+    @Test
+    void fresnelAlphaPeaksAtGrazingRimAndThinsAtCenter() {
+        float center = SpatialDistortionPolicy.computeFresnelAlpha(1.0, 0.03F, 0.28F);
+        float mid = SpatialDistortionPolicy.computeFresnelAlpha(0.5, 0.03F, 0.28F);
+        float rim = SpatialDistortionPolicy.computeFresnelAlpha(0.0, 0.03F, 0.28F);
+
+        assertEquals(0.03F, center, 1e-4F);
+        assertEquals(0.28F, rim, 1e-4F);
+        assertTrue(mid > center && mid < rim, "Mid angle should interpolate smoothly between center and rim");
+    }
+
+    @Test
+    void tiltedRingPointsStayExactSphereRadius() {
+        double r = 6.0;
+        for (int i = 0; i < 16; i++) {
+            double angle = (Math.PI * 2.0 * i) / 16.0;
+            float[] p = SpatialDistortionPolicy.computeTiltedRingPoint(angle, r, 0.68, 1.25);
+            double dist = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+            assertEquals(r, dist, 1e-3, "Every tilted shear-ring vertex must lie cleanly on sphere radius");
+        }
+    }
+
+    @Test
+    void proximityIntensityHandlesInsideMarginAndFarAway() {
+        List<ZoneView> zones = List.of(new ZoneView(10.0, 64.0, 10.0, 6.0F, SpatialDistortionPolicy.KIND_ANCHOR));
+
+        float inside = SpatialDistortionPolicy.computeProximityIntensity(10.0, 64.0, 10.0, zones);
+        float boundary = SpatialDistortionPolicy.computeProximityIntensity(15.9, 64.0, 10.0, zones);
+        float outsideMargin = SpatialDistortionPolicy.computeProximityIntensity(17.0, 64.0, 10.0, zones);
+        float far = SpatialDistortionPolicy.computeProximityIntensity(30.0, 64.0, 10.0, zones);
+
+        assertTrue(inside >= 0.7F && inside <= 1.0F);
+        assertTrue(boundary > inside, "Crossing boundary should peak refractive edge sensation");
+        assertTrue(outsideMargin > 0.0F && outsideMargin < inside);
+        assertEquals(0.0F, far, 1e-5F);
+    }
+
+    @Test
+    void colorsRemainStrictlyAchromaticZeroPurpleOrNeon() {
+        for (byte kind : new byte[] {
+                SpatialDistortionPolicy.KIND_ANCHOR,
+                SpatialDistortionPolicy.KIND_LENS,
+                SpatialDistortionPolicy.KIND_RITUAL,
+                SpatialDistortionPolicy.KIND_COLLAPSE }) {
+            int[] shell = SpatialDistortionPolicy.shellRgbForKind(kind);
+            int[] ring = SpatialDistortionPolicy.ringRgbForKind(kind);
+            int shellSpread = Math.max(shell[0], Math.max(shell[1], shell[2]))
+                - Math.min(shell[0], Math.min(shell[1], shell[2]));
+            int ringSpread = Math.max(ring[0], Math.max(ring[1], ring[2]))
+                - Math.min(ring[0], Math.min(ring[1], ring[2]));
+            assertTrue(shellSpread <= 28, "Shell palette must stay strictly achromatic/slate for kind=" + kind);
+            assertTrue(ringSpread <= 28, "Ring palette must stay strictly achromatic/silver for kind=" + kind);
+        }
+    }
+
+    @Test
+    void detectsSaintCollapseProximity() {
+        List<ZoneView> collapse = List.of(new ZoneView(0.0, 70.0, 0.0, 9.0F, SpatialDistortionPolicy.KIND_COLLAPSE));
+        assertTrue(SpatialDistortionPolicy.isNearCollapseZone(4.0, 70.0, 0.0, collapse));
+        assertFalse(SpatialDistortionPolicy.isNearCollapseZone(25.0, 70.0, 0.0, collapse));
+    }
+}

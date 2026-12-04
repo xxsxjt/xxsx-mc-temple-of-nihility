@@ -453,7 +453,8 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
                 if (altar.strippingTicks == 1 || altar.strippingTicks % 18 == 0) {
                     VoidStasisManager.addTimedZone(serverLevel, center,
                         AltarStrippingRitualPolicy.VOID_STAGE_STASIS_RADIUS,
-                        AltarStrippingRitualPolicy.VOID_STAGE_STASIS_REFRESH_TICKS);
+                        AltarStrippingRitualPolicy.VOID_STAGE_STASIS_REFRESH_TICKS,
+                        com.templenihility.client.SpatialDistortionPolicy.KIND_RITUAL);
                 }
                 if (altar.strippingTicks % 6 == 0) {
                     double angle = altar.strippingTicks * 0.22;

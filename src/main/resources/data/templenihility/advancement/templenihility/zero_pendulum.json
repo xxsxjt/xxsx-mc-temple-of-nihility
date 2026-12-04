@@ -1,0 +1,27 @@
+{
+  "parent": "templenihility:templenihility/stasis_field",
+  "display": {
+    "icon": {
+      "id": "templenihility:zero_pendulum"
+    },
+    "title": {
+      "translate": "advancement.templenihility.zero_pendulum.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.zero_pendulum.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtain_pendulum": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:zero_pendulum"
+          }
+        ]
+      }
+    }
+  }
+}
