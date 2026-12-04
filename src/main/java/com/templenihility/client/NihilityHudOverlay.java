@@ -56,16 +56,16 @@ public final class NihilityHudOverlay {
         boolean negativeDomain = power < 0;
         boolean lowEnergy = CombatFeedbackPolicy.isLowEnergy(power, maxPower);
         boolean flashing = NihilityHudState.energyFlashTicks() > 0;
-        int bgCol = withAlpha(0x090B0E, (int) (alpha * 208.0F));
-        int borderRgb = flashing ? 0xE2E8F0 : (lowEnergy ? 0xBE123C : 0x475569);
-        int borderCol = withAlpha(borderRgb, (int) (alpha * 225.0F));
+        int bgCol = withAlpha(negativeDomain ? 0x050608 : 0x0A0C0F, (int) (alpha * 212.0F));
+        int borderRgb = (flashing || negativeDomain) ? 0xF8FAFC : (lowEnergy ? 0x94A3B8 : 0x475569);
+        int borderCol = withAlpha(borderRgb, (int) (alpha * 230.0F));
 
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, bgCol);
         graphics.outline(x, y, BAR_WIDTH, BAR_HEIGHT, borderCol);
 
-        // Energy numeric readout (left)
-        String energyText = negativeDomain ? power + " / " + maxPower : power + "/" + maxPower;
-        int labelCol = withAlpha(flashing ? 0xFFFFFF : (lowEnergy ? 0xFDA4AF : 0xE2E8F0), (int) (alpha * 245.0F));
+        // Existence Scale numeric readout (achromatic monochrome)
+        String energyText = negativeDomain ? power + " / 0" : power + "/" + maxPower;
+        int labelCol = withAlpha(flashing || negativeDomain ? 0xFFFFFF : (lowEnergy ? 0xCBD5E1 : 0xE2E8F0), (int) (alpha * 248.0F));
         graphics.text(font, energyText, x + 5, y + 4, labelCol, false);
 
         // Compact active state badge (right side of bar header)
@@ -97,23 +97,36 @@ public final class NihilityHudOverlay {
             int tw = font.width(tag);
             graphics.text(font, tag, x + BAR_WIDTH - tw - 4, y + 4,
                 withAlpha(0xFCA5A5, (int) (alpha * 240.0F)), false);
+        } else if (negativeDomain) {
+            String negTag = Component.translatable("hud.templenihility.negative_existence").getString();
+            int tw = font.width(negTag);
+            graphics.text(font, negTag, x + BAR_WIDTH - tw - 4, y + 4,
+                withAlpha(0xCBD5E1, (int) (alpha * 245.0F)), false);
         } else if (NihilityHudState.wardCooldownTicks() == 0) {
             graphics.fill(x + BAR_WIDTH - 8, y + 6, x + BAR_WIDTH - 5, y + 9,
-                withAlpha(0xC4B5FD, (int) (alpha * 230.0F)));
+                withAlpha(0xE2E8F0, (int) (alpha * 230.0F)));
         }
 
-        // Crisp 3px void-energy progress bar with cold-white sheen
+        // Pure achromatic Existence Scale bar (zero purple / zero magic color)
         int trackX = x + 4;
         int trackY = y + BAR_HEIGHT - 6;
         int trackW = BAR_WIDTH - 8;
-        graphics.fill(trackX, trackY, trackX + trackW, trackY + 3, withAlpha(0x1E293B, (int) (alpha * 220.0F)));
-        float ratio = (float) Math.min(1.0, Math.abs((double) power) / maxPower);
-        int fillW = (int) Math.round(trackW * ratio);
-        if (fillW > 0) {
-            int fillCore = negativeDomain ? 0xFFE11D48 : (flashing ? 0xDDD6FE : (lowEnergy ? 0xE11D48 : 0x8B5CF6));
-            graphics.fill(trackX, trackY, trackX + fillW, trackY + 3, withAlpha(fillCore, (int) (alpha * 245.0F)));
-            graphics.fill(trackX, trackY, trackX + fillW, trackY + 1,
-                withAlpha(negativeDomain ? 0xFFA855F7 : 0xF8FAFC, (int) (alpha * 230.0F)));
+        graphics.fill(trackX, trackY, trackX + trackW, trackY + 3, withAlpha(0x1E293B, (int) (alpha * 225.0F)));
+        if (negativeDomain) {
+            float negRatio = (float) Math.min(1.0, Math.abs((double) power) / 50.0);
+            int fillW = Math.max(2, (int) Math.round(trackW * negRatio));
+            int startX = trackX + trackW - fillW;
+            graphics.fill(startX, trackY, trackX + trackW, trackY + 3, withAlpha(0x475569, (int) (alpha * 245.0F)));
+            graphics.fill(startX, trackY, trackX + trackW, trackY + 1, withAlpha(0xFFFFFF, (int) (alpha * 250.0F)));
+            graphics.fill(trackX + trackW - 1, trackY - 1, trackX + trackW, trackY + 4, withAlpha(0xFFFFFF, (int) (alpha * 255.0F)));
+        } else {
+            float ratio = (float) Math.min(1.0, (double) power / maxPower);
+            int fillW = (int) Math.round(trackW * ratio);
+            if (fillW > 0) {
+                int fillCore = flashing ? 0xFFFFFF : (lowEnergy ? 0x64748B : 0xCBD5E1);
+                graphics.fill(trackX, trackY, trackX + fillW, trackY + 3, withAlpha(fillCore, (int) (alpha * 245.0F)));
+                graphics.fill(trackX, trackY, trackX + fillW, trackY + 1, withAlpha(0xF8FAFC, (int) (alpha * 240.0F)));
+            }
         }
 
         // 2. Stacked coalesced combat micro-toasts directly above the energy bar (max 3)
@@ -138,7 +151,7 @@ public final class NihilityHudOverlay {
             graphics.text(font, label, x + 5, toastY + 3, withAlpha(0xF1F5F9, (int) (ta * 250.0F)), false);
             if (!delta.isEmpty()) {
                 int dw = font.width(delta);
-                int dRgb = entry.energyDelta() > 0 ? 0xC4B5FD : 0x94A3B8;
+                int dRgb = entry.energyDelta() > 0 ? 0xF1F5F9 : 0x94A3B8;
                 graphics.text(font, delta, x + toastW - dw - 4, toastY + 3,
                     withAlpha(dRgb, (int) (ta * 245.0F)), false);
             }

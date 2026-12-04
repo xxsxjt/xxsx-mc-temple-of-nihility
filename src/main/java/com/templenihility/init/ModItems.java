@@ -94,6 +94,9 @@ public class ModItems {
     public static final DeferredItem<Item> STASIS_LENS = ITEMS.register("stasis_lens",
         id -> new StasisLensItem(itemProperties(id).stacksTo(1).rarity(Rarity.RARE)));
 
+    public static final DeferredItem<Item> ZERO_PENDULUM = ITEMS.register("zero_pendulum",
+        id -> new ZeroPendulumItem(itemProperties(id).stacksTo(1).rarity(Rarity.RARE)));
+
     public static final DeferredItem<Item> NIHILITY_NEGATIVE_MASS_CHARM = ITEMS.register("nihility_negative_mass_charm",
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(1).rarity(Rarity.EPIC),
             true, "tooltip.templenihility.nihility_negative_mass_charm", NihilityAspect.CHAOS));
