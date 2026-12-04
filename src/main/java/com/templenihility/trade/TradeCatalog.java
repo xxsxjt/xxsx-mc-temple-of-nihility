@@ -64,6 +64,7 @@ public final class TradeCatalog {
             ench("sharpness", 4), ench("efficiency", 3), ench("unbreaking", 3)),
         plain(3, "nihility_crystal", 2, "nihility_vault_expansion", 1),
         plain(3, "nihility_crystal", 2, "nihility_wayfinder", 1),
+        plain(3, "nihility_crystal", 3, "stasis_lens", 1),
         plain(3, "nihility_crystal", 3, "nihility_siphon_ring", 1),
 
         // Tier 4 (Crystals <= 4): Void-Tempered Rift Blade, Shade core armor & tactical Curios
@@ -78,6 +79,8 @@ public final class TradeCatalog {
             ench("sharpness", 4), ench("sweeping_edge", 2), ench("unbreaking", 3)),
         plain(4, "nihility_crystal", 3, "nihility_rift_ring", 1),
         plain(4, "nihility_crystal", 3, "nihility_aegis_charm", 1),
+        plain(4, "nihility_crystal", 4, "stasis_anchor_block", 1),
+        plain(4, "nihility_crystal", 4, "nihility_zeroing_seal", 1),
         plain(4, "nihility_crystal", 4, "nihility_pearl_belt", 1),
         plain(4, "nihility_crystal", 4, "nihility_sentinel_eye", 1),
 
@@ -85,6 +88,7 @@ public final class TradeCatalog {
         plain(5, "nihility_crystal", 4, "minecraft:totem_of_undying", 1),
         plain(5, "nihility_crystal", 4, "nihility_star_compass", 1),
         plain(5, "nihility_crystal", 4, "nihility_trader_seal", 1),
+        plain(5, "nihility_crystal", 5, "zero_pendulum", 1),
         plain(5, "nihility_crystal", 5, "minecraft:enchanted_golden_apple", 2),
         gear(5, "nihility_crystal", 5, "rift_blade",
             ench("sharpness", 5), ench("looting", 3), ench("sweeping_edge", 3),

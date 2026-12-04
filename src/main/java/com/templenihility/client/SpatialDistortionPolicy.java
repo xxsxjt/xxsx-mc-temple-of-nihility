@@ -157,4 +157,40 @@ public final class SpatialDistortionPolicy {
             default -> new int[] { 214, 224, 236 };
         };
     }
+
+    /**
+     * Computes acoustic vacuum volume multiplier in [0.18, 1.0] when standing inside or near
+     * a Void Stasis dome or T5 Saint Phase 2 Spatial Collapse ("不是更吵，而是骤然变静").
+     */
+    public static float computeAcousticDampening(float proximityIntensity, boolean collapse) {
+        float clamped = Math.max(0.0F, Math.min(1.0F, proximityIntensity));
+        if (clamped <= 0.10F) {
+            return 1.0F;
+        }
+        float floor = collapse ? 0.18F : 0.42F;
+        float t = (clamped - 0.10F) / 0.90F;
+        return 1.0F - t * (1.0F - floor);
+    }
+
+    /**
+     * Computes subtle vacuum pitch drop in [0.86, 1.0] inside stasis/collapse domains.
+     */
+    public static float computeAcousticPitchScale(float proximityIntensity, boolean collapse) {
+        float clamped = Math.max(0.0F, Math.min(1.0F, proximityIntensity));
+        if (clamped <= 0.15F) {
+            return 1.0F;
+        }
+        float floor = collapse ? 0.86F : 0.93F;
+        return 1.0F - clamped * (1.0F - floor);
+    }
+
+    /**
+     * Never dampen UI or MASTER channels so menus and key cues remain crisp.
+     */
+    public static boolean shouldDampenSoundSource(String sourceName) {
+        if (sourceName == null) {
+            return false;
+        }
+        return !("UI".equals(sourceName) || "MASTER".equals(sourceName) || "VOICE".equals(sourceName));
+    }
 }

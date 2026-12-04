@@ -1,6 +1,9 @@
 package com.templenihility.world;
 
 import com.templenihility.TempleNihilityMod;
+import com.templenihility.block.StasisAnchorBlock;
+import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.stasis.VoidStasisPolicy;
 import com.templenihility.blockentity.NihilityVaultBlockEntity;
 import com.templenihility.config.ModConfig;
 import com.templenihility.init.ModBlocks;
@@ -758,6 +761,7 @@ public class TempleGenerator {
         }
 
         f.decorateThemeAccents(-size, size, 1, 7, -size, size);
+        applySpatialCleavageCorner(f, size, -size, 4);
 
         // Temple residents & defenders
         f.spawn(-4, 1, -1, 14, ModEntities.NIHILITY_BELIEVER.get(), Math.max(75, ModConfig.BELIEVER_SPAWN_CHANCE.get()));
@@ -953,6 +957,7 @@ public class TempleGenerator {
         carveSecretSubCrypt(f, 0, -2, VAULT_STASH_LOOT, COMPLEX_RELICS_LOOT);
 
         f.decorateThemeAccents(-14, 14, 1, 8, -14, 14);
+        applySpatialCleavageCorner(f, 14, -4, 4);
 
         // Complex guardians (full tiered roster!)
         f.spawn(-2, 1, -8, 16, ModEntities.NIHILITY_BELIEVER.get(), 80);
@@ -971,6 +976,39 @@ public class TempleGenerator {
             case CHALLENGE_COURT -> Math.abs(x) == 4 && (z == 7 || z == 15);
             default -> false;
         };
+    }
+
+    /**
+     * Carves a razor-clean oblique spatial-cleavage corner out of the upper outer roof/wall,
+     * suspends cleaved stone/basalt debris permanently mid-air, and embeds an active Stasis Anchor
+     * so approaching players awaken a 3D Refractive Spatial Distortion Dome around the cleaved corner.
+     */
+    private static void applySpatialCleavageCorner(StructureFrame f, int cornerX, int cornerZ, int cutBaseY) {
+        for (int lx = cornerX - TempleCleavagePolicy.CUT_SPAN; lx <= cornerX + 1; lx++) {
+            for (int lz = cornerZ - 1; lz <= cornerZ + TempleCleavagePolicy.CUT_SPAN; lz++) {
+                for (int ly = cutBaseY; ly <= cutBaseY + TempleCleavagePolicy.CUT_MAX_HEIGHT_OFFSET; ly++) {
+                    if (TempleCleavagePolicy.isWithinCleavageCut(lx, ly, lz, cornerX, cornerZ, cutBaseY)) {
+                        f.put(lx, ly, lz, Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+        }
+        int[] anchor = TempleCleavagePolicy.anchorLocalPos(cornerX, cornerZ, cutBaseY);
+        BlockState activeAnchor = ModBlocks.STASIS_ANCHOR.get()
+            .defaultBlockState()
+            .setValue(StasisAnchorBlock.ACTIVE, true);
+        f.put(anchor[0], anchor[1], anchor[2], activeAnchor);
+        if (f.level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            BlockPos worldAnchor = f.map(anchor[0], anchor[1], anchor[2]);
+            if (isInside(f.bounds, worldAnchor)) {
+                VoidStasisManager.registerAnchor(serverLevel, worldAnchor, VoidStasisPolicy.ANCHOR_RADIUS);
+            }
+        }
+        BlockState basalt = ModBlocks.NIHILITY_BRICKS.get().defaultBlockState();
+        BlockState cracked = ModBlocks.CRACKED_NIHILITY_BRICKS.get().defaultBlockState();
+        for (TempleCleavagePolicy.FragmentOffset off : TempleCleavagePolicy.suspendedFragments()) {
+            f.put(cornerX + off.dx(), cutBaseY + off.dy(), cornerZ + off.dz(), off.basalt() ? basalt : cracked);
+        }
     }
 
     private static void buildComplexRoof(StructureFrame f, int minX, int maxX, int minZ, int maxZ, int roofY, boolean tall) {
