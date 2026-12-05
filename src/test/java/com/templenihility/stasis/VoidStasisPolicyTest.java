@@ -67,4 +67,13 @@ class VoidStasisPolicyTest {
         assertTrue(VoidStasisPolicy.isStasisImmuneNihilityEntity(false, true));
         assertFalse(VoidStasisPolicy.isStasisImmuneNihilityEntity(false, false));
     }
+
+    @Test
+    void negativeExistenceExpandsStasisLensRadiusAndDuration() {
+        assertEquals(VoidStasisPolicy.LENS_RADIUS, VoidStasisPolicy.lensRadiusForPower(0), 1e-6);
+        assertEquals(VoidStasisPolicy.LENS_RADIUS, VoidStasisPolicy.lensRadiusForPower(20), 1e-6);
+        assertEquals(VoidStasisPolicy.LENS_OVERDRAFT_RADIUS, VoidStasisPolicy.lensRadiusForPower(-1), 1e-6);
+        assertEquals(VoidStasisPolicy.LENS_DURATION_TICKS, VoidStasisPolicy.lensDurationForPower(10));
+        assertEquals(VoidStasisPolicy.LENS_OVERDRAFT_DURATION_TICKS, VoidStasisPolicy.lensDurationForPower(-16));
+    }
 }

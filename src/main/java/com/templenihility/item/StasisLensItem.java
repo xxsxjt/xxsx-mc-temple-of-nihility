@@ -64,16 +64,25 @@ public class StasisLensItem extends Item {
             ? eye.add(look.scale(VoidStasisPolicy.LENS_SKY_FALLBACK_RANGE))
             : hit.getLocation().add(0.0, 0.8, 0.0);
 
-        VoidStasisManager.addTimedZone(serverLevel, center,
-            VoidStasisPolicy.LENS_RADIUS, VoidStasisPolicy.LENS_DURATION_TICKS);
+        int postPower = VoidPower.get(player);
+        double radius = VoidStasisPolicy.lensRadiusForPower(postPower);
+        int duration = VoidStasisPolicy.lensDurationForPower(postPower);
+        boolean overdraftResonance = postPower < 0;
+        VoidStasisManager.addTimedZone(serverLevel, center, radius, duration);
         player.getCooldowns().addCooldown(stack, VoidStasisPolicy.LENS_COOLDOWN_TICKS);
 
         serverLevel.playSound(null, center.x, center.y, center.z,
-            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.85F, 0.55F);
+            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.85F, overdraftResonance ? 0.46F : 0.55F);
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
             center.x, center.y, center.z, 6, 0.8, 0.6, 0.8, 0.01);
-        NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STASIS_FIELD, -VoidStasisPolicy.LENS_ENERGY_COST, "");
-        player.sendOverlayMessage(Component.translatable("message.templenihility.stasis_lens_cast"));
+        if (overdraftResonance) {
+            serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                center.x, center.y + 0.4, center.z, 4, 0.5, 0.4, 0.5, 0.0);
+        }
+        NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STASIS_FIELD,
+            -VoidStasisPolicy.LENS_ENERGY_COST, overdraftResonance ? "6.0m" : "");
+        player.sendOverlayMessage(Component.translatable(
+            overdraftResonance ? "message.templenihility.stasis_lens_overdraft_cast" : "message.templenihility.stasis_lens_cast"));
         return InteractionResult.SUCCESS;
     }
 }

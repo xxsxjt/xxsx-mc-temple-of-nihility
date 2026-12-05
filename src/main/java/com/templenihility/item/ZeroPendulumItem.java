@@ -46,6 +46,10 @@ public class ZeroPendulumItem extends Item {
         if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.SUCCESS;
         }
+        if (EventRewindManager.isArmed(serverPlayer)) {
+            serverPlayer.sendOverlayMessage(Component.translatable("message.templenihility.zero_pendulum_already_armed"));
+            return InteractionResult.FAIL;
+        }
         EventRewindManager.armWindow(serverPlayer);
         player.getCooldowns().addCooldown(stack, EventRewindPolicy.COOLDOWN_TICKS);
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),

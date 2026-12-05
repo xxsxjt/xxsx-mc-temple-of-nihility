@@ -54,6 +54,7 @@ public final class SpatialDistortionRenderer {
 
             float radius = zone.radius() * SpatialDistortionPolicy.computeBreathingScale(timeSeconds, zone.kind());
             boolean collapse = zone.kind() == SpatialDistortionPolicy.KIND_COLLAPSE;
+            boolean orderDomain = zone.kind() == SpatialDistortionPolicy.KIND_DOMAIN;
             int[] shellRgb = SpatialDistortionPolicy.shellRgbForKind(zone.kind());
             int[] ringRgb = SpatialDistortionPolicy.ringRgbForKind(zone.kind());
 
@@ -93,6 +94,16 @@ public final class SpatialDistortionRenderer {
                     ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 150 : 115, lineWidth * 0.72F);
                 emitLatitudeHalo(pose, consumer, shellRadius, Math.toRadians(-32.0),
                     ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 150 : 115, lineWidth * 0.72F);
+                // Counter-meridian architectural seam for Boss Order Domains & Spatial Collapse
+                if (collapse || orderDomain) {
+                    emitShearRing(pose, consumer, shellRadius * 1.015F, Math.toRadians(-82.0), -spin * 0.45 + 2.1,
+                        ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 175 : 148, lineWidth * 0.78F);
+                }
+                if (orderDomain) {
+                    // Twin parallel equatorial order ring framing T4 Grand Envoy & Gravity Sigil domains
+                    emitLatitudeHalo(pose, consumer, shellRadius * 1.006F, Math.toRadians(6.5),
+                        ringRgb[0], ringRgb[1], ringRgb[2], 185, lineWidth * 0.85F);
+                }
                 // Equatorial spatial-fracture ticks (8 crisp radial needles along the boundary)
                 emitHorizonTicks(pose, consumer, shellRadius, spin * 0.5,
                     ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 230 : 195, lineWidth);

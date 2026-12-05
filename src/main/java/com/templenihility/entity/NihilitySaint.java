@@ -9,6 +9,8 @@ import com.templenihility.challenge.SaintChallengeService;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.init.ModItems;
 import com.templenihility.init.ModParticles;
+import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
@@ -254,6 +256,11 @@ public class NihilitySaint extends NihilityCreature {
             }
             level.sendParticles(ModParticles.ZERO_SIGIL.get(),
                 getX(), getY() + 1.8, getZ(), 6, 1.4, 0.8, 1.4, 0.0);
+            Component collapseMsg = Component.translatable("message.templenihility.saint_phase2_collapse");
+            for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(28.0))) {
+                nearby.sendOverlayMessage(collapseMsg);
+                NihilityNetwork.sendCombatFeedback(nearby, CombatFeedbackPolicy.Kind.SPATIAL_COLLAPSE, 0, "");
+            }
         } else if (SaintPhase2Policy.shouldResetPhase2(getHealth(), getMaxHealth(), combatActive, isSwordLiberation())) {
             entityData.set(DATA_SWORD_LIBERATION, false);
             entityData.set(DATA_ASTROLABE_CHARGE, 0);
@@ -270,6 +277,15 @@ public class NihilitySaint extends NihilityCreature {
             }
             level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
                 getX(), getY() + 1.7, getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+        }
+        if (SaintPhase2Policy.shouldPulsePhase2Collapse(tickCount, isSwordLiberation(), combatActive)) {
+            VoidStasisManager.addTimedZone(level, position().add(0.0, 1.0, 0.0),
+                SaintPhase2Policy.PHASE2_PULSE_RADIUS, SaintPhase2Policy.PHASE2_PULSE_TICKS,
+                com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE);
+            level.playSound(null, getX(), getY(), getZ(),
+                SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.95F, 0.50F);
+            level.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                getX(), getY() + 1.6, getZ(), 4, 1.2, 0.6, 1.2, 0.0);
         }
 
         // Sync Twin Swords physical recall timer
@@ -679,8 +695,10 @@ public class NihilitySaint extends NihilityCreature {
         level.playSound(null, terminusCenter.x, terminusCenter.y, terminusCenter.z,
             SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.15F, 0.52F);
         NihilityVisualEffects.saintVoidTerminusActivate(this, terminusCenter);
-        if (target instanceof ServerPlayer player) {
-            player.sendSystemMessage(Component.translatable("message.templenihility.saint_void_terminus_start"));
+        Component terminusMsg = Component.translatable("message.templenihility.saint_void_terminus_start");
+        for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(28.0))) {
+            nearby.sendOverlayMessage(terminusMsg);
+            NihilityNetwork.sendCombatFeedback(nearby, CombatFeedbackPolicy.Kind.SPATIAL_COLLAPSE, 0, "");
         }
     }
 

@@ -36,6 +36,9 @@ class CombatFeedbackPolicyTest {
 
         List<ToastEntry> axe = CombatFeedbackPolicy.mergeOrInsert(List.of(), Kind.AXE_SHATTER, "×3", -10, 3);
         assertEquals("Shatter Cleave ×3", axe.get(0).formatWithLabel("Shatter Cleave"));
+        List<ToastEntry> stasis = CombatFeedbackPolicy.mergeOrInsert(List.of(), Kind.STASIS_FIELD, "6.0m", -16, 3);
+        assertEquals("空间静滞 6.0m", stasis.get(0).formattedLabel());
+        assertEquals("Void Stasis 6.0m", stasis.get(0).formatWithLabel("Void Stasis"));
     }
 
     @Test

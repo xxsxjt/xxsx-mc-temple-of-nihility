@@ -3,7 +3,13 @@ package com.templenihility.item;
 import com.templenihility.world.GravityFieldManager;
 import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.init.ModEffects;
+import com.templenihility.client.SpatialDistortionPolicy;
+import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.init.ModParticles;
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.world.NihilityVisualEffects;
+import net.minecraft.server.level.ServerLevel;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -40,7 +46,7 @@ public class NihilityEffectItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(stack)) {
             if (!level.isClientSide()) {
-                player.sendSystemMessage(Component.translatable("message.templenihility.item_cooldown"));
+                player.sendOverlayMessage(Component.translatable("message.templenihility.item_cooldown"));
             }
             return InteractionResult.FAIL;
         }
@@ -79,17 +85,17 @@ public class NihilityEffectItem extends Item {
 
     private boolean applyAndConsume(Player player, InteractionHand hand, ItemStack stack) {
         if (player.getCooldowns().isOnCooldown(stack)) {
-            player.sendSystemMessage(Component.translatable("message.templenihility.item_cooldown"));
+            player.sendOverlayMessage(Component.translatable("message.templenihility.item_cooldown"));
             return false;
         }
         int affected = kind.apply(player);
         if (affected <= 0) {
-            player.sendSystemMessage(Component.translatable("message.templenihility.item_no_targets"));
+            player.sendOverlayMessage(Component.translatable("message.templenihility.item_no_targets"));
             return false;
         }
         player.getCooldowns().addCooldown(stack, kind.cooldownTicks);
         kind.consumeCost(stack, player, hand);
-        player.sendSystemMessage(Component.translatable(kind.messageKey));
+        player.sendOverlayMessage(Component.translatable(kind.messageKey));
         return true;
     }
 
@@ -170,6 +176,10 @@ public class NihilityEffectItem extends Item {
                         affected++;
                     }
                 }
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    VoidStasisManager.addTimedZone(serverLevel, center, 6.0, 22, SpatialDistortionPolicy.KIND_RITUAL);
+                }
+                NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.RELIC_BARRIER, 0, "");
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.BARRIER);
                 return affected;
             }
@@ -190,6 +200,10 @@ public class NihilityEffectItem extends Item {
             @Override
             int apply(Player player) {
                 GravityFieldManager.create(player);
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
+                        5.5, 50, SpatialDistortionPolicy.KIND_DOMAIN);
+                }
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.GRAVITY);
                 return 1;
             }
@@ -226,6 +240,13 @@ public class NihilityEffectItem extends Item {
                 removeBadEffects(player);
                 player.clearFire();
                 NihilityRelicEffects.activateNullification(player, 20 * 12);
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
+                        5.0, 18, SpatialDistortionPolicy.KIND_RITUAL);
+                    serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                        player.getX(), player.getY() + 0.85, player.getZ(), 3, 0.45, 0.25, 0.45, 0.0);
+                }
+                NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.ZEROING_STRIP, 0, "");
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.NULLIFY);
                 return 1;
             }
@@ -241,16 +262,24 @@ public class NihilityEffectItem extends Item {
                         affected++;
                     }
                 }
-                if (affected > 0) {
-                    NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.STASIS);
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
+                        6.5, 80, SpatialDistortionPolicy.KIND_LENS);
                 }
-                return affected;
+                NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STASIS_FIELD, 0,
+                    affected > 0 ? "×" + affected : "");
+                NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.STASIS);
+                return affected + 1;
             }
         },
         RIFT_SNARE(20 * 8, "message.templenihility.nihility_rift_snare", UseCost.DAMAGE_ONE) {
             @Override
             int apply(Player player) {
                 NihilityRelicEffects.createRift(player);
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    Vec3 anchor = player.position().add(player.getLookAngle().scale(4.0)).add(0.0, 0.8, 0.0);
+                    VoidStasisManager.addTimedZone(serverLevel, anchor, 4.5, 50, SpatialDistortionPolicy.KIND_LENS);
+                }
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.RIFT);
                 return 1;
             }

@@ -36,7 +36,9 @@ public final class CombatFeedbackPolicy {
         ZEROING_STRIP(18, 0xFFE2E8F0, 36, true, "概念剥离", "hud.templenihility.feedback.zeroing_strip"),
         NEGATIVE_OVERDRAFT(19, 0xFFF8FAFC, 42, true, "负域透支", "hud.templenihility.feedback.negative_overdraft"),
         ZERO_EQUILIBRIUM(20, 0xFFE2E8F0, 30, false, "归零平衡", "hud.templenihility.feedback.zero_equilibrium"),
-        STRIPPING_COMPLETE(21, 0xFFF8FAFC, 52, true, "仪轨归零", "hud.templenihility.feedback.stripping_complete");
+        STRIPPING_COMPLETE(21, 0xFFF8FAFC, 52, true, "仪轨归零", "hud.templenihility.feedback.stripping_complete"),
+        SPATIAL_COLLAPSE(22, 0xFFF8FAFC, 56, true, "空间坍缩", "hud.templenihility.feedback.spatial_collapse"),
+        RELIC_BARRIER(23, 0xFFE2E8F0, 34, false, "折射屏障", "hud.templenihility.feedback.relic_barrier");
 
         public final int id;
         public final int accentArgb;
@@ -79,8 +81,12 @@ public final class CombatFeedbackPolicy {
         public String formatWithLabel(String localizedBase) {
             String base = (localizedBase != null && !localizedBase.isEmpty()) ? localizedBase : kind.labelZh;
             if (detail != null && !detail.isEmpty()) {
+                char first = detail.charAt(0);
                 if (detail.startsWith("×") || detail.startsWith("x")) {
                     return count > 1 ? base + " ×" + count : base + " " + detail;
+                }
+                if (Character.isDigit(first) || first == '+' || first == '·') {
+                    return count > 1 ? base + " " + detail + " ×" + count : base + " " + detail;
                 }
                 return count > 1 ? detail + " ×" + count : detail;
             }

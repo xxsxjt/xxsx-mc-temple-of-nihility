@@ -4,7 +4,7 @@ license="AGPL-3.0-only"
 
 [[mods]]
 modId="templenihility"
-version="0.5.0-beta.1"
+version="0.5.0-beta.2"
 displayName="Temple of Nihility"
 logoFile="logo.png"
 logoBlur=false

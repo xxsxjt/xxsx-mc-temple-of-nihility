@@ -200,6 +200,10 @@ public class TempleGenerator {
             f.put(0, 7, 4, lamp());
         }
 
+        // Pale alabaster cleavage accent framing the shrine dais corners
+        BlockState shrineTrim = Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState();
+        f.put(-2, 1, -2, shrineTrim);
+        f.put(2, 1, -2, shrineTrim);
         // Central dais + altar
         f.put(0, 1, 0, altar());
         f.put(-1, 1, 0, f.stairs(Direction.EAST, Half.BOTTOM));
@@ -557,6 +561,16 @@ public class TempleGenerator {
                 }
             }
         }
+        // Suspended active Void Stasis Anchor + pale alabaster cleavage brackets beneath the astrolabe ring
+        BlockState obsAnchor = ModBlocks.STASIS_ANCHOR.get()
+            .defaultBlockState()
+            .setValue(StasisAnchorBlock.ACTIVE, true);
+        BlockState quartzBracket = Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState();
+        f.put(0, 7, 0, obsAnchor);
+        f.put(-1, 7, 0, quartzBracket);
+        f.put(1, 7, 0, quartzBracket);
+        f.put(0, 7, -1, quartzBracket);
+        f.put(0, 7, 1, quartzBracket);
         // Floating tilted crystal orrery core at y=10..14
         f.put(0, 10, 0, crystal());
         f.put(0, 11, 0, lamp());
