@@ -8,6 +8,9 @@ import com.templenihility.item.NihilityAxe;
 import com.templenihility.item.NihilityDagger;
 import com.templenihility.item.NihilityGreatsword;
 import com.templenihility.item.NihilitySword;
+import com.templenihility.item.NihilityZeroingSealItem;
+import com.templenihility.item.StasisLensItem;
+import com.templenihility.item.ZeroPendulumItem;
 import com.templenihility.network.CombatFeedbackPayload;
 import com.templenihility.network.NihilityHudPayload;
 import java.util.Collections;
@@ -24,6 +27,7 @@ public final class NihilityHudState {
     private static int wardCooldownTicks = -1;
     private static int overdriveTicks = 0;
     private static int soulShieldTenths = 0;
+    private static int rewindTicks = 0;
     private static int ticksSinceChange = 999;
     private static int energyFlashTicks = 0;
     private static int edgeFlashTicks = 0;
@@ -44,7 +48,8 @@ public final class NihilityHudState {
         wardCooldownTicks = payload.wardCooldownTicks();
         overdriveTicks = payload.overdriveTicks();
         soulShieldTenths = payload.soulShieldTenths();
-        if (counterTicks > 0 || gauntletStacks > 0 || overdriveTicks > 0 || soulShieldTenths > 0) {
+        rewindTicks = Math.max(0, payload.rewindTicks());
+        if (counterTicks > 0 || gauntletStacks > 0 || overdriveTicks > 0 || soulShieldTenths > 0 || rewindTicks > 0 || power < 0) {
             ticksSinceChange = 0;
         }
         hasSynced = true;
@@ -71,6 +76,7 @@ public final class NihilityHudState {
         if (counterTicks > 0) counterTicks--;
         if (overdriveTicks > 0) overdriveTicks--;
         if (wardCooldownTicks > 0) wardCooldownTicks--;
+        if (rewindTicks > 0) rewindTicks--;
         if (!toasts.isEmpty()) {
             toasts = CombatFeedbackPolicy.tickToasts(toasts);
         }
@@ -85,6 +91,7 @@ public final class NihilityHudState {
         wardCooldownTicks = -1;
         overdriveTicks = 0;
         soulShieldTenths = 0;
+        rewindTicks = 0;
         ticksSinceChange = 999;
         energyFlashTicks = 0;
         edgeFlashTicks = 0;
@@ -93,15 +100,11 @@ public final class NihilityHudState {
     }
 
     public static boolean shouldRenderBar(Player player) {
-        if (!toasts.isEmpty() || counterTicks > 0 || gauntletStacks > 0 || overdriveTicks > 0 || soulShieldTenths > 0) {
-            return true;
-        }
-        if (armorPieces >= 2 || power > 0 || maxPower > 100) {
-            return true;
-        }
-        var main = player.getMainHandItem().getItem();
-        if (main instanceof NihilitySword || main instanceof NihilityGreatsword
-            || main instanceof NihilityDagger || main instanceof NihilityAxe) {
+        boolean activeState = !toasts.isEmpty() || counterTicks > 0 || gauntletStacks > 0
+            || overdriveTicks > 0 || soulShieldTenths > 0 || rewindTicks > 0;
+        boolean holding = isNihilityArtifact(player.getMainHandItem().getItem())
+            || isNihilityArtifact(player.getOffhandItem().getItem());
+        if (CombatFeedbackPolicy.shouldShowExistenceBar(power, maxPower, armorPieces, activeState, holding)) {
             return true;
         }
         for (EquipmentSlot slot : new EquipmentSlot[] {
@@ -113,6 +116,13 @@ public final class NihilityHudState {
         return false;
     }
 
+    private static boolean isNihilityArtifact(Object item) {
+        return item instanceof NihilitySword || item instanceof NihilityGreatsword
+            || item instanceof NihilityDagger || item instanceof NihilityAxe
+            || item instanceof StasisLensItem || item instanceof ZeroPendulumItem
+            || item instanceof NihilityZeroingSealItem;
+    }
+
     public static int power() { return power; }
     public static int maxPower() { return maxPower; }
     public static int armorPieces() { return armorPieces; }
@@ -121,6 +131,7 @@ public final class NihilityHudState {
     public static int wardCooldownTicks() { return wardCooldownTicks; }
     public static int overdriveTicks() { return overdriveTicks; }
     public static int soulShieldTenths() { return soulShieldTenths; }
+    public static int rewindTicks() { return rewindTicks; }
     public static int energyFlashTicks() { return energyFlashTicks; }
     public static int edgeFlashTicks() { return edgeFlashTicks; }
     public static int edgeFlashColor() { return edgeFlashColor; }
@@ -128,7 +139,7 @@ public final class NihilityHudState {
 
     public static float hudAlpha() {
         boolean activeBuff = !toasts.isEmpty() || counterTicks > 0 || gauntletStacks > 0
-            || overdriveTicks > 0 || soulShieldTenths > 0;
+            || overdriveTicks > 0 || soulShieldTenths > 0 || rewindTicks > 0 || power < 0;
         return CombatFeedbackPolicy.computeHudAlpha(power, maxPower, activeBuff, ticksSinceChange);
     }
 

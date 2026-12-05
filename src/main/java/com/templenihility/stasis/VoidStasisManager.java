@@ -74,8 +74,10 @@ public final class VoidStasisManager {
     }
 
     public static void registerAnchor(ServerLevel level, BlockPos pos, double radius) {
-        ANCHOR_ZONES.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(pos.immutable(), radius);
-        DIRTY_SYNC_DIMS.add(level.dimension());
+        Double prev = ANCHOR_ZONES.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(pos.immutable(), radius);
+        if (prev == null || Double.compare(prev, radius) != 0) {
+            DIRTY_SYNC_DIMS.add(level.dimension());
+        }
     }
 
     public static void unregisterAnchor(ServerLevel level, BlockPos pos) {

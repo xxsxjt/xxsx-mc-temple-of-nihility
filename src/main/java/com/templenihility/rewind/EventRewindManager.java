@@ -43,16 +43,21 @@ public final class EventRewindManager {
         NihilityNetwork.syncHud(player);
     }
 
-    public static boolean isArmed(ServerPlayer player) {
+    public static int remainingTicks(ServerPlayer player) {
         ArmedWindow win = ARMED.get(player.getUUID());
         if (win == null) {
-            return false;
+            return 0;
         }
-        if (player.level().getGameTime() > win.expiresAtTick) {
+        long rem = win.expiresAtTick - player.level().getGameTime();
+        if (rem <= 0L) {
             ARMED.remove(player.getUUID());
-            return false;
+            return 0;
         }
-        return true;
+        return (int) Math.min(Integer.MAX_VALUE, rem);
+    }
+
+    public static boolean isArmed(ServerPlayer player) {
+        return remainingTicks(player) > 0;
     }
 
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
@@ -122,6 +127,7 @@ public final class EventRewindManager {
         if (win != null) {
             if (now > win.expiresAtTick) {
                 ARMED.remove(player.getUUID());
+                NihilityNetwork.syncHud(player);
             } else if (now % 8L == 0L) {
                 level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
                     player.getX(), player.getY() + 1.0, player.getZ(),

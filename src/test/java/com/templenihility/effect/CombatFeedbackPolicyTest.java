@@ -85,6 +85,15 @@ class CombatFeedbackPolicyTest {
     }
 
     @Test
+    void existenceBarRemainsVisibleInNegativeExistenceOrWhenHoldingArtifacts() {
+        assertFalse(CombatFeedbackPolicy.shouldShowExistenceBar(0, 100, 0, false, false));
+        assertTrue(CombatFeedbackPolicy.shouldShowExistenceBar(-24, 100, 0, false, false));
+        assertTrue(CombatFeedbackPolicy.shouldShowExistenceBar(0, 100, 0, true, false));
+        assertTrue(CombatFeedbackPolicy.shouldShowExistenceBar(0, 100, 0, false, true));
+        assertTrue(CombatFeedbackPolicy.shouldShowExistenceBar(0, 100, 2, false, false));
+    }
+
+    @Test
     void everyFeedbackKindHasUniqueIdAndTranslationKey() {
         Set<Integer> ids = new HashSet<>();
         Set<String> keys = new HashSet<>();
