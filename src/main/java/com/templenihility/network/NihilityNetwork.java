@@ -7,6 +7,7 @@ import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.menu.NihilityTerminalMenu;
+import com.templenihility.rewind.EventRewindManager;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -57,9 +58,10 @@ public final class NihilityNetwork {
         int wardCooldownTicks = CuriosCompat.getWardCooldownTicks(serverPlayer, now);
         int overdriveTicks = CuriosCompat.getOverdriveTicks(serverPlayer, now);
         int soulShieldTenths = Math.round(NihilityRelicEffects.getActiveSoulShield(serverPlayer) * 10.0F);
+        int rewindTicks = EventRewindManager.remainingTicks(serverPlayer);
         PacketDistributor.sendToPlayer(serverPlayer, new NihilityHudPayload(
             power, maxPower, pieces, counterTicks, gauntletStacks,
-            wardCooldownTicks, overdriveTicks, soulShieldTenths
+            wardCooldownTicks, overdriveTicks, soulShieldTenths, rewindTicks
         ));
     }
 

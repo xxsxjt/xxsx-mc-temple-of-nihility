@@ -86,13 +86,17 @@ public final class NihilityHudOverlay {
         int maxPower = Math.max(1, NihilityHudState.maxPower());
         boolean negativeDomain = power < 0;
         boolean lowEnergy = CombatFeedbackPolicy.isLowEnergy(power, maxPower);
+        boolean rewindArmed = NihilityHudState.rewindTicks() > 0;
         boolean flashing = NihilityHudState.energyFlashTicks() > 0;
         int bgCol = withAlpha(negativeDomain ? 0x050608 : 0x0A0C0F, (int) (alpha * 212.0F));
-        int borderRgb = (flashing || negativeDomain) ? 0xF8FAFC : (lowEnergy ? 0x94A3B8 : 0x475569);
+        int borderRgb = (flashing || negativeDomain || rewindArmed) ? 0xF8FAFC : (lowEnergy ? 0x94A3B8 : 0x475569);
         int borderCol = withAlpha(borderRgb, (int) (alpha * 230.0F));
 
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, bgCol);
         graphics.outline(x, y, BAR_WIDTH, BAR_HEIGHT, borderCol);
+        if (rewindArmed) {
+            graphics.fill(x + 1, y + 1, x + BAR_WIDTH - 1, y + 2, withAlpha(0xFFFFFF, (int) (alpha * 215.0F)));
+        }
 
         // Existence Scale numeric readout (achromatic monochrome)
         String energyText = negativeDomain ? power + " / 0" : power + "/" + maxPower;
@@ -100,7 +104,13 @@ public final class NihilityHudOverlay {
         graphics.text(font, energyText, x + 5, y + 4, labelCol, false);
 
         // Compact active state badge (right side of bar header)
-        if (NihilityHudState.counterTicks() > 0) {
+        if (rewindArmed) {
+            int sec = Math.max(1, (NihilityHudState.rewindTicks() + 19) / 20);
+            String tag = Component.translatable("hud.templenihility.rewind", sec).getString();
+            int tw = font.width(tag);
+            graphics.text(font, tag, x + BAR_WIDTH - tw - 4, y + 4,
+                withAlpha(0xFFFFFF, (int) (alpha * 255.0F)), false);
+        } else if (NihilityHudState.counterTicks() > 0) {
             int sec = Math.max(1, (NihilityHudState.counterTicks() + 19) / 20);
             String tag = Component.translatable("hud.templenihility.counter", sec).getString();
             int tw = font.width(tag);

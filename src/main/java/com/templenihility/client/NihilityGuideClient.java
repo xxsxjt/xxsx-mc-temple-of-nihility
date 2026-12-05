@@ -81,7 +81,7 @@ public final class NihilityGuideClient {
 
     private static Component page(String titleKey, Component body) {
         return Component.empty()
-            .append(Component.translatable(titleKey).withStyle(ChatFormatting.BOLD, ChatFormatting.DARK_AQUA))
+            .append(Component.translatable(titleKey).withStyle(ChatFormatting.BOLD, ChatFormatting.BLACK))
             .append(Component.literal("\n\n"))
             .append(body.copy().withStyle(ChatFormatting.BLACK));
     }

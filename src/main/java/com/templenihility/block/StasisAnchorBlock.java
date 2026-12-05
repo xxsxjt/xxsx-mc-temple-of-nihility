@@ -106,6 +106,9 @@ public class StasisAnchorBlock extends Block {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!stack.isEmpty()) {
+            return InteractionResult.PASS;
+        }
         return toggle(state, level, pos, player);
     }
 

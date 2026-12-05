@@ -159,6 +159,16 @@ public final class CombatFeedbackPolicy {
         return maxPower > 0 && power < LOW_ENERGY_THRESHOLD;
     }
 
+    /**
+     * Determines whether the Existence Scale HUD bar must remain visible.
+     * Always visible during Negative Existence (power < 0), active timers/toasts,
+     * or when wielding conceptual artifacts/weapons.
+     */
+    public static boolean shouldShowExistenceBar(int power, int maxPower, int armorPieces,
+                                                 boolean hasActiveState, boolean holdingArtifact) {
+        return hasActiveState || holdingArtifact || armorPieces >= 2 || power != 0 || maxPower > 100;
+    }
+
     public static int retainedVoidPowerOnClone(int previousPower, boolean wasDeath) {
         int clamped = Math.max(0, previousPower);
         return wasDeath ? clamped / 2 : clamped;
