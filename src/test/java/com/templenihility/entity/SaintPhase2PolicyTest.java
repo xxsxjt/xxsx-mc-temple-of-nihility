@@ -17,4 +17,14 @@ class SaintPhase2PolicyTest {
         assertFalse(SaintPhase2Policy.shouldResetPhase2(400.0F, 500.0F, false, true));
         assertTrue(SaintPhase2Policy.shouldResetPhase2(470.0F, 500.0F, false, true));
     }
+
+    @Test
+    void phase2PulsesSpatialCollapsePeriodicallyOnlyInActiveCombat() {
+        assertFalse(SaintPhase2Policy.shouldPulsePhase2Collapse(0, true, true));
+        assertFalse(SaintPhase2Policy.shouldPulsePhase2Collapse(160, false, true));
+        assertFalse(SaintPhase2Policy.shouldPulsePhase2Collapse(160, true, false));
+        assertFalse(SaintPhase2Policy.shouldPulsePhase2Collapse(159, true, true));
+        assertTrue(SaintPhase2Policy.shouldPulsePhase2Collapse(160, true, true));
+        assertTrue(SaintPhase2Policy.shouldPulsePhase2Collapse(320, true, true));
+    }
 }

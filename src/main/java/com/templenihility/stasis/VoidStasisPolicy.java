@@ -11,6 +11,11 @@ public final class VoidStasisPolicy {
     public static final double ANCHOR_RADIUS = 6.0;
     public static final double LENS_RADIUS = 4.5;
     public static final int LENS_DURATION_TICKS = 100; // 5s
+    public static final double LENS_OVERDRAFT_RADIUS = 6.0;
+    public static final int LENS_OVERDRAFT_DURATION_TICKS = 130; // 6.5s
+    public static final int ANCHOR_DISCOVERY_XZ = 14;
+    public static final int ANCHOR_DISCOVERY_MIN_Y = -5;
+    public static final int ANCHOR_DISCOVERY_MAX_Y = 10;
     public static final int LENS_COOLDOWN_TICKS = 160; // 8s
     public static final int LENS_ENERGY_COST = 16;
     public static final double LENS_MAX_CAST_RANGE = 14.0;
@@ -62,6 +67,17 @@ public final class VoidStasisPolicy {
      * T3 Envoys, T4 Grand Envoys, and T5 Saints natively inhabit spatial refraction domains
      * and must never freeze themselves inside their own stasis pockets or combat domains.
      */
+    /**
+     * Casting Stasis Lens while in Negative Existence resonates into an expanded 6.0m / 6.5s stasis sphere.
+     */
+    public static double lensRadiusForPower(int postCastPower) {
+        return postCastPower < 0 ? LENS_OVERDRAFT_RADIUS : LENS_RADIUS;
+    }
+
+    public static int lensDurationForPower(int postCastPower) {
+        return postCastPower < 0 ? LENS_OVERDRAFT_DURATION_TICKS : LENS_DURATION_TICKS;
+    }
+
     public static boolean isStasisImmuneNihilityEntity(boolean isBoss, boolean isEnvoy) {
         return isBoss || isEnvoy;
     }

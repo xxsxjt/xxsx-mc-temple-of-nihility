@@ -213,9 +213,9 @@ public final class VoidStasisManager {
         Map<BlockPos, Double> anchors = ANCHOR_ZONES.computeIfAbsent(level.dimension(), k -> new HashMap<>());
         for (ServerPlayer player : level.players()) {
             BlockPos center = player.blockPosition();
-            for (int dx = -12; dx <= 12; dx++) {
-                for (int dz = -12; dz <= 12; dz++) {
-                    for (int dy = -4; dy <= 6; dy++) {
+            for (int dx = -VoidStasisPolicy.ANCHOR_DISCOVERY_XZ; dx <= VoidStasisPolicy.ANCHOR_DISCOVERY_XZ; dx++) {
+                for (int dz = -VoidStasisPolicy.ANCHOR_DISCOVERY_XZ; dz <= VoidStasisPolicy.ANCHOR_DISCOVERY_XZ; dz++) {
+                    for (int dy = VoidStasisPolicy.ANCHOR_DISCOVERY_MIN_Y; dy <= VoidStasisPolicy.ANCHOR_DISCOVERY_MAX_Y; dy++) {
                         cursor.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                         if (!level.isLoaded(cursor)) {
                             continue;

@@ -646,11 +646,11 @@
   "message.templenihility.stripping_stage_nihility": "Stripping Ritual [4/4]: Nihility — Converging toward absolute zero",
   "message.templenihility.stripping_complete": "4-Stage Stripping Ritual complete: Zero Pendulum materialized above the altar",
   "guide.templenihility.page.21.title": "Void Stasis & Remnants",
-  "guide.templenihility.page.21.body": "Stasis Anchors (right-click or redstone) and Stasis Lenses project a 3D refractive distortion sphere.\n\nArrows, falling sand, and items freeze mid-air with preserved momentum, resuming seamlessly when released.\n\nWilderness Stasis Remnants generate naturally across the Overworld with an active anchor and buried supply barrel.",
+  "guide.templenihility.page.21.body": "Stasis Anchors, Stasis Lenses, and spatial relics (Stasis Watch, Barrier Core, Null Scroll, Gravity Sigil) all project synchronized 3D refraction domes.\n\nCasting Stasis Lens in Negative Existence triggers Overdraft Resonance, expanding the sphere from 4.5m/5s to 6.0m/6.5s.\n\nWilderness Remnants, Observatories, and Temples feature active anchors and pale cleavage rims.",
   "guide.templenihility.page.22.title": "Existence & Pendulum",
   "guide.templenihility.page.22.body": "Holding Existence Scale within [-5, +5] enters Zero Equilibrium: Nihility melee strikes gain +18% precision damage and 30% armor pierce.\n\nWith Zero Pendulum or Negative Mass Charm, weapon skills and Stasis Lens can overdraft directly into Negative Existence (up to +60% damage / +20% risk); cast Zeroing Seal to convert debt into absorption.",
   "guide.templenihility.page.23.title": "Stripping & Collapse",
-  "guide.templenihility.page.23.body": "Sneak-right-click a Zeroing Altar with a catalyst to initiate the 4-Stage Stripping Ritual: its 3D refraction dome expands across Disorder (3.2m) -> Quiescence (5.0m) -> Void Stasis (6.8m), then implodes into a 4.2m obsidian collapse shell to forge a hovering Zero Pendulum.\n\nGrand Envoys and the Nihility Saint project dedicated 3D Order Domains and obsidian Spatial Collapse domes.",
+  "guide.templenihility.page.23.body": "Sneak-right-click a Zeroing Altar with a catalyst to initiate the 4-Stage Stripping Ritual: its 3D dome expands across Disorder (3.2m) -> Quiescence (5.0m) -> Void Stasis (6.8m), then implodes into a 4.2m obsidian shell forging a hovering Zero Pendulum.\n\nBelow 50% HP, the Nihility Saint enters living Spatial Collapse, pulsing obsidian vacuum domes every 8s.",
   "advancement.templenihility.stasis_field.title": "Frozen Trajectory",
   "advancement.templenihility.stasis_field.desc": "Obtain a Stasis Anchor or Stasis Lens to suspend momentum in mid-air.",
   "advancement.templenihility.zero_pendulum.title": "Causal Rewind",
@@ -668,5 +668,10 @@
   "advancement.templenihility.negative_existence.title": "Negative Overdraft",
   "advancement.templenihility.negative_existence.desc": "Obtain the Negative Mass Charm to overdraft skills directly below zero Existence.",
   "advancement.templenihility.conceptual_arsenal.title": "Conceptual Arsenal",
-  "advancement.templenihility.conceptual_arsenal.desc": "Forge any endgame Nihility weapon (Blade of Zero, Boundary Greatsword, Rift Dagger, or Shatter Axe)."
+  "advancement.templenihility.conceptual_arsenal.desc": "Forge any endgame Nihility weapon (Blade of Zero, Boundary Greatsword, Rift Dagger, or Shatter Axe).",
+  "hud.templenihility.feedback.spatial_collapse": "Spatial Collapse",
+  "hud.templenihility.feedback.relic_barrier": "Refractive Barrier",
+  "message.templenihility.saint_phase2_collapse": "Nihility Saint Phase II: Spatial Collapse — Acoustic Vacuum Descends",
+  "message.templenihility.stasis_lens_overdraft_cast": "Overdraft Resonance: Stasis Lens expanded to 6.0m (6.5s)",
+  "message.templenihility.zero_pendulum_already_armed": "Zero Pendulum is already armed"
 }
