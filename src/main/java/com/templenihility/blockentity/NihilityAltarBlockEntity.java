@@ -2,7 +2,9 @@ package com.templenihility.blockentity;
 
 import com.templenihility.init.ModBlockEntities;
 import com.templenihility.init.ModBlocks;
+import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.init.ModParticles;
+import com.templenihility.network.NihilityNetwork;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.ritual.NihilityRitualRecipe;
 import com.templenihility.ritual.NihilityRitualService;
@@ -423,6 +425,13 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         }
         altar.strippingTicks++;
         Vec3 center = Vec3.atCenterOf(pos).add(0.0, 0.85, 0.0);
+        // Project escalating 3D spatial refraction dome on tick 1 & refresh of every stripping stage
+        double stageRadius = AltarStrippingRitualPolicy.domeRadiusForStage(altar.strippingStage);
+        byte stageKind = AltarStrippingRitualPolicy.domeKindForStage(altar.strippingStage);
+        if (stageRadius > 0.0 && stageKind >= 0 && (altar.strippingTicks == 1 || altar.strippingTicks % 18 == 0)) {
+            int remaining = Math.max(12, altar.strippingStage.durationTicks() - altar.strippingTicks + 2);
+            VoidStasisManager.addTimedZone(serverLevel, center, stageRadius, Math.min(24, remaining), stageKind);
+        }
         switch (altar.strippingStage) {
             case DISORDER -> {
                 if (altar.strippingTicks % 4 == 0) {
@@ -450,12 +459,6 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
                 }
             }
             case VOID_STASIS -> {
-                if (altar.strippingTicks == 1 || altar.strippingTicks % 18 == 0) {
-                    VoidStasisManager.addTimedZone(serverLevel, center,
-                        AltarStrippingRitualPolicy.VOID_STAGE_STASIS_RADIUS,
-                        AltarStrippingRitualPolicy.VOID_STAGE_STASIS_REFRESH_TICKS,
-                        com.templenihility.client.SpatialDistortionPolicy.KIND_RITUAL);
-                }
                 if (altar.strippingTicks % 6 == 0) {
                     double angle = altar.strippingTicks * 0.22;
                     serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
@@ -509,6 +512,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         Component doneMsg = Component.translatable("message.templenihility.stripping_complete");
         for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, new AABB(pos).inflate(18.0))) {
             player.sendOverlayMessage(doneMsg);
+            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STRIPPING_COMPLETE, 0, "");
         }
     }
 

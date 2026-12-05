@@ -82,4 +82,21 @@ class NegativeEntropyPolicyTest {
         assertEquals(Integer.MIN_VALUE,
             NegativeEntropyPolicy.clampSigned(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE));
     }
+
+    @Test
+    void zeroEquilibriumBandGrantsPrecisionDamageAndArmorPierce() {
+        assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(-5));
+        assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(0));
+        assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(5));
+        assertFalse(NegativeEntropyPolicy.isZeroEquilibrium(-6));
+        assertFalse(NegativeEntropyPolicy.isZeroEquilibrium(6));
+        assertEquals(1.18, NegativeEntropyPolicy.zeroEquilibriumDamageMultiplier(0), 1.0E-9);
+        assertEquals(1.0, NegativeEntropyPolicy.zeroEquilibriumDamageMultiplier(10), 1.0E-9);
+        assertEquals(0.70F, NegativeEntropyPolicy.zeroEquilibriumArmorReductionScale(-3), 1.0E-6F);
+        assertEquals(1.0F, NegativeEntropyPolicy.zeroEquilibriumArmorReductionScale(12), 1.0E-6F);
+        assertTrue(NegativeEntropyPolicy.crossedIntoNegativeDomain(4, -6));
+        assertTrue(NegativeEntropyPolicy.crossedIntoNegativeDomain(0, -1));
+        assertFalse(NegativeEntropyPolicy.crossedIntoNegativeDomain(-5, -15));
+        assertFalse(NegativeEntropyPolicy.crossedIntoNegativeDomain(10, 0));
+    }
 }

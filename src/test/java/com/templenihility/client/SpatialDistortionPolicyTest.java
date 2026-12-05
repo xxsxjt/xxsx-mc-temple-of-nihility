@@ -85,4 +85,27 @@ class SpatialDistortionPolicyTest {
         assertFalse(SpatialDistortionPolicy.shouldDampenSoundSource("UI"));
         assertFalse(SpatialDistortionPolicy.shouldDampenSoundSource("MASTER"));
     }
+
+    @Test
+    void dominantZoneKindSelectsStrongestZoneAndMapsToLocalizedTagKey() {
+        List<ZoneView> zones = List.of(
+            new ZoneView(0.0, 64.0, 0.0, 6.0F, SpatialDistortionPolicy.KIND_ANCHOR),
+            new ZoneView(0.0, 64.0, 0.0, 9.0F, SpatialDistortionPolicy.KIND_COLLAPSE));
+        assertEquals(SpatialDistortionPolicy.KIND_COLLAPSE,
+            SpatialDistortionPolicy.dominantZoneKind(1.0, 64.0, 0.0, zones));
+        assertEquals((byte) -1,
+            SpatialDistortionPolicy.dominantZoneKind(40.0, 64.0, 0.0, zones));
+        assertEquals("hud.templenihility.domain.collapse",
+            SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_COLLAPSE));
+        assertEquals("hud.templenihility.domain.grand_envoy",
+            SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_DOMAIN));
+        assertEquals("hud.templenihility.domain.ritual",
+            SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_RITUAL));
+        assertEquals("hud.templenihility.domain.stasis",
+            SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_ANCHOR));
+        int[] domainShell = SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_DOMAIN);
+        int spread = Math.max(domainShell[0], Math.max(domainShell[1], domainShell[2]))
+            - Math.min(domainShell[0], Math.min(domainShell[1], domainShell[2]));
+        assertTrue(spread <= 30, "Grand Envoy domain shell must stay strictly achromatic");
+    }
 }

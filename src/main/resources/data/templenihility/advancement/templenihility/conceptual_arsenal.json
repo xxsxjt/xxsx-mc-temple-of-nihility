@@ -1,0 +1,65 @@
+{
+  "parent": "templenihility:templenihility/forge_nihility_core",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_sword"
+    },
+    "title": {
+      "translate": "advancement.templenihility.conceptual_arsenal.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.conceptual_arsenal.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "obtain_sword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_sword"
+          }
+        ]
+      }
+    },
+    "obtain_greatsword": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_greatsword"
+          }
+        ]
+      }
+    },
+    "obtain_dagger": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_dagger"
+          }
+        ]
+      }
+    },
+    "obtain_axe": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_axe"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "obtain_sword",
+      "obtain_greatsword",
+      "obtain_dagger",
+      "obtain_axe"
+    ]
+  ]
+}

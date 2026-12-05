@@ -1,0 +1,27 @@
+{
+  "parent": "templenihility:templenihility/zero_pendulum",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_negative_mass_charm"
+    },
+    "title": {
+      "translate": "advancement.templenihility.negative_existence.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.negative_existence.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "obtain_negative_mass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:nihility_negative_mass_charm"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -166,7 +166,7 @@ public class NihilityFollower extends NihilityCreature {
             }
         }
 
-        // Wide cyan-obsidian crescent slash arc particles!
+        // Wide monochrome alabaster-obsidian crescent slash arc particles!
         double baseYaw = Math.atan2(fwd.z, fwd.x);
         for (int i = -6; i <= 6; i++) {
             double angle = baseYaw + i * 0.21;
@@ -249,6 +249,10 @@ public class NihilityFollower extends NihilityCreature {
         entityData.set(DATA_GUARD_UNTIL,
             gameTime + CreatureProjectileDefensePolicy.FOLLOWER_GUARD_REACTION_TICKS);
         NihilityVisualEffects.followerProjectileGuard(this, protectedAlly, projectile.position());
+        if (level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                projectile.getX(), projectile.getY(), projectile.getZ(), 2, 0.12, 0.12, 0.12, 0.01);
+        }
         projectile.discard();
         return true;
     }

@@ -6,7 +6,9 @@ import com.templenihility.effect.RelicBuildPolicy;
 import com.templenihility.effect.VoidPhaseEvents;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.effect.ExistentialErasurePolicy;
+import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.energy.VoidPower;
+import com.templenihility.init.ModParticles;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.init.ModEffects;
 import com.templenihility.init.ModParticles;
@@ -66,6 +68,7 @@ public final class PlayerWeaponActions {
     private static final String MARK_UNTIL = TempleNihilityMod.MOD_ID + ".MissingMarkUntil";
     private static final String MARK_OWNER = TempleNihilityMod.MOD_ID + ".MissingMarkOwner";
     private static final String HEAL_LOCK_UNTIL = TempleNihilityMod.MOD_ID + ".HealLockUntil";
+    private static final String ZERO_EQ_TOAST_NEXT = TempleNihilityMod.MOD_ID + ".ZeroEqToastNext";
     private static final String EXISTENCE_STACKS = TempleNihilityMod.MOD_ID + ".ExistenceReductionStacks";
     private static final String EXISTENCE_UNTIL = TempleNihilityMod.MOD_ID + ".ExistenceReductionUntil";
     private static final String MELEE_ENERGY_NEXT = TempleNihilityMod.MOD_ID + ".MeleeEnergyNextTick";
@@ -202,6 +205,26 @@ public final class PlayerWeaponActions {
         ItemStack mainHand = attacker.getMainHandItem();
         if (!isNihilityWeapon(mainHand)) {
             return;
+        }
+
+        // Zero Equilibrium Precision (-5..+5 Existence): +18% conceptual damage & 30% armor pierce
+        int attackerPowerBeforeHit = VoidPower.get(attacker);
+        if (NegativeEntropyPolicy.isZeroEquilibrium(attackerPowerBeforeHit)) {
+            event.setAmount(event.getAmount()
+                * (float) NegativeEntropyPolicy.zeroEquilibriumDamageMultiplier(attackerPowerBeforeHit));
+            float armorScale = NegativeEntropyPolicy.zeroEquilibriumArmorReductionScale(attackerPowerBeforeHit);
+            event.addReductionModifier(DamageContainer.Reduction.ARMOR,
+                (container, reduction) -> reduction * armorScale);
+            if (target.level() instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
+                    target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                    1, 0.12, 0.12, 0.12, 0.0);
+            }
+            long nextEqToast = attacker.getPersistentData().getLongOr(ZERO_EQ_TOAST_NEXT, 0L);
+            if (gameTime >= nextEqToast) {
+                attacker.getPersistentData().putLong(ZERO_EQ_TOAST_NEXT, gameTime + 30L);
+                NihilityNetwork.sendCombatFeedback(attacker, CombatFeedbackPolicy.Kind.ZERO_EQUILIBRIUM, 0, "");
+            }
         }
 
         // Core melee-to-energy loop scaled by weapon tier: Tier 1 (+2), Tier 2 (+3), Tier 3 (+4)
@@ -380,7 +403,7 @@ public final class PlayerWeaponActions {
             return false;
         }
         int effectiveCost = VoidPower.effectiveCost(player, energyCost);
-        if (VoidPower.get(player) < effectiveCost) {
+        if (!VoidPower.canAfford(player, energyCost)) {
             sendNoPower(player, effectiveCost);
             return false;
         }

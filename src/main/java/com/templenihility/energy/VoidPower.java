@@ -7,6 +7,8 @@ import com.templenihility.init.ModItems;
 import com.templenihility.item.NihilityArmor;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -129,6 +131,14 @@ public final class VoidPower {
         return clamped;
     }
 
+    public static boolean canAfford(Player player, int amount) {
+        if (amount <= 0) {
+            return true;
+        }
+        int effectiveAmount = effectiveCost(player, amount);
+        return (long) get(player) - effectiveAmount >= getMin(player);
+    }
+
     public static boolean tryConsume(Player player, int amount) {
         if (amount <= 0) {
             return true;
@@ -139,7 +149,13 @@ public final class VoidPower {
         if (remaining < getMin(player)) {
             return false;
         }
-        set(player, (int) remaining);
+        int after = set(player, (int) remaining);
+        if (NegativeEntropyPolicy.crossedIntoNegativeDomain(power, after) && !player.level().isClientSide()) {
+            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.NEGATIVE_OVERDRAFT,
+                -effectiveAmount, "");
+            player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE,
+                SoundSource.PLAYERS, 0.72F, 0.56F);
+        }
         return true;
     }
 

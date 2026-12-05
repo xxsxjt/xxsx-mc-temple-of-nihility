@@ -58,6 +58,14 @@ public final class VoidStasisPolicy {
      * and dropped items still hard-freeze mid-air, whereas living mobs receive tactical
      * spatial viscosity drag instead of zero-counterplay complete paralysis.
      */
+    /**
+     * T3 Envoys, T4 Grand Envoys, and T5 Saints natively inhabit spatial refraction domains
+     * and must never freeze themselves inside their own stasis pockets or combat domains.
+     */
+    public static boolean isStasisImmuneNihilityEntity(boolean isBoss, boolean isEnvoy) {
+        return isBoss || isEnvoy;
+    }
+
     public static boolean shouldHardFreezeMobInZone(byte zoneKind, boolean isNihilityBoss) {
         if (isNihilityBoss) {
             return false;

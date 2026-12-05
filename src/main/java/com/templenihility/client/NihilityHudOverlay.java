@@ -1,6 +1,7 @@
 package com.templenihility.client;
 
 import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.effect.CombatFeedbackPolicy.ToastEntry;
 import java.util.List;
 import net.minecraft.client.AttackIndicatorStatus;
@@ -69,6 +70,31 @@ public final class NihilityHudOverlay {
                 graphics.fill(inset, h - inset - corner, inset + 1, h - inset, lineCol);
                 graphics.fill(w - inset - corner, h - inset - 1, w - inset, h - inset, lineCol);
                 graphics.fill(w - inset - 1, h - inset - corner, w - inset, h - inset, lineCol);
+
+                // Mid-horizon optical refraction ticks at left & right viewport edges
+                int midY = h / 2;
+                int tickW = collapse ? 10 : 7;
+                graphics.fill(inset, midY, inset + tickW, midY + 1, lineCol);
+                graphics.fill(w - inset - tickW, midY, w - inset, midY + 1, lineCol);
+
+                // Minimal top-left achromatic vacuum-domain indicator (zero overlap with bossbars, toasts, or status effect icons)
+                if (intensity >= 0.35F) {
+                    byte dominantKind = SpatialDistortionPolicy.dominantZoneKind(eye.x, eye.y, eye.z, zones);
+                    if (dominantKind >= 0) {
+                        Font domeFont = mc.font;
+                        String tag = Component.translatable(SpatialDistortionPolicy.domainTagKey(dominantKind)).getString();
+                        int tw = domeFont.width(tag);
+                        int tx = 14;
+                        int ty = 10;
+                        float tagAlpha = Math.min(1.0F, (intensity - 0.30F) / 0.45F);
+                        graphics.fill(tx - 5, ty - 2, tx + tw + 5, ty + 11,
+                            withAlpha(collapse ? 0x06080C : 0x0A0D12, (int) (tagAlpha * 168.0F)));
+                        graphics.fill(tx - 5, ty + 11, tx + tw + 5, ty + 12,
+                            withAlpha(collapse ? 0xF8FAFC : 0xCBD5E1, (int) (tagAlpha * 210.0F)));
+                        graphics.text(domeFont, tag, tx, ty + 1,
+                            withAlpha(collapse ? 0xF8FAFC : 0xE2E8F0, (int) (tagAlpha * 238.0F)), false);
+                    }
+                }
             }
         }
 
@@ -138,6 +164,11 @@ public final class NihilityHudOverlay {
             int tw = font.width(tag);
             graphics.text(font, tag, x + BAR_WIDTH - tw - 4, y + 4,
                 withAlpha(0xE2E8F0, (int) (alpha * 240.0F)), false);
+        } else if (NegativeEntropyPolicy.isZeroEquilibrium(power)) {
+            String eqTag = Component.translatable("hud.templenihility.zero_equilibrium").getString();
+            int tw = font.width(eqTag);
+            graphics.text(font, eqTag, x + BAR_WIDTH - tw - 4, y + 4,
+                withAlpha(0xF8FAFC, (int) (alpha * 252.0F)), false);
         } else if (negativeDomain) {
             String negTag = Component.translatable("hud.templenihility.negative_existence").getString();
             int tw = font.width(negTag);
@@ -167,6 +198,10 @@ public final class NihilityHudOverlay {
                 int fillCore = flashing ? 0xFFFFFF : (lowEnergy ? 0x64748B : 0xCBD5E1);
                 graphics.fill(trackX, trackY, trackX + fillW, trackY + 3, withAlpha(fillCore, (int) (alpha * 245.0F)));
                 graphics.fill(trackX, trackY, trackX + fillW, trackY + 1, withAlpha(0xF8FAFC, (int) (alpha * 240.0F)));
+            }
+            if (NegativeEntropyPolicy.isZeroEquilibrium(power)) {
+                // Crisp 1px vertical zero-axis platinum notch when poised at Zero Equilibrium
+                graphics.fill(trackX, trackY - 1, trackX + 1, trackY + 4, withAlpha(0xFFFFFF, (int) (alpha * 245.0F)));
             }
         }
 

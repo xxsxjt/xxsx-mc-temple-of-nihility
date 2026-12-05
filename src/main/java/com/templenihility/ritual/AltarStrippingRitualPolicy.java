@@ -79,6 +79,34 @@ public final class AltarStrippingRitualPolicy {
         };
     }
 
+    /**
+     * Synchronized 3D spatial refraction dome radius for each stripping stage:
+     * expands from Matter (3.2m) -> Heat (5.0m) -> Void Stasis (6.8m), then implodes
+     * inward into a 4.2m obsidian vacuum singularity during Pure Nihility.
+     */
+    public static double domeRadiusForStage(StrippingStage stage) {
+        return switch (stage) {
+            case DISORDER -> 3.2;
+            case QUIESCENCE -> 5.0;
+            case VOID_STASIS -> 6.8;
+            case NIHILITY -> 4.2;
+            case IDLE -> 0.0;
+        };
+    }
+
+    /**
+     * Spatial distortion shell kind for each stripping stage (matches SpatialDistortionPolicy constants):
+     * 2 = KIND_RITUAL alabaster shell, 0 = KIND_ANCHOR refractive quartz stasis, 3 = KIND_COLLAPSE obsidian vacuum.
+     */
+    public static byte domeKindForStage(StrippingStage stage) {
+        return switch (stage) {
+            case DISORDER, QUIESCENCE -> (byte) 2;
+            case VOID_STASIS -> (byte) 0;
+            case NIHILITY -> (byte) 3;
+            case IDLE -> (byte) -1;
+        };
+    }
+
     public static int totalDurationTicks() {
         return StrippingStage.DISORDER.durationTicks()
             + StrippingStage.QUIESCENCE.durationTicks()
