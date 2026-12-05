@@ -33,7 +33,10 @@ public final class CombatFeedbackPolicy {
         DAGGER_BACKSTAB(15, 0xFFCBD5E1, 28, false, "背刺暴击", "hud.templenihility.feedback.dagger_backstab"),
         EVENT_REWIND(16, 0xFFF8FAFC, 48, true, "事件退回", "hud.templenihility.feedback.event_rewind"),
         STASIS_FIELD(17, 0xFFE2E8F0, 32, false, "空间静滞", "hud.templenihility.feedback.stasis_field"),
-        ZEROING_STRIP(18, 0xFFE2E8F0, 36, true, "概念剥离", "hud.templenihility.feedback.zeroing_strip");
+        ZEROING_STRIP(18, 0xFFE2E8F0, 36, true, "概念剥离", "hud.templenihility.feedback.zeroing_strip"),
+        NEGATIVE_OVERDRAFT(19, 0xFFF8FAFC, 42, true, "负域透支", "hud.templenihility.feedback.negative_overdraft"),
+        ZERO_EQUILIBRIUM(20, 0xFFE2E8F0, 30, false, "归零平衡", "hud.templenihility.feedback.zero_equilibrium"),
+        STRIPPING_COMPLETE(21, 0xFFF8FAFC, 52, true, "仪轨归零", "hud.templenihility.feedback.stripping_complete");
 
         public final int id;
         public final int accentArgb;

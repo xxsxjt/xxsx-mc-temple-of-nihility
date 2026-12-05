@@ -60,4 +60,11 @@ class VoidStasisPolicyTest {
         assertFalse(VoidStasisPolicy.shouldHardFreezeMobInZone((byte) 3, false));
         assertTrue(VoidStasisPolicy.viscosityDragForZone((byte) 3) < VoidStasisPolicy.viscosityDragForZone((byte) 4));
     }
+
+    @Test
+    void envoyAndBossesAreImmuneToSelfFreezingInVoidStasis() {
+        assertTrue(VoidStasisPolicy.isStasisImmuneNihilityEntity(true, false));
+        assertTrue(VoidStasisPolicy.isStasisImmuneNihilityEntity(false, true));
+        assertFalse(VoidStasisPolicy.isStasisImmuneNihilityEntity(false, false));
+    }
 }

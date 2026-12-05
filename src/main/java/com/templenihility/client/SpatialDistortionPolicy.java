@@ -190,6 +190,56 @@ public final class SpatialDistortionPolicy {
     /**
      * Never dampen UI or MASTER channels so menus and key cues remain crisp.
      */
+    /**
+     * Returns the dominant overlapping zone kind at the player's eye position, or -1 if outside all zones.
+     */
+    public static byte dominantZoneKind(double eyeX, double eyeY, double eyeZ, List<ZoneView> zones) {
+        if (zones == null || zones.isEmpty()) {
+            return -1;
+        }
+        float strongest = 0.0F;
+        byte dominant = -1;
+        for (ZoneView zone : zones) {
+            if (zone.radius() <= 0.0F) {
+                continue;
+            }
+            double dx = eyeX - zone.x();
+            double dy = eyeY - zone.y();
+            double dz = eyeZ - zone.z();
+            double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            float intensity;
+            if (dist <= zone.radius()) {
+                double edgeProximity = dist / Math.max(0.001, zone.radius());
+                intensity = (float) Math.min(1.0, 0.72 + 0.28 * edgeProximity);
+            } else if (dist < zone.radius() + PROXIMITY_FALLOFF_MARGIN) {
+                double t = 1.0 - (dist - zone.radius()) / PROXIMITY_FALLOFF_MARGIN;
+                intensity = (float) (t * t * 0.55);
+            } else {
+                intensity = 0.0F;
+            }
+            if (zone.kind() == KIND_COLLAPSE) {
+                intensity = Math.min(1.0F, intensity * 1.18F);
+            }
+            if (intensity > strongest) {
+                strongest = intensity;
+                dominant = zone.kind();
+            }
+        }
+        return strongest > 0.02F ? dominant : -1;
+    }
+
+    /**
+     * Localized achromatic micro-tag key displayed at the viewport corner when standing inside a dome.
+     */
+    public static String domainTagKey(byte kind) {
+        return switch (kind) {
+            case KIND_COLLAPSE -> "hud.templenihility.domain.collapse";
+            case KIND_DOMAIN -> "hud.templenihility.domain.grand_envoy";
+            case KIND_RITUAL -> "hud.templenihility.domain.ritual";
+            default -> "hud.templenihility.domain.stasis";
+        };
+    }
+
     public static boolean shouldDampenSoundSource(String sourceName) {
         if (sourceName == null) {
             return false;

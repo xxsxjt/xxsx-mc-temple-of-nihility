@@ -134,7 +134,13 @@ public class NihilityEnvoy extends NihilityCreature {
                                              LivingEntity target, long elapsed) {
         if (action == ActionType.ENVOY_RIFT_DIRECTION && markCreatureActionApplied()) {
             applyRiftDirection(level, target);
-            VoidStasisManager.addTimedZone(level, target.position(), VoidStasisPolicy.ENVOY_STASIS_RADIUS, VoidStasisPolicy.ENVOY_STASIS_DURATION_TICKS);
+            VoidStasisManager.addTimedZone(level, target.position().add(0.0, 0.9, 0.0),
+                VoidStasisPolicy.ENVOY_STASIS_RADIUS, VoidStasisPolicy.ENVOY_STASIS_DURATION_TICKS,
+                com.templenihility.client.SpatialDistortionPolicy.KIND_LENS);
+            level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+                target.getX(), target.getY() + 0.9, target.getZ(), 3, 0.35, 0.25, 0.35, 0.01);
+            level.playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.72F, 0.70F);
         }
     }
 

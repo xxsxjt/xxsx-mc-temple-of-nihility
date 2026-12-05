@@ -219,9 +219,9 @@ public class NihilityGrandEnvoy extends NihilityCreature {
         com.templenihility.stasis.VoidStasisManager.addTimedZone(
             level,
             Vec3.atCenterOf(domainOrigin).add(0.0, 1.2, 0.0),
-            7.5,
+            com.templenihility.stasis.VoidStasisPolicy.GRAND_ENVOY_DOMAIN_RADIUS,
             GrandEnvoyActionPolicy.DOMAIN_DURATION_TICKS,
-            com.templenihility.client.SpatialDistortionPolicy.KIND_LENS);
+            com.templenihility.client.SpatialDistortionPolicy.KIND_DOMAIN);
         NihilityVisualEffects.grandEnvoyDomainStart(this, domainOrigin);
     }
 

@@ -91,9 +91,16 @@ public final class StasisRemnantBuilder {
                         continue;
                     }
                     BlockPos pos = origin.offset(dx, dy, dz);
-                    BlockState mat = (dx == 0 && dz == 0)
-                        ? pillar
-                        : ((dy + dx + dz) % 3 == 0 ? cracked : bricks);
+                    BlockState mat;
+                    if (StasisRemnantPolicy.isOnCleavageLip(dx, dy, dz)) {
+                        mat = (dx == 0 && dz == 0)
+                            ? ModBlocks.NIHILITY_RUNE_BRICKS.get().defaultBlockState()
+                            : Blocks.SMOOTH_QUARTZ.defaultBlockState();
+                    } else if (dx == 0 && dz == 0) {
+                        mat = pillar;
+                    } else {
+                        mat = (dy + dx + dz) % 3 == 0 ? cracked : bricks;
+                    }
                     setBlockSafe(level, pos, mat, clip, Block.UPDATE_CLIENTS);
                 }
             }
@@ -108,7 +115,7 @@ public final class StasisRemnantBuilder {
             .setValue(StasisAnchorBlock.ACTIVE, true);
         setBlockSafe(level, anchorPos, activeAnchor, clip, Block.UPDATE_ALL);
 
-        // 4. Sealed remnant supply cache tucked flush in front of the sheared face
+        // 4. Sealed remnant supply cache framed by polished deepslate plinth slabs
         BlockPos cachePos = origin.offset(0, 0, -2);
         if (clip == null || clip.isInside(cachePos)) {
             BlockState barrelState = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
@@ -118,11 +125,26 @@ public final class StasisRemnantBuilder {
                 container.setLootTableSeed(origin.asLong() ^ 0x5EEDBEEFL);
             }
         }
+        BlockState plinthSlab = Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState();
+        setBlockSafe(level, origin.offset(-1, 1, -2), plinthSlab, clip, Block.UPDATE_CLIENTS);
+        setBlockSafe(level, origin.offset(1, 1, -2), plinthSlab, clip, Block.UPDATE_CLIENTS);
 
-        // 5. Permanently frozen stone debris suspended mid-air above the diagonal cut
+        // 5. Permanently frozen stone debris & cleaved slab shards suspended above the diagonal cut
+        BlockState tileSlab = Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState();
+        BlockState quartzSlab = Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState();
+        int idx = 0;
         for (StasisRemnantPolicy.DebrisOffset off : StasisRemnantPolicy.floatingDebrisOffsets()) {
             BlockPos pos = origin.offset(off.dx(), off.dy(), off.dz());
-            setBlockSafe(level, pos, off.cracked() ? cracked : basalt, clip, Block.UPDATE_CLIENTS);
+            BlockState shard;
+            if (idx % 3 == 1) {
+                shard = tileSlab;
+            } else if (idx == 4) {
+                shard = quartzSlab;
+            } else {
+                shard = off.cracked() ? cracked : basalt;
+            }
+            setBlockSafe(level, pos, shard, clip, Block.UPDATE_CLIENTS);
+            idx++;
         }
 
         if (level instanceof ServerLevel serverLevel) {

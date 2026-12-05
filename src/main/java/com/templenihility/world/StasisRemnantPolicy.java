@@ -34,6 +34,14 @@ public final class StasisRemnantPolicy {
     }
 
     /**
+     * Returns true for the exact exposed top layer immediately beneath the oblique spatial cut,
+     * allowing a pale alabaster-quartz cleavage lip that silhouettes cleanly from afar.
+     */
+    public static boolean isOnCleavageLip(int dx, int dy, int dz) {
+        return !isShearedAway(dx, dy, dz) && isShearedAway(dx, dy + 1, dz);
+    }
+
+    /**
      * Tapered organic mound radius at depth below ground so the remnant blends smoothly
      * into hillsides without boxy flat pads.
      */

@@ -24,4 +24,11 @@ class StasisRemnantPolicyTest {
         assertFalse(StasisRemnantPolicy.isWithinFoundationSkirt(3, 0, 4));
         assertFalse(StasisRemnantPolicy.isWithinFoundationSkirt(0, 0, -1));
     }
+
+    @Test
+    void cleavageLipHighlightsExactExposedDiagonalEdge() {
+        assertTrue(StasisRemnantPolicy.isOnCleavageLip(0, 4, 0));
+        assertFalse(StasisRemnantPolicy.isOnCleavageLip(0, 3, 0));
+        assertFalse(StasisRemnantPolicy.isOnCleavageLip(0, 5, 0));
+    }
 }

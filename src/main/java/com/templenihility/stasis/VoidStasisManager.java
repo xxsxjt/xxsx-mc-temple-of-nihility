@@ -2,6 +2,7 @@ package com.templenihility.stasis;
 
 import com.templenihility.block.StasisAnchorBlock;
 import com.templenihility.client.SpatialDistortionPolicy;
+import com.templenihility.entity.NihilityEnvoy;
 import com.templenihility.entity.NihilityGrandEnvoy;
 import com.templenihility.entity.NihilitySaint;
 import com.templenihility.init.ModParticles;
@@ -161,7 +162,9 @@ public final class VoidStasisManager {
                         zone.radius)) {
                     continue;
                 }
-                boolean isNihilityBoss = entity instanceof NihilitySaint || entity instanceof NihilityGrandEnvoy;
+                boolean isNihilityBoss = VoidStasisPolicy.isStasisImmuneNihilityEntity(
+                    entity instanceof NihilitySaint || entity instanceof NihilityGrandEnvoy,
+                    entity instanceof NihilityEnvoy);
                 boolean isMob = entity instanceof Mob;
                 if (VoidStasisPolicy.shouldApplyDomainViscosity(zone.kind, isMob, isNihilityBoss)) {
                     applyDomainViscosityFrame(level, (Mob) entity, zone.kind, now);

@@ -31,4 +31,17 @@ class AltarStrippingRitualPolicyTest {
         assertTrue(AltarStrippingRitualPolicy.isCompleteTransition(StrippingStage.NIHILITY, 40));
         assertEquals(180, AltarStrippingRitualPolicy.totalDurationTicks());
     }
+
+    @Test
+    void strippingStagesProjectExpandingThenImploding3DDomes() {
+        assertEquals(0.0, AltarStrippingRitualPolicy.domeRadiusForStage(StrippingStage.IDLE), 1e-6);
+        assertEquals(3.2, AltarStrippingRitualPolicy.domeRadiusForStage(StrippingStage.DISORDER), 1e-6);
+        assertEquals(5.0, AltarStrippingRitualPolicy.domeRadiusForStage(StrippingStage.QUIESCENCE), 1e-6);
+        assertEquals(6.8, AltarStrippingRitualPolicy.domeRadiusForStage(StrippingStage.VOID_STASIS), 1e-6);
+        assertEquals(4.2, AltarStrippingRitualPolicy.domeRadiusForStage(StrippingStage.NIHILITY), 1e-6);
+        assertEquals((byte) 2, AltarStrippingRitualPolicy.domeKindForStage(StrippingStage.DISORDER));
+        assertEquals((byte) 2, AltarStrippingRitualPolicy.domeKindForStage(StrippingStage.QUIESCENCE));
+        assertEquals((byte) 0, AltarStrippingRitualPolicy.domeKindForStage(StrippingStage.VOID_STASIS));
+        assertEquals((byte) 3, AltarStrippingRitualPolicy.domeKindForStage(StrippingStage.NIHILITY));
+    }
 }
