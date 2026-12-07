@@ -98,8 +98,10 @@ public class NihilitySaint extends NihilityCreature {
     private Vec3[] missingZoneCenters = new Vec3[0];
     private long missingZonesUntilGameTime;
     private int saintActionSequence;
+    private static final int PHASE2_TRANSITION_GRACE_TICKS = 45;
     private Vec3 terminusCenter = Vec3.ZERO;
     private long terminusStartedGameTime = -1L;
+    private long phase2TransitionGraceUntilGameTime;
 
     // Interlocking Floating-Armament Runtime State
     private long swordsDeployedUntilGameTime;
@@ -243,6 +245,7 @@ public class NihilitySaint extends NihilityCreature {
         // Phase 2: Spatial Collapse at <= 50% HP — timeless Void Stasis freeze & vacuum hush (never bright magic glow!)
         if (SaintPhase2Policy.shouldEnterPhase2(getHealth(), getMaxHealth(), isSwordLiberation())) {
             entityData.set(DATA_SWORD_LIBERATION, true);
+            phase2TransitionGraceUntilGameTime = gameTime + PHASE2_TRANSITION_GRACE_TICKS;
             VoidStasisManager.addTimedZone(level, position(),
                 SaintPhase2Policy.COLLAPSE_STASIS_RADIUS, SaintPhase2Policy.COLLAPSE_STASIS_TICKS,
                 com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE);
@@ -593,7 +596,7 @@ public class NihilitySaint extends NihilityCreature {
 
     @Override
     protected ActionType selectCreatureAction(LivingEntity target, long gameTime) {
-        if (isWingShieldActive()) {
+        if (isWingShieldActive() || gameTime < phase2TransitionGraceUntilGameTime) {
             return ActionType.NONE;
         }
         boolean challengeActive = getChallengePhase() == ChallengePhase.ACTIVE && isRitualChallengeActive();
@@ -685,11 +688,12 @@ public class NihilitySaint extends NihilityCreature {
         if (target != null && target.isAlive()) {
             level.addFreshEntity(VoidSpellEntity.createJudgmentLance(level, this, target.position(), 15.0F));
         }
-        VoidStasisManager.addTimedZone(
+        VoidStasisManager.addDynamicTimedZone(
             level,
             terminusCenter.add(0.0, 1.0, 0.0),
-            SaintPhase2Policy.TERMINUS_COLLAPSE_RADIUS,
-            SaintPhase2Policy.terminusCollapseTicks(isSwordLiberation()),
+            SaintActionPolicy.TERMINUS_START_RADIUS,
+            SaintActionPolicy.TERMINUS_END_RADIUS,
+            SaintActionPolicy.TERMINUS_DURATION_TICKS,
             com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE
         );
         level.playSound(null, terminusCenter.x, terminusCenter.y, terminusCenter.z,

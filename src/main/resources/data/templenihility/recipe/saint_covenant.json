@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OKO",
+    "RAR",
+    "OKO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "K": "templenihility:nihility_core",
+    "R": "templenihility:nihility_resonance_core",
+    "A": "templenihility:order_astrolabe_core"
+  },
+  "result": {
+    "id": "templenihility:saint_covenant",
+    "count": 1
+  }
+}

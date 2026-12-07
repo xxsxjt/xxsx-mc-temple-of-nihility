@@ -6,6 +6,7 @@ import com.templenihility.block.NihilityEnergyCellBlock;
 import com.templenihility.block.NihilityEnergyPrismBlock;
 import com.templenihility.block.NihilityTransportCoreBlock;
 import com.templenihility.block.NihilityVaultBlock;
+import com.templenihility.block.SaintHaloTrophyBlock;
 import com.templenihility.block.StasisAnchorBlock;
 import com.templenihility.block.StillnessObeliskBlock;
 import com.templenihility.item.NihilityAspect;
@@ -196,6 +197,11 @@ public class ModBlocks {
             .lightLevel(state -> state.getValue(StasisAnchorBlock.ACTIVE) ? 7 : 1)
             .requiresCorrectToolForDrops()));
 
+    public static final DeferredBlock<SaintHaloTrophyBlock> SAINT_HALO_TROPHY = registerBlock("saint_halo_trophy",
+        id -> new SaintHaloTrophyBlock(blockProperties(id).strength(8.0f, 1200.0f).sound(SoundType.DEEPSLATE)
+            .lightLevel(state -> state.getValue(SaintHaloTrophyBlock.ACTIVE) ? 10 : 2)
+            .requiresCorrectToolForDrops()));
+
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Function<Identifier, T> block) {
         DeferredBlock<T> toReturn = BLOCKS.register(name, block);
         registerBlockItem(name, toReturn);
@@ -294,6 +300,18 @@ public class ModBlocks {
                     tooltip.accept(NihilityAspect.VOID.line());
                     tooltip.accept(Component.translatable("tooltip.templenihility.stasis_anchor_block")
                         .withStyle(NihilityAspect.VOID.detailStyle()));
+                }
+            });
+            return;
+        }
+        if ("saint_halo_trophy".equals(name)) {
+            ModItems.ITEMS.register(name, id -> new BlockItem(block.get(), ModItems.itemProperties(id).useBlockDescriptionPrefix()) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                            Consumer<Component> tooltip, TooltipFlag flag) {
+                    tooltip.accept(NihilityAspect.NIHILITY.line());
+                    tooltip.accept(Component.translatable("tooltip.templenihility.saint_halo_trophy")
+                        .withStyle(NihilityAspect.NIHILITY.detailStyle()));
                 }
             });
             return;

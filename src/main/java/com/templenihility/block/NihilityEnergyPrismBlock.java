@@ -75,7 +75,7 @@ public class NihilityEnergyPrismBlock extends BaseEntityBlock {
 
     private InteractionResult showEnergy(Level level, BlockPos pos, Player player) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof NihilityEnergyPrismBlockEntity prism) {
-            player.sendSystemMessage(Component.translatable(
+            player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.energy_prism_status",
                 prism.getEnergy(), NihilityEnergyPrismBlockEntity.MAX_BUFFER,
                 prism.getOpenFaceCount(level, pos), prism.getGenerationPerSecond(level, pos)));

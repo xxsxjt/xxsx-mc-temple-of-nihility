@@ -981,7 +981,7 @@ public final class CuriosCompat {
                 if (entity instanceof Player player && !player.level().isClientSide()) {
                     NihilityDynamicLight.update(player);
                     NihilityVisualEffects.lanternPulse(player);
-                    player.sendSystemMessage(Component.translatable("message.templenihility.nihility_lantern"));
+                    player.sendOverlayMessage(Component.translatable("message.templenihility.nihility_lantern"));
                 }
             }
 
@@ -1303,7 +1303,7 @@ public final class CuriosCompat {
                 LivingEntity entity = slotContext.entity();
                 if (entity instanceof Player player && !player.level().isClientSide()) {
                     VoidPower.syncArmorTooltipPower(player);
-                    player.sendSystemMessage(Component.translatable(
+                    player.sendOverlayMessage(Component.translatable(
                         "message.templenihility.power_charm_equipped", VoidPower.getMax(player)));
                 }
             }
@@ -1324,7 +1324,7 @@ public final class CuriosCompat {
                 LivingEntity entity = slotContext.entity();
                 if (entity instanceof Player player && !player.level().isClientSide()) {
                     VoidPower.syncArmorTooltipPower(player);
-                    player.sendSystemMessage(Component.translatable(
+                    player.sendOverlayMessage(Component.translatable(
                         "message.templenihility.conduit_charm_equipped", VoidPower.getMax(player)));
                 }
             }
@@ -1385,7 +1385,7 @@ public final class CuriosCompat {
 
     private static void notifyTriggered(LivingEntity entity, String messageKey, NihilityVisualEffects.Burst burst) {
         if (entity instanceof Player player && !player.level().isClientSide()) {
-            player.sendSystemMessage(Component.translatable(messageKey));
+            player.sendOverlayMessage(Component.translatable(messageKey));
             NihilityVisualEffects.itemUse(player, burst);
         }
     }

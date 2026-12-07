@@ -177,7 +177,7 @@ public class NihilityEffectItem extends Item {
                     }
                 }
                 if (player.level() instanceof ServerLevel serverLevel) {
-                    VoidStasisManager.addTimedZone(serverLevel, center, 6.0, 22, SpatialDistortionPolicy.KIND_RITUAL);
+                    VoidStasisManager.addTimedZone(serverLevel, center, 6.0, 28, SpatialDistortionPolicy.KIND_BARRIER);
                 }
                 NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.RELIC_BARRIER, 0, "");
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.BARRIER);
@@ -199,10 +199,11 @@ public class NihilityEffectItem extends Item {
         GRAVITY_SIGIL(20 * 10, "message.templenihility.nihility_gravity_sigil", UseCost.DAMAGE_ONE) {
             @Override
             int apply(Player player) {
-                GravityFieldManager.create(player);
+                Vec3 center = GravityFieldManager.create(player);
                 if (player.level() instanceof ServerLevel serverLevel) {
-                    VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
-                        5.5, 50, SpatialDistortionPolicy.KIND_DOMAIN);
+                    VoidStasisManager.addTimedZone(serverLevel, center,
+                        GravityFieldManager.RANGE * 0.65, GravityFieldManager.DURATION_TICKS,
+                        SpatialDistortionPolicy.KIND_DOMAIN);
                 }
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.GRAVITY);
                 return 1;
@@ -255,16 +256,20 @@ public class NihilityEffectItem extends Item {
             @Override
             int apply(Player player) {
                 int affected = 0;
-                for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(12.0),
+                Vec3 center = player.position().add(0.0, 1.0, 0.0);
+                double radius = 8.0;
+                int durationTicks = 20 * 6;
+                for (Entity entity : player.level().getEntities(player, player.getBoundingBox().inflate(radius),
                         entity -> entity instanceof LivingEntity && entity.isAlive())) {
-                    if (entity instanceof LivingEntity living && !(living instanceof Player)) {
-                        NihilityRelicEffects.applyStasis(living, 20 * 10);
+                    if (entity instanceof LivingEntity living && !(living instanceof Player)
+                            && living.position().distanceToSqr(center) <= radius * radius) {
+                        NihilityRelicEffects.applyStasis(living, durationTicks);
                         affected++;
                     }
                 }
                 if (player.level() instanceof ServerLevel serverLevel) {
-                    VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
-                        6.5, 80, SpatialDistortionPolicy.KIND_LENS);
+                    VoidStasisManager.addTimedZone(serverLevel, center,
+                        radius, durationTicks, SpatialDistortionPolicy.KIND_LENS);
                 }
                 NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STASIS_FIELD, 0,
                     affected > 0 ? "×" + affected : "");

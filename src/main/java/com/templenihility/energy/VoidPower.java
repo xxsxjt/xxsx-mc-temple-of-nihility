@@ -54,11 +54,13 @@ public final class VoidPower {
 
     public static boolean hasZeroPendulum(Player player) {
         var pendulum = ModItems.ZERO_PENDULUM.get();
-        if (player.getOffhandItem().is(pendulum)) {
+        var sigil = ModItems.COLLAPSE_SIGIL.get();
+        if (player.getOffhandItem().is(pendulum) || player.getOffhandItem().is(sigil)) {
             return true;
         }
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            if (player.getInventory().getItem(slot).is(pendulum)) {
+            var item = player.getInventory().getItem(slot);
+            if (item.is(pendulum) || item.is(sigil)) {
                 return true;
             }
         }

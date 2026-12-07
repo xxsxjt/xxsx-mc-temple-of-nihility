@@ -76,4 +76,13 @@ class VoidStasisPolicyTest {
         assertEquals(VoidStasisPolicy.LENS_DURATION_TICKS, VoidStasisPolicy.lensDurationForPower(10));
         assertEquals(VoidStasisPolicy.LENS_OVERDRAFT_DURATION_TICKS, VoidStasisPolicy.lensDurationForPower(-16));
     }
+
+    @Test
+    void interpolateRadiusShrinksSmoothlyAndClampsEndpoints() {
+        assertEquals(12.0, VoidStasisPolicy.interpolateRadius(12.0, 2.0, 100L, 220L, 100L), 1e-6);
+        assertEquals(7.0, VoidStasisPolicy.interpolateRadius(12.0, 2.0, 100L, 220L, 160L), 1e-6);
+        assertEquals(2.0, VoidStasisPolicy.interpolateRadius(12.0, 2.0, 100L, 220L, 220L), 1e-6);
+        assertEquals(2.0, VoidStasisPolicy.interpolateRadius(12.0, 2.0, 100L, 220L, 300L), 1e-6);
+        assertEquals(6.0, VoidStasisPolicy.interpolateRadius(6.0, 6.0, 100L, 220L, 140L), 1e-6);
+    }
 }

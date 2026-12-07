@@ -145,7 +145,7 @@ public final class NihilityParticle extends SingleQuadParticle {
             }
             case RIPPLE -> {
                 float smooth = progress * progress * (3.0F - 2.0F * progress);
-                this.quadSize = baseSize * (0.65F + smooth * 1.70F);
+                this.quadSize = baseSize * (0.62F + smooth * 0.95F);
             }
             case SHARD -> {
                 this.yd -= 0.0012;
@@ -193,8 +193,11 @@ public final class NihilityParticle extends SingleQuadParticle {
         var camera = minecraft.gameRenderer.getMainCamera();
         if (!camera.isInitialized()) return 1.0F;
         double dist = camera.position().distanceTo(new Vec3(this.x, this.y, this.z));
-        return dist < 1.5
-            ? Mth.clamp((float) ((dist - 0.55) / 0.95), 0.04F, 1.0F)
+        if (dist <= 0.90) {
+            return 0.0F;
+        }
+        return dist < 1.85
+            ? Mth.clamp((float) ((dist - 0.90) / 0.95), 0.0F, 1.0F)
             : 1.0F;
     }
 

@@ -33,6 +33,20 @@ public final class VoidStasisPolicy {
     public static final double MAX_RESTORED_SPEED = 4.0;
     public static final int MAX_ZONES_PER_LEVEL = 48;
 
+    /**
+     * Smoothly interpolates a dynamic 3D spatial shell radius from startRadius to endRadius
+     * over [createdAt, expiresAt]. Static zones (start == end) return startRadius directly.
+     */
+    public static double interpolateRadius(double startRadius, double endRadius,
+                                           long createdAt, long expiresAt, long now) {
+        if (Double.compare(startRadius, endRadius) == 0 || expiresAt <= createdAt) {
+            return Math.max(0.25, endRadius);
+        }
+        double t = (double) (now - createdAt) / (double) (expiresAt - createdAt);
+        double clamped = Math.max(0.0, Math.min(1.0, t));
+        return Math.max(0.25, startRadius + (endRadius - startRadius) * clamped);
+    }
+
     private VoidStasisPolicy() {
     }
 

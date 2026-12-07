@@ -101,6 +101,8 @@ class SpatialDistortionPolicyTest {
             SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_DOMAIN));
         assertEquals("hud.templenihility.domain.ritual",
             SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_RITUAL));
+        assertEquals("hud.templenihility.domain.barrier",
+            SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_BARRIER));
         assertEquals("hud.templenihility.domain.stasis",
             SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_ANCHOR));
         int[] domainShell = SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_DOMAIN);

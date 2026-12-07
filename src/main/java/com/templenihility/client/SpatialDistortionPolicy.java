@@ -15,6 +15,7 @@ public final class SpatialDistortionPolicy {
     public static final byte KIND_RITUAL = 2;
     public static final byte KIND_DOMAIN = 4;
     public static final byte KIND_COLLAPSE = 3;
+    public static final byte KIND_BARRIER = 5;
 
     public static final double SYNC_RANGE_BLOCKS = 64.0;
     public static final int MAX_SYNCED_ZONES = 16;
@@ -145,6 +146,7 @@ public final class SpatialDistortionPolicy {
             case KIND_RITUAL -> new int[] { 196, 204, 214 };  // Pale alabaster-silver
             case KIND_LENS -> new int[] { 184, 194, 206 };    // Frosted optical slate
             case KIND_DOMAIN -> new int[] { 160, 174, 190 };  // Grand Envoy spatial refraction domain
+            case KIND_BARRIER -> new int[] { 216, 224, 234 }; // Crisp alabaster refractive barrier
             default -> new int[] { 172, 184, 196 };           // Stasis Anchor refractive quartz
         };
     }
@@ -157,6 +159,7 @@ public final class SpatialDistortionPolicy {
             case KIND_COLLAPSE -> new int[] { 236, 242, 248 }; // Stark white-silver fracture against dark dome
             case KIND_RITUAL -> new int[] { 228, 234, 242 };
             case KIND_DOMAIN -> new int[] { 226, 234, 244 };
+            case KIND_BARRIER -> new int[] { 244, 248, 252 };
             default -> new int[] { 214, 224, 236 };
         };
     }
@@ -235,6 +238,7 @@ public final class SpatialDistortionPolicy {
         return switch (kind) {
             case KIND_COLLAPSE -> "hud.templenihility.domain.collapse";
             case KIND_DOMAIN -> "hud.templenihility.domain.grand_envoy";
+            case KIND_BARRIER -> "hud.templenihility.domain.barrier";
             case KIND_RITUAL -> "hud.templenihility.domain.ritual";
             default -> "hud.templenihility.domain.stasis";
         };

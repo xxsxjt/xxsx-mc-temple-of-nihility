@@ -86,7 +86,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         NihilityRitualRecipe recipe = plan.requiredRecipe();
         ItemStack result = recipe.result().copy();
         if (!VoidPower.tryConsume(player, recipe.energyCost())) {
-            player.sendSystemMessage(Component.translatable("message.templenihility.not_enough_void_power",
+            player.sendOverlayMessage(Component.translatable("message.templenihility.not_enough_void_power",
                 recipe.energyCost(), VoidPower.get(player), VoidPower.getMax(player)));
             playFailureEffects(info);
             return false;
@@ -104,10 +104,10 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         }
         setChanged();
         playSuccessEffects(info);
-        player.sendSystemMessage(Component.translatable("message.templenihility.altar_success",
+        player.sendOverlayMessage(Component.translatable("message.templenihility.altar_success",
             result.getCount(), result.getHoverName(), Component.translatable(tierNameKey(info.tier()))));
         if (recipe.energyCost() > 0) {
-            player.sendSystemMessage(Component.translatable(
+            player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.altar_energy_spent", recipe.energyCost(), VoidPower.get(player), VoidPower.getMax(player)));
         }
         return true;
@@ -116,16 +116,16 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     private void sendBlockedReason(Player player, NihilityRitualService.RitualPlan plan) {
         NihilityRitualRecipe recipe = plan.recipe().map(holder -> holder.value()).orElse(null);
         switch (plan.status()) {
-            case NO_INPUT -> player.sendSystemMessage(Component.translatable("message.templenihility.altar_no_input"));
-            case NO_RECIPE -> player.sendSystemMessage(Component.translatable("message.templenihility.altar_no_recipe"));
-            case NOT_ENOUGH_INPUT -> player.sendSystemMessage(Component.translatable(
+            case NO_INPUT -> player.sendOverlayMessage(Component.translatable("message.templenihility.altar_no_input"));
+            case NO_RECIPE -> player.sendOverlayMessage(Component.translatable("message.templenihility.altar_no_recipe"));
+            case NOT_ENOUGH_INPUT -> player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.altar_not_enough", recipe.inputCount(), items.get(INPUT_SLOT).getHoverName()));
-            case TIER_TOO_LOW -> player.sendSystemMessage(Component.translatable(
+            case TIER_TOO_LOW -> player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.altar_structure_too_weak",
                 Component.translatable(tierNameKey(recipe.minTier()))));
-            case OUTPUT_BLOCKED -> player.sendSystemMessage(Component.translatable(
+            case OUTPUT_BLOCKED -> player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.altar_output_blocked"));
-            case NOT_ENOUGH_ENERGY -> player.sendSystemMessage(Component.translatable(
+            case NOT_ENOUGH_ENERGY -> player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.not_enough_void_power",
                 recipe.energyCost(), VoidPower.get(player), VoidPower.getMax(player)));
             case READY -> {

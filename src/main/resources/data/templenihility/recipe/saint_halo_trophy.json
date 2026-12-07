@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "SHS",
+    "BBB"
+  ],
+  "key": {
+    "T": "templenihility:terminus_halo_shard",
+    "H": "templenihility:saint_heart",
+    "S": "templenihility:stasis_anchor_block",
+    "B": "templenihility:stillness_obsidian"
+  },
+  "result": {
+    "id": "templenihility:saint_halo_trophy",
+    "count": 1
+  }
+}
