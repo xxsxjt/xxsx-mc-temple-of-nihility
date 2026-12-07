@@ -1,0 +1,57 @@
+{
+  "parent": "templenihility:templenihility/rift_adept",
+  "display": {
+    "icon": {
+      "id": "templenihility:envoy_edict"
+    },
+    "title": {
+      "translate": "advancement.templenihility.boss_summoning.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.boss_summoning.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "has_edict": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:envoy_edict"
+          }
+        ]
+      }
+    },
+    "has_astrolabe": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:order_astrolabe_core"
+          }
+        ]
+      }
+    },
+    "has_covenant": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:saint_covenant"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_edict",
+      "has_astrolabe",
+      "has_covenant"
+    ]
+  ],
+  "rewards": {
+    "experience": 120
+  }
+}

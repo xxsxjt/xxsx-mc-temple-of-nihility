@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DCD",
+    "CKC",
+    "DED"
+  ],
+  "key": {
+    "D": "minecraft:deepslate",
+    "C": "templenihility:nihility_crystal",
+    "K": "templenihility:nihility_core",
+    "E": "minecraft:ender_pearl"
+  },
+  "result": {
+    "id": "templenihility:envoy_edict",
+    "count": 1
+  }
+}

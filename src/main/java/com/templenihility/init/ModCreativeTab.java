@@ -118,6 +118,12 @@ public class ModCreativeTab {
                 output.accept(ModItems.ZERO_PENDULUM.get());
                 output.accept(ModBlocks.STILLNESS_OBELISK.get());
                 output.accept(ModBlocks.STASIS_ANCHOR.get());
+                output.accept(ModItems.ENVOY_EDICT.get());
+                output.accept(ModItems.ORDER_ASTROLABE_CORE.get());
+                output.accept(ModItems.SAINT_COVENANT.get());
+                output.accept(ModItems.TERMINUS_HALO_SHARD.get());
+                output.accept(ModItems.COLLAPSE_SIGIL.get());
+                output.accept(ModBlocks.SAINT_HALO_TROPHY.get());
                 output.accept(ModBlocks.NIHILITY_STONE.get());
                 output.accept(ModBlocks.NIHILITY_CRYSTAL_BLOCK.get());
                 output.accept(ModBlocks.NIHILITY_BRICKS.get());

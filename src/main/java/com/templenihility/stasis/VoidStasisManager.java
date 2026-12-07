@@ -62,15 +62,21 @@ public final class VoidStasisManager {
     }
 
     public static void addTimedZone(ServerLevel level, Vec3 center, double radius, int durationTicks, byte kind) {
-        if (durationTicks <= 0 || radius <= 0.0) {
+        addDynamicTimedZone(level, center, radius, radius, durationTicks, kind);
+    }
+
+    public static void addDynamicTimedZone(ServerLevel level, Vec3 center, double startRadius, double endRadius,
+                                           int durationTicks, byte kind) {
+        if (durationTicks <= 0 || (startRadius <= 0.0 && endRadius <= 0.0)) {
             return;
         }
         List<TimedZone> list = TIMED_ZONES.computeIfAbsent(level.dimension(), k -> new ArrayList<>());
         if (list.size() >= VoidStasisPolicy.MAX_ZONES_PER_LEVEL) {
             list.remove(0);
         }
-        long expiresAt = level.getGameTime() + durationTicks;
-        list.add(new TimedZone(center, radius, expiresAt, kind));
+        long createdAt = level.getGameTime();
+        long expiresAt = createdAt + durationTicks;
+        list.add(new TimedZone(center, startRadius, endRadius, createdAt, expiresAt, kind));
         DIRTY_SYNC_DIMS.add(level.dimension());
     }
 
@@ -95,7 +101,7 @@ public final class VoidStasisManager {
             long now = level.getGameTime();
             for (TimedZone z : timed) {
                 if (now <= z.expiresAt && VoidStasisPolicy.isInsideSphere(
-                        z.center.x, z.center.y, z.center.z, pos.x, pos.y, pos.z, z.radius)) {
+                        z.center.x, z.center.y, z.center.z, pos.x, pos.y, pos.z, z.radiusAt(now))) {
                     return true;
                 }
             }
@@ -137,7 +143,8 @@ public final class VoidStasisManager {
 
         // Sync immediately on zone creation/removal/expiry (0-tick latency) plus periodic 10-tick refresh
         boolean dirty = DIRTY_SYNC_DIMS.remove(dim);
-        if ((dirty || now % 10L == 0L) && !level.players().isEmpty()) {
+        long syncInterval = hasDynamicTimedZone(dim) ? 2L : 10L;
+        if ((dirty || now % syncInterval == 0L) && !level.players().isEmpty()) {
             syncZonesToPlayers(level, activeZones);
         }
 
@@ -266,7 +273,7 @@ public final class VoidStasisManager {
                     it.remove();
                     DIRTY_SYNC_DIMS.add(dim);
                 } else {
-                    active.add(new ActiveZone(z.center, z.radius, z.kind));
+                    active.add(new ActiveZone(z.center, z.radiusAt(now), z.kind));
                 }
             }
         }
@@ -390,7 +397,24 @@ public final class VoidStasisManager {
         }
     }
 
-    private record TimedZone(Vec3 center, double radius, long expiresAt, byte kind) {
+    private static boolean hasDynamicTimedZone(ResourceKey<Level> dim) {
+        List<TimedZone> timed = TIMED_ZONES.get(dim);
+        if (timed == null) {
+            return false;
+        }
+        for (TimedZone z : timed) {
+            if (Double.compare(z.startRadius, z.endRadius) != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private record TimedZone(Vec3 center, double startRadius, double endRadius,
+                             long createdAt, long expiresAt, byte kind) {
+        double radiusAt(long now) {
+            return VoidStasisPolicy.interpolateRadius(startRadius, endRadius, createdAt, expiresAt, now);
+        }
     }
 
     private record ActiveZone(Vec3 center, double radius, byte kind) {

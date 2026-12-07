@@ -12,7 +12,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -24,15 +26,19 @@ public final class GravityFieldManager {
     private static final int MAX_TARGETS = 32;
     private static final Map<UUID, GravityField> FIELDS = new HashMap<>();
 
-    public static void create(Player player) {
-        if (!(player.level() instanceof ServerLevel level)) {
-            return;
+    public static Vec3 create(Player player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 rawEnd = eye.add(look.scale(8.0));
+        HitResult hit = player.level().clip(new ClipContext(
+            eye, rawEnd, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        Vec3 center = hit.getType() == HitResult.Type.MISS
+            ? rawEnd
+            : hit.getLocation().add(0.0, 0.75, 0.0);
+        if (player.level() instanceof ServerLevel level) {
+            FIELDS.put(player.getUUID(), new GravityField(level, center));
         }
-
-        Vec3 center = player.position()
-            .add(0.0, 1.4, 0.0)
-            .add(player.getLookAngle().normalize().scale(8.0));
-        FIELDS.put(player.getUUID(), new GravityField(level, center));
+        return center;
     }
 
     public static void levelTick(LevelTickEvent.Post event) {

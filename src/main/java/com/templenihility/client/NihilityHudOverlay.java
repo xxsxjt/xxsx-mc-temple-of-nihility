@@ -86,13 +86,13 @@ public final class NihilityHudOverlay {
                         int tw = domeFont.width(tag);
                         int tx = 14;
                         int ty = 10;
-                        float tagAlpha = Math.min(1.0F, (intensity - 0.30F) / 0.45F);
+                        float tagAlpha = Math.max(0.52F, Math.min(1.0F, (intensity - 0.25F) / 0.35F));
                         graphics.fill(tx - 5, ty - 2, tx + tw + 5, ty + 11,
-                            withAlpha(collapse ? 0x06080C : 0x0A0D12, (int) (tagAlpha * 168.0F)));
+                            withAlpha(collapse ? 0x05070B : 0x080B10, (int) (tagAlpha * 198.0F)));
                         graphics.fill(tx - 5, ty + 11, tx + tw + 5, ty + 12,
-                            withAlpha(collapse ? 0xF8FAFC : 0xCBD5E1, (int) (tagAlpha * 210.0F)));
+                            withAlpha(collapse ? 0xFFFFFF : 0xE2E8F0, (int) (tagAlpha * 232.0F)));
                         graphics.text(domeFont, tag, tx, ty + 1,
-                            withAlpha(collapse ? 0xF8FAFC : 0xE2E8F0, (int) (tagAlpha * 238.0F)), false);
+                            withAlpha(0xF8FAFC, (int) (tagAlpha * 250.0F)), false);
                     }
                 }
             }

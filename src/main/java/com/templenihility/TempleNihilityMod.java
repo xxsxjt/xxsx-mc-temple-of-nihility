@@ -215,7 +215,7 @@ public class TempleNihilityMod {
             }
         }
         if (alerted) {
-            player.sendSystemMessage(Component.translatable("message.templenihility.creatures_alerted"));
+            player.sendOverlayMessage(Component.translatable("message.templenihility.creatures_alerted"));
         }
     }
 
@@ -266,19 +266,19 @@ public class TempleNihilityMod {
         }
 
         if (level instanceof ServerLevel serverLevel && vault.tryUnlockIfGuardianDefeated(serverLevel)) {
-            event.getPlayer().sendSystemMessage(Component.translatable("message.templenihility.vault_boss_unlocked"));
+            event.getPlayer().sendOverlayMessage(Component.translatable("message.templenihility.vault_boss_unlocked"));
         }
         if (!com.templenihility.storage.NihilityVaultNetwork.canAccess(java.util.List.of(vault), event.getPlayer())) {
             event.setCanceled(true);
             event.setNotifyClient(true);
-            event.getPlayer().sendSystemMessage(Component.translatable("message.templenihility.vault_access_denied"));
+            event.getPlayer().sendOverlayMessage(Component.translatable("message.templenihility.vault_access_denied"));
             return;
         }
         if (vault.isBreakProtected()) {
             event.setCanceled(true);
             if (!level.isClientSide()) {
                 event.setNotifyClient(true);
-                event.getPlayer().sendSystemMessage(
+                event.getPlayer().sendOverlayMessage(
                     Component.translatable("message.templenihility.vault_break_protected"));
             }
         }

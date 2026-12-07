@@ -73,7 +73,7 @@ public class NihilityEnergyCellBlock extends BaseEntityBlock {
 
     private InteractionResult showEnergy(Level level, BlockPos pos, Player player) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof NihilityEnergyCellBlockEntity cell) {
-            player.sendSystemMessage(Component.translatable(
+            player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.energy_cell_status", cell.getEnergy(), NihilityEnergyCellBlockEntity.MAX_ENERGY));
         }
         return InteractionResult.SUCCESS;

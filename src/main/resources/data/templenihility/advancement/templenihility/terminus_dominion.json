@@ -1,0 +1,57 @@
+{
+  "parent": "templenihility:templenihility/vanquish_saint",
+  "display": {
+    "icon": {
+      "id": "templenihility:collapse_sigil"
+    },
+    "title": {
+      "translate": "advancement.templenihility.terminus_dominion.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.terminus_dominion.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "has_shard": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:terminus_halo_shard"
+          }
+        ]
+      }
+    },
+    "has_sigil": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:collapse_sigil"
+          }
+        ]
+      }
+    },
+    "has_trophy": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "templenihility:saint_halo_trophy"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_shard",
+      "has_sigil",
+      "has_trophy"
+    ]
+  ],
+  "rewards": {
+    "experience": 400
+  }
+}

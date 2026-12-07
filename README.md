@@ -2,13 +2,13 @@
 
 # Temple of Nihility (`templenihility`)
 
-**Temple of Nihility `0.5.0-beta.2`** is an independent Minecraft content mod for **Minecraft 26.1.2 / NeoForge 26.1.2.124**. Moving away from conventional purple-magic tropes, it builds an existence-decay axis (**Disorder / Stillness / Void / Nihility**) featuring colorless spatial refraction, floating fractured temples, 5 tiers of sculpted hooded wraiths and the Nihility Saint boss fight, 38 animated pixel-art weapons/armor/Curios relics, a spam-free Nihility Energy HUD, Zeroing Altar rituals, and the Void Vault multiblock storage network.
+**Temple of Nihility `0.5.0-beta.3`** is an independent Minecraft content mod for **Minecraft 26.1.2 / NeoForge 26.1.2.124**. Moving away from conventional purple-magic tropes, it builds an existence-decay axis (**Disorder / Stillness / Void / Nihility**) featuring colorless spatial refraction, floating fractured temples, 5 tiers of sculpted hooded wraiths and the Nihility Saint boss fight, 38 animated pixel-art weapons/armor/Curios relics, a spam-free Nihility Energy HUD, Zeroing Altar rituals, and the Void Vault multiblock storage network.
 
 ## Versions & Releases
 
 | Branch | Minecraft | Loader | Mod Version | Artifact |
 | --- | --- | --- | --- | --- |
-| `main` / `release/neoforge-26.1.2` | `26.1.2` | NeoForge `26.1.2.124+` | `0.5.0-beta.2` | `temple-of-nihility-neoforge-26.1.2-0.5.0-beta.2.jar` |
+| `main` / `release/neoforge-26.1.2` | `26.1.2` | NeoForge `26.1.2.124+` | `0.5.0-beta.3` | `temple-of-nihility-neoforge-26.1.2-0.5.0-beta.3.jar` |
 
 Download pre-release builds from [GitHub Releases](https://github.com/xxsxjt/xxsx-mc-temple-of-nihility/releases).
 

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "templenihility:block/saint_halo_trophy"
+    },
+    "active=true": {
+      "model": "templenihility:block/saint_halo_trophy_active"
+    }
+  }
+}
