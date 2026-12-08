@@ -191,6 +191,8 @@ class AntiCrudenessGateTest {
             "templenihility:temple_seal",
             "templenihility:nihility_core",
             "templenihility:nihility_resonance_core",
+            "templenihility:void_forged_alloy",
+            "templenihility:compressed_matter_matrix",
             "templenihility:nihility_singularity",
             "templenihility:zero_pendulum",
             "templenihility:nihility_energy_prism",
@@ -238,7 +240,9 @@ class AntiCrudenessGateTest {
             "COLLAPSE_SIGIL",
             "SAINT_HALO_TROPHY",
             "NIHILITY_ENERGY_CELL",
-            "NIHILITY_ENERGY_PRISM"
+            "NIHILITY_ENERGY_PRISM",
+            "VOID_FORGED_ALLOY",
+            "COMPRESSED_MATTER_MATRIX"
         )) {
             assertTrue(jeiSrc.contains(token), "NihilityJeiPlugin missing JEI registration for " + token);
         }
@@ -247,12 +251,100 @@ class AntiCrudenessGateTest {
         Set<String> zhKeys = extractLangKeys(Files.readString(LANG_DIR.resolve("zh_cn.json")));
         assertEquals(enKeys, zhKeys, "en_us.json and zh_cn.json must maintain 100% key parity");
 
-        for (int page = 0; page <= 25; page++) {
+        for (int page = 0; page <= 26; page++) {
             assertTrue(enKeys.contains("guide.templenihility.page." + page + ".title"), "Missing en_us guide page " + page);
             assertTrue(zhKeys.contains("guide.templenihility.page." + page + ".title"), "Missing zh_cn guide page " + page);
         }
         String guideSrc = Files.readString(JAVA_DIR.resolve("client/NihilityGuideClient.java"));
-        assertTrue(guideSrc.contains("page <= 25"), "NihilityGuideClient must render through page 25");
+        assertTrue(guideSrc.contains("page <= 26"), "NihilityGuideClient must render through page 26");
+    }
+
+    @Test
+    void singularityRequiresAvaritiaStyleFoundationalCompression() throws IOException {
+        String matrixRaw = Files.readString(RECIPE_DIR.resolve("compressed_matter_matrix.json"));
+        assertTrue(matrixRaw.contains("\"templenihility:nihility_crystal_block\""),
+            "Compressed Matter Matrix must require a Nihility Crystal Block");
+        Set<String> vanillaBlocks = new HashSet<>();
+        Matcher m = Pattern.compile("\"(minecraft:[a-z0-9_]+_block)\"").matcher(matrixRaw);
+        while (m.find()) {
+            vanillaBlocks.add(m.group(1));
+        }
+        assertTrue(vanillaBlocks.size() >= 6,
+            "Compressed Matter Matrix must demand >=6 distinct vanilla mineral blocks, found: " + vanillaBlocks);
+
+        String singularityRaw = Files.readString(RITUAL_DIR.resolve("crystal_block_to_singularity.json"));
+        assertEquals("templenihility:compressed_matter_matrix", firstGroup(INPUT_STR, singularityRaw),
+            "Nihility Singularity ritual must consume compressed_matter_matrix");
+        assertEquals("3", firstGroup(MIN_TIER_INT, singularityRaw),
+            "Nihility Singularity ritual must remain Tier III");
+    }
+
+    @Test
+    void highImpactPercentageCuriosRequireFoundationalInvestment() throws IOException {
+        List<String> highImpactCurios = List.of(
+            "nihility_ring.json",
+            "nihility_siphon_ring.json",
+            "nihility_gauntlet.json",
+            "nihility_rift_ring.json",
+            "nihility_aegis_charm.json",
+            "nihility_crown.json",
+            "nihility_abyss_mantle.json",
+            "nihility_soul_anchor.json",
+            "nihility_eclipse_amulet.json",
+            "nihility_negative_mass_charm.json"
+        );
+        List<String> vanillaAnchors = List.of(
+            "minecraft:diamond_block",
+            "minecraft:netherite_ingot",
+            "minecraft:nether_star",
+            "minecraft:totem_of_undying"
+        );
+        for (String name : highImpactCurios) {
+            String raw = Files.readString(RECIPE_DIR.resolve(name));
+            boolean hasAlloyOrSingularity = raw.contains("\"templenihility:void_forged_alloy\"")
+                || raw.contains("\"templenihility:nihility_singularity\"");
+            boolean hasVanillaAnchor = vanillaAnchors.stream().anyMatch(v -> raw.contains("\"" + v + "\""));
+            assertTrue(hasAlloyOrSingularity,
+                name + " must require void_forged_alloy or nihility_singularity");
+            assertTrue(hasVanillaAnchor,
+                name + " must require a real vanilla foundational investment (diamond_block/netherite/nether_star/totem)");
+        }
+    }
+
+    @Test
+    void templeChestsMustNotSkipMidOrEndgameProgression() throws IOException {
+        Path chestDir = Path.of("src/main/resources/data/templenihility/loot_table/chests");
+        List<String> forbiddenChestSkips = List.of(
+            "templenihility:rift_blade",
+            "templenihility:temple_seal",
+            "templenihility:nihility_terminal",
+            "minecraft:netherite_scrap",
+            "minecraft:enchanted_golden_apple"
+        );
+        List<String> leaks = new ArrayList<>();
+        try (Stream<Path> tables = Files.list(chestDir)) {
+            for (Path p : tables.filter(f -> f.toString().endsWith(".json")).toList()) {
+                String raw = Files.readString(p);
+                for (String bad : forbiddenChestSkips) {
+                    if (raw.contains("\"" + bad + "\"")) {
+                        leaks.add(p.getFileName() + " leaks " + bad);
+                    }
+                }
+            }
+        }
+        assertTrue(leaks.isEmpty(), "Temple chests must not hand out mid/endgame progression skips: " + leaks);
+    }
+
+    @Test
+    void zeroingAltarHasInWorld3dBlockEntityRenderer() throws IOException {
+        assertTrue(Files.isRegularFile(JAVA_DIR.resolve("client/renderer/NihilityAltarBlockEntityRenderer.java")),
+            "NihilityAltarBlockEntityRenderer must exist for 3D floating catalyst rendering");
+        String clientSrc = Files.readString(JAVA_DIR.resolve("client/ModClientEvents.java"));
+        assertTrue(clientSrc.contains("registerBlockEntityRenderer(ModBlockEntities.NIHILITY_ALTAR.get()"),
+            "ModClientEvents must register NihilityAltarBlockEntityRenderer");
+        String beSrc = Files.readString(JAVA_DIR.resolve("blockentity/NihilityAltarBlockEntity.java"));
+        assertTrue(beSrc.contains("getUpdateTag") && beSrc.contains("getUpdatePacket"),
+            "NihilityAltarBlockEntity must sync display item state to client via getUpdateTag/getUpdatePacket");
     }
 
     private static String extractResultId(String raw) {

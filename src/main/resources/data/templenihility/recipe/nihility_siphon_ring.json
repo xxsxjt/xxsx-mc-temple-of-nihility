@@ -2,17 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " T ",
-    "GRG",
-    " F "
+    "ATA",
+    "DRD",
+    "TQT"
   ],
   "key": {
+    "A": "templenihility:void_forged_alloy",
     "T": "minecraft:ghast_tear",
-    "G": "minecraft:gold_nugget",
+    "D": "minecraft:diamond_block",
     "R": "templenihility:nihility_ring",
-    "F": "templenihility:nihility_relic_fragment"
+    "Q": "templenihility:nihility_resonance_core"
   },
   "result": {
-    "id": "templenihility:nihility_siphon_ring"
+    "id": "templenihility:nihility_siphon_ring",
+    "count": 1
   }
 }

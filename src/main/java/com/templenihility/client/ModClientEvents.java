@@ -5,6 +5,7 @@ import com.templenihility.client.model.NihilityCreatureModel;
 import com.templenihility.client.model.NihilityFlowModel;
 import com.templenihility.client.model.VoidSpellModel;
 import com.templenihility.client.particle.NihilityParticle;
+import com.templenihility.client.renderer.NihilityAltarBlockEntityRenderer;
 import com.templenihility.client.renderer.NihilityCreatureRenderer;
 import com.templenihility.client.renderer.SpatialDistortionRenderer;
 import com.templenihility.client.renderer.VoidSpellRenderer;
@@ -14,6 +15,7 @@ import com.templenihility.client.screen.NihilityTerminalScreen;
 import com.templenihility.client.screen.NihilityTransportCoreScreen;
 import com.templenihility.client.screen.NihilityTradeScreen;
 import com.templenihility.effect.VoidPhaseEvents;
+import com.templenihility.init.ModBlockEntities;
 import com.templenihility.init.ModEntities;
 import com.templenihility.init.ModItems;
 import com.templenihility.init.ModMenus;
@@ -186,5 +188,6 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.NIHILITY_GRAND_ENVOY.get(), ctx -> new NihilityCreatureRenderer<>(ctx, textures[3]));
         event.registerEntityRenderer(ModEntities.NIHILITY_SAINT.get(), ctx -> new NihilityCreatureRenderer<>(ctx, textures[4]));
         event.registerEntityRenderer(ModEntities.VOID_SPELL.get(), VoidSpellRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.NIHILITY_ALTAR.get(), NihilityAltarBlockEntityRenderer::new);
     }
 }

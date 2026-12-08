@@ -77,6 +77,14 @@ public final class NihilityJeiPlugin implements IModPlugin {
             Component.translatable("jei.templenihility.saint_halo_trophy.0").withStyle(ChatFormatting.WHITE),
             Component.translatable("jei.templenihility.saint_halo_trophy.1").withStyle(ChatFormatting.GRAY));
 
+        // Dual-Axis Foundational Material Compression (Avaritia-inspired balance)
+        registration.addItemStackInfo(new ItemStack(ModItems.VOID_FORGED_ALLOY.get()),
+            Component.translatable("jei.templenihility.void_forged_alloy.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.void_forged_alloy.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.COMPRESSED_MATTER_MATRIX.get()),
+            Component.translatable("jei.templenihility.compressed_matter_matrix.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.compressed_matter_matrix.1").withStyle(ChatFormatting.GRAY));
+
         // Interactive Void Energy Stations (GUI + 4-tier world charge state)
         registration.addItemStackInfo(new ItemStack(ModBlocks.NIHILITY_ENERGY_CELL.get()),
             Component.translatable("jei.templenihility.energy_cell.0").withStyle(ChatFormatting.WHITE),

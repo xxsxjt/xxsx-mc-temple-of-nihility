@@ -1,18 +1,21 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "building",
+  "pattern": [
+    "CRC",
+    "SAS",
+    "MVM"
+  ],
   "key": {
     "C": "templenihility:nihility_crystal",
     "R": "templenihility:nihility_rune",
     "S": "templenihility:temple_seal",
-    "A": "minecraft:amethyst_block"
+    "A": "minecraft:amethyst_block",
+    "M": "templenihility:void_forged_alloy",
+    "V": "templenihility:nihility_glass"
   },
-  "pattern": [
-    "CRC",
-    "SAS",
-    "CRC"
-  ],
   "result": {
-    "id": "templenihility:nihility_energy_prism"
+    "id": "templenihility:nihility_energy_prism",
+    "count": 1
   }
 }

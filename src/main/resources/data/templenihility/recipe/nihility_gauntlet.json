@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "key": {
-    "I": "minecraft:iron_ingot",
-    "L": "minecraft:leather",
-    "C": "templenihility:nihility_crystal",
-    "R": "templenihility:nihility_rune",
-    "N": "templenihility:nihility_core"
-  },
   "pattern": [
-    "ICI",
-    "RNR",
-    " L "
+    "ANA",
+    "RKR",
+    "ANA"
   ],
+  "key": {
+    "A": "templenihility:void_forged_alloy",
+    "N": "minecraft:netherite_ingot",
+    "R": "templenihility:nihility_rune",
+    "K": "templenihility:nihility_core"
+  },
   "result": {
-    "id": "templenihility:nihility_gauntlet"
+    "id": "templenihility:nihility_gauntlet",
+    "count": 1
   }
 }

@@ -4,6 +4,22 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.5] - 2026-12-08
+
+### Added
+- **Avaritia-Inspired Dual-Axis Material Compression & Economy Balance**:
+  - Added `Void-Forged Alloy` (`void_forged_alloy`, fused from full Iron, Gold, Copper, and Lapis blocks + Obsidian + Nihility Shards) to anchor Void Energy stations and high-impact percentage Curios to real foundational mining/smelting investment.
+  - Added `Compressed Matter Matrix` (`compressed_matter_matrix`, compressing 8 distinct full Vanilla mineral blocks — Iron, Gold, Copper, Diamond, Emerald, Lapis, Quartz, Amethyst — around 1 Nihility Crystal Block) and upgraded Tier III `Nihility Singularity` ritual to compress `4 Compressed Matter Matrices` (`120 VP`), eliminating both effortless temple-chest cheesing and tedious 24-crystal-block temple grinding.
+- **In-World 3D Altar BlockEntityRenderer (`NihilityAltarBlockEntityRenderer`)**:
+  - Synced `NihilityAltarBlockEntity` (`getUpdateTag` / `getUpdatePacket`) and registered a dedicated MC 26.1.2 `BlockEntityRenderer` so placed catalysts/outputs and active 4-stage stripping cores visibly levitate and spin above the Zeroing Altar in 3D world space.
+- **Triple-Sync & Permanent Balance Regression Gates**:
+  - Added JEI info pages for `void_forged_alloy` & `compressed_matter_matrix`, added *Codex of Nihility* Page 26 (Material Balance & Compression), and expanded `AntiCrudenessGateTest` with automated assertions locking Singularity mineral compression, high-impact Curio foundational gates, chest loot hygiene, and Altar BER registration.
+
+### Changed
+- **Rebalanced Percentage-Scaling Curios & De-Bloated Temple Chests**:
+  - Upgraded recipes for all 10 high-impact percentage Curios (`nihility_ring`, `nihility_siphon_ring`, `nihility_gauntlet`, `nihility_rift_ring`, `nihility_aegis_charm`, `nihility_crown`, `nihility_abyss_mantle`, `nihility_soul_anchor`, `nihility_eclipse_amulet`, `nihility_negative_mass_charm`) plus `nihility_energy_prism` & `nihility_energy_cell` to demand real foundational materials (`void_forged_alloy`, `diamond_block`, `netherite_ingot`, `nether_star`, `totem_of_undying`).
+  - Stripped progression-skipping freebies (`rift_blade`, `temple_seal`, `nihility_terminal`, `netherite_scrap`, `enchanted_golden_apple`) from all ordinary temple chest loot tables so temple exploration rewards expedition progress without short-circuiting crafting or mining.
+
 ## [0.5.0-beta.4] - 2026-12-08
 
 ### Added

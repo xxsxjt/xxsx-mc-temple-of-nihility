@@ -1,18 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "building",
-  "key": {
-    "C": "templenihility:nihility_core",
-    "G": "minecraft:glass",
-    "R": "templenihility:nihility_rune",
-    "P": "templenihility:nihility_energy_prism"
-  },
   "pattern": [
-    "GRG",
-    "CPC",
-    "GRG"
+    "MRM",
+    "KPK",
+    "MGM"
   ],
+  "key": {
+    "M": "templenihility:void_forged_alloy",
+    "R": "templenihility:nihility_rune",
+    "K": "templenihility:nihility_core",
+    "P": "templenihility:nihility_energy_prism",
+    "G": "templenihility:nihility_glass"
+  },
   "result": {
-    "id": "templenihility:nihility_energy_cell"
+    "id": "templenihility:nihility_energy_cell",
+    "count": 1
   }
 }

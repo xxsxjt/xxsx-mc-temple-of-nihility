@@ -248,7 +248,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:temple_seal",
+          "name": "templenihility:nihility_shard",
           "weight": 6
         },
         {
@@ -278,7 +278,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:netherite_scrap",
+          "name": "minecraft:gold_ingot",
           "weight": 3
         }
       ]

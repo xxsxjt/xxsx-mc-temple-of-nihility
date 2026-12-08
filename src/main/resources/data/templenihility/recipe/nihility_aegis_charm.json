@@ -1,17 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "key": {
-    "W": "templenihility:nihility_ward",
-    "C": "templenihility:nihility_core",
-    "O": "minecraft:obsidian"
-  },
   "pattern": [
-    "OCO",
-    "CWC",
-    "OCO"
+    "ADA",
+    "KWK",
+    "ADA"
   ],
+  "key": {
+    "A": "templenihility:void_forged_alloy",
+    "D": "minecraft:diamond_block",
+    "K": "templenihility:nihility_core",
+    "W": "templenihility:nihility_ward"
+  },
   "result": {
-    "id": "templenihility:nihility_aegis_charm"
+    "id": "templenihility:nihility_aegis_charm",
+    "count": 1
   }
 }

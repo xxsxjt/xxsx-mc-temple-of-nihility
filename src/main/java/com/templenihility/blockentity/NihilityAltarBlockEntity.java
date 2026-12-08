@@ -20,6 +20,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleOptions;
@@ -102,7 +107,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         if (input.isEmpty()) {
             items.set(INPUT_SLOT, ItemStack.EMPTY);
         }
-        setChanged();
+        syncToClient();
         playSuccessEffects(info);
         player.sendOverlayMessage(Component.translatable("message.templenihility.altar_success",
             result.getCount(), result.getHoverName(), Component.translatable(tierNameKey(info.tier()))));
@@ -369,7 +374,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     public ItemStack removeItem(int slot, int amount) {
         ItemStack removed = ContainerHelper.removeItem(items, slot, amount);
         if (!removed.isEmpty()) {
-            setChanged();
+            syncToClient();
         }
         return removed;
     }
@@ -383,7 +388,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     public void setItem(int slot, ItemStack stack) {
         items.set(slot, stack);
         stack.limitSize(getMaxStackSize(stack));
-        setChanged();
+        syncToClient();
     }
 
     @Override
@@ -394,7 +399,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     @Override
     public void clearContent() {
         items.clear();
-        setChanged();
+        syncToClient();
     }
 
     public boolean isStrippingRitualActive() {
@@ -414,7 +419,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         }
         strippingStage = StrippingStage.DISORDER;
         strippingTicks = 0;
-        setChanged();
+        syncToClient();
         announceStage(serverLevel, strippingStage);
         return true;
     }
@@ -481,7 +486,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         } else if (AltarStrippingRitualPolicy.shouldAdvanceStage(altar.strippingStage, altar.strippingTicks)) {
             altar.strippingStage = AltarStrippingRitualPolicy.nextStage(altar.strippingStage);
             altar.strippingTicks = 0;
-            altar.setChanged();
+            altar.syncToClient();
             altar.announceStage(serverLevel, altar.strippingStage);
         }
     }
@@ -499,7 +504,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     private void completeStrippingRitual(ServerLevel serverLevel, BlockPos pos) {
         strippingStage = StrippingStage.IDLE;
         strippingTicks = 0;
-        setChanged();
+        syncToClient();
         Vec3 spawn = Vec3.atCenterOf(pos).add(0.0, 1.15, 0.0);
         ItemEntity forged = new ItemEntity(serverLevel, spawn.x, spawn.y, spawn.z,
             new ItemStack(ModItems.ZERO_PENDULUM.get()));
@@ -523,6 +528,37 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         ContainerHelper.loadAllItems(input, items);
         strippingStage = StrippingStage.byIndex(input.getIntOr("StrippingStage", 0));
         strippingTicks = Math.max(0, input.getIntOr("StrippingTicks", 0));
+    }
+
+    public ItemStack getDisplayStack() {
+        if (strippingStage == StrippingStage.NIHILITY) {
+            return new ItemStack(ModItems.ZERO_PENDULUM.get());
+        }
+        if (strippingStage != StrippingStage.IDLE) {
+            return new ItemStack(ModItems.NIHILITY_CORE.get());
+        }
+        ItemStack out = items.get(OUTPUT_SLOT);
+        if (!out.isEmpty()) {
+            return out;
+        }
+        return items.get(INPUT_SLOT);
+    }
+
+    private void syncToClient() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
