@@ -1,0 +1,276 @@
+package com.templenihility;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Permanent cross-workspace anti-crudeness, anti-bypass, 0-deadlock starter chain,
+ * and Code + JEI + Guidebook triple-sync regression gate (pure JDK + JUnit 5).
+ */
+class AntiCrudenessGateTest {
+    private static final Path RECIPE_DIR = Path.of("src/main/resources/data/templenihility/recipe");
+    private static final Path RITUAL_DIR = RECIPE_DIR.resolve("ritual");
+    private static final Path LANG_DIR = Path.of("src/main/resources/assets/templenihility/lang");
+    private static final Path JAVA_DIR = Path.of("src/main/java/com/templenihility");
+
+    private static final Set<String> ALLOWED_STORAGE_UNPACK = Set.of("nihility_crystals_from_block.json");
+    private static final List<String> FORBIDDEN_SHORTCUT_ITEMS = List.of(
+        "minecraft:redstone",
+        "minecraft:glowstone",
+        "minecraft:glowstone_dust",
+        "minecraft:blaze_powder",
+        "minecraft:fermented_spider_eye"
+    );
+
+    private static final Pattern TYPE_PATTERN = Pattern.compile("\"type\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern RESULT_OBJ_ID = Pattern.compile("\"result\"\\s*:\\s*\\{[^}]*\"id\"\\s*:\\s*\"([^\"]+)\"", Pattern.DOTALL);
+    private static final Pattern RESULT_STR = Pattern.compile("\"result\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern INPUT_STR = Pattern.compile("\"input\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern MIN_TIER_INT = Pattern.compile("\"min_tier\"\\s*:\\s*(\\d+)");
+    private static final Pattern NAMESPACED_ITEM = Pattern.compile("\"((?:minecraft|templenihility):[a-z0-9_]+)\"");
+    private static final Pattern LANG_KEY = Pattern.compile("^\\s*\"([^\"]+)\"\\s*:", Pattern.MULTILINE);
+
+    @Test
+    void noCraftingTableBypassOfRitualOrStrippingOutputs() throws IOException {
+        Set<String> dedicatedOutputs = new HashSet<>();
+        dedicatedOutputs.add("templenihility:zero_pendulum");
+
+        try (Stream<Path> rituals = Files.list(RITUAL_DIR)) {
+            for (Path p : rituals.filter(f -> f.toString().endsWith(".json")).toList()) {
+                String raw = Files.readString(p);
+                String resultId = extractResultId(raw);
+                assertNotNull(resultId, "Missing result id in ritual recipe: " + p.getFileName());
+                dedicatedOutputs.add(resultId);
+            }
+        }
+
+        List<String> violations = new ArrayList<>();
+        try (Stream<Path> recipes = Files.list(RECIPE_DIR)) {
+            for (Path p : recipes.filter(Files::isRegularFile).filter(f -> f.toString().endsWith(".json")).toList()) {
+                String fileName = p.getFileName().toString();
+                if (ALLOWED_STORAGE_UNPACK.contains(fileName)) {
+                    continue;
+                }
+                String raw = Files.readString(p);
+                String type = firstGroup(TYPE_PATTERN, raw);
+                if (!"minecraft:crafting_shaped".equals(type) && !"minecraft:crafting_shapeless".equals(type)) {
+                    continue;
+                }
+                String resultId = extractResultId(raw);
+                if (resultId != null && dedicatedOutputs.contains(resultId)) {
+                    violations.add(fileName + " -> " + resultId);
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(),
+            "Vanilla crafting table recipes must not bypass NihilityAltar rituals or 4-stage stripping: " + violations);
+    }
+
+    @Test
+    void noRawRedstoneGlowstoneOrFantasyShortcutsInRecipes() throws IOException {
+        List<String> violations = new ArrayList<>();
+        try (Stream<Path> recipes = Files.walk(RECIPE_DIR)) {
+            for (Path p : recipes.filter(Files::isRegularFile).filter(f -> f.toString().endsWith(".json")).toList()) {
+                String raw = Files.readString(p);
+                for (String bad : FORBIDDEN_SHORTCUT_ITEMS) {
+                    if (raw.contains("\"" + bad + "\"")) {
+                        violations.add(RECIPE_DIR.relativize(p) + " uses " + bad);
+                    }
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(), "Forbidden vanilla shortcut materials found in recipes: " + violations);
+    }
+
+    @Test
+    void zeroDeadlockSurvivalProgressionFromStarterResources() throws IOException {
+        Set<String> owned = new HashSet<>();
+        owned.add("templenihility:nihility_stone");
+        owned.add("templenihility:nihility_relic_fragment");
+
+        record SimpleRule(Set<String> inputs, String output) {}
+        List<SimpleRule> standardRules = new ArrayList<>();
+        try (Stream<Path> recipes = Files.list(RECIPE_DIR)) {
+            for (Path p : recipes.filter(Files::isRegularFile).filter(f -> f.toString().endsWith(".json")).toList()) {
+                String raw = Files.readString(p);
+                String output = extractResultId(raw);
+                if (output == null) {
+                    continue;
+                }
+                // Strip the result block before scanning input item IDs
+                String withoutResult = RESULT_OBJ_ID.matcher(raw).replaceAll("");
+                withoutResult = RESULT_STR.matcher(withoutResult).replaceAll("");
+                withoutResult = TYPE_PATTERN.matcher(withoutResult).replaceAll("");
+                Set<String> inputs = new HashSet<>();
+                Matcher m = NAMESPACED_ITEM.matcher(withoutResult);
+                while (m.find()) {
+                    inputs.add(m.group(1));
+                }
+                standardRules.add(new SimpleRule(inputs, output));
+            }
+        }
+
+        record RitualRule(String input, int minTier, String output) {}
+        List<RitualRule> ritualRules = new ArrayList<>();
+        try (Stream<Path> rituals = Files.list(RITUAL_DIR)) {
+            for (Path p : rituals.filter(f -> f.toString().endsWith(".json")).toList()) {
+                String raw = Files.readString(p);
+                String input = firstGroup(INPUT_STR, raw);
+                String minTierStr = firstGroup(MIN_TIER_INT, raw);
+                String output = extractResultId(raw);
+                assertNotNull(input, "Missing input in " + p.getFileName());
+                assertNotNull(minTierStr, "Missing min_tier in " + p.getFileName());
+                assertNotNull(output, "Missing result in " + p.getFileName());
+                ritualRules.add(new RitualRule(input, Integer.parseInt(minTierStr), output));
+            }
+        }
+
+        boolean changed = true;
+        int guard = 0;
+        while (changed && guard++ < 64) {
+            changed = false;
+            int altarTier = -1;
+            if (owned.contains("templenihility:nihility_altar")) {
+                altarTier = 0;
+                if (owned.contains("templenihility:nihility_rune_bricks")) {
+                    altarTier = 1;
+                    if (owned.contains("templenihility:nihility_crystal_block")) {
+                        altarTier = 2;
+                        if (owned.contains("templenihility:nihility_pillar")
+                                && owned.contains("templenihility:chiseled_nihility_stone")) {
+                            altarTier = 3;
+                        }
+                    }
+                }
+            }
+
+            for (SimpleRule rule : standardRules) {
+                if (!owned.contains(rule.output())
+                        && rule.inputs().stream().allMatch(i -> i.startsWith("minecraft:") || owned.contains(i))) {
+                    owned.add(rule.output());
+                    changed = true;
+                }
+            }
+            for (RitualRule rule : ritualRules) {
+                if (!owned.contains(rule.output()) && altarTier >= rule.minTier() && owned.contains(rule.input())) {
+                    owned.add(rule.output());
+                    changed = true;
+                }
+            }
+            if (altarTier >= 0 && owned.contains("templenihility:nihility_core") && owned.add("templenihility:zero_pendulum")) {
+                changed = true;
+            }
+            if (owned.contains("templenihility:envoy_edict") && owned.add("templenihility:order_astrolabe_core")) {
+                changed = true;
+            }
+            if (owned.contains("templenihility:saint_covenant")) {
+                if (owned.add("templenihility:saint_heart")) changed = true;
+                if (owned.add("templenihility:terminus_halo_shard")) changed = true;
+            }
+        }
+
+        List<String> mustReach = List.of(
+            "templenihility:nihility_altar",
+            "templenihility:nihility_shard",
+            "templenihility:nihility_rune_bricks",
+            "templenihility:nihility_crystal",
+            "templenihility:nihility_rune",
+            "templenihility:nihility_crystal_block",
+            "templenihility:temple_seal",
+            "templenihility:nihility_core",
+            "templenihility:nihility_resonance_core",
+            "templenihility:nihility_singularity",
+            "templenihility:zero_pendulum",
+            "templenihility:nihility_energy_prism",
+            "templenihility:nihility_energy_cell",
+            "templenihility:envoy_edict",
+            "templenihility:saint_covenant",
+            "templenihility:collapse_sigil",
+            "templenihility:saint_halo_trophy",
+            "templenihility:abyssal_catalyst"
+        );
+        for (String target : mustReach) {
+            assertTrue(owned.contains(target), "Survival progression deadlock: cannot reach " + target);
+        }
+    }
+
+    @Test
+    void functionalStationsMustOpenRealGuiAndAvoidChatSpam() throws IOException {
+        Map<String, String> requiredOpenToken = Map.of(
+            "block/NihilityEnergyCellBlock.java", "openMenu",
+            "block/NihilityEnergyPrismBlock.java", "openMenu",
+            "block/NihilityAltarBlock.java", "openMenu",
+            "block/NihilityTransportCoreBlock.java", "openMenu",
+            "block/NihilityVaultBlock.java", "NihilityVaultNetwork.open"
+        );
+        for (var entry : requiredOpenToken.entrySet()) {
+            String src = Files.readString(JAVA_DIR.resolve(entry.getKey()));
+            assertTrue(src.contains(entry.getValue()),
+                entry.getKey() + " must open a real GUI (" + entry.getValue() + "), not text-only interaction");
+            assertFalse(src.contains("sendSystemMessage"),
+                entry.getKey() + " must not spam chat via sendSystemMessage");
+        }
+    }
+
+    @Test
+    void jeiAndBilingualGuidebookTripleSync() throws IOException {
+        String jeiSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityJeiPlugin.java"));
+        for (String token : List.of(
+            "AltarStrippingJeiCategory",
+            "ZERO_PENDULUM",
+            "ENVOY_EDICT",
+            "ORDER_ASTROLABE_CORE",
+            "SAINT_COVENANT",
+            "SAINT_HEART",
+            "TERMINUS_HALO_SHARD",
+            "COLLAPSE_SIGIL",
+            "SAINT_HALO_TROPHY",
+            "NIHILITY_ENERGY_CELL",
+            "NIHILITY_ENERGY_PRISM"
+        )) {
+            assertTrue(jeiSrc.contains(token), "NihilityJeiPlugin missing JEI registration for " + token);
+        }
+
+        Set<String> enKeys = extractLangKeys(Files.readString(LANG_DIR.resolve("en_us.json")));
+        Set<String> zhKeys = extractLangKeys(Files.readString(LANG_DIR.resolve("zh_cn.json")));
+        assertEquals(enKeys, zhKeys, "en_us.json and zh_cn.json must maintain 100% key parity");
+
+        for (int page = 0; page <= 25; page++) {
+            assertTrue(enKeys.contains("guide.templenihility.page." + page + ".title"), "Missing en_us guide page " + page);
+            assertTrue(zhKeys.contains("guide.templenihility.page." + page + ".title"), "Missing zh_cn guide page " + page);
+        }
+        String guideSrc = Files.readString(JAVA_DIR.resolve("client/NihilityGuideClient.java"));
+        assertTrue(guideSrc.contains("page <= 25"), "NihilityGuideClient must render through page 25");
+    }
+
+    private static String extractResultId(String raw) {
+        String objId = firstGroup(RESULT_OBJ_ID, raw);
+        return objId != null ? objId : firstGroup(RESULT_STR, raw);
+    }
+
+    private static String firstGroup(Pattern pattern, String input) {
+        Matcher m = pattern.matcher(input);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static Set<String> extractLangKeys(String jsonText) {
+        Set<String> keys = new HashSet<>();
+        Matcher m = LANG_KEY.matcher(jsonText);
+        while (m.find()) {
+            keys.add(m.group(1));
+        }
+        return keys;
+    }
+}

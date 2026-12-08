@@ -3,6 +3,7 @@ package com.templenihility.init;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.block.NihilityAltarBlock;
 import com.templenihility.block.NihilityEnergyCellBlock;
+import com.templenihility.energy.VoidEnergyUiPolicy;
 import com.templenihility.block.NihilityEnergyPrismBlock;
 import com.templenihility.block.NihilityTransportCoreBlock;
 import com.templenihility.block.NihilityVaultBlock;
@@ -49,7 +50,7 @@ public class ModBlocks {
         id -> new Block(blockProperties(id)
             .strength(2.0f, 3.0f)
             .sound(SoundType.AMETHYST)
-            .lightLevel(state -> 10)
+            .lightLevel(state -> VoidEnergyUiPolicy.lightLevelFor(true, state.getValue(NihilityEnergyPrismBlock.CHARGE_LEVEL)))
             .isRedstoneConductor((state, level, pos) -> false)
             .requiresCorrectToolForDrops()));
 
@@ -144,7 +145,7 @@ public class ModBlocks {
         id -> new NihilityEnergyCellBlock(blockProperties(id)
             .strength(4.5f, 18.0f)
             .sound(SoundType.AMETHYST)
-            .lightLevel(state -> 6)
+            .lightLevel(state -> VoidEnergyUiPolicy.lightLevelFor(false, state.getValue(NihilityEnergyCellBlock.CHARGE_LEVEL)))
             .requiresCorrectToolForDrops()));
 
     // 虚空传输核心 - 相邻物品/流体/能量自动中继

@@ -4,6 +4,25 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.4] - 2026-12-08
+
+### Added
+- **Interactive Void Energy Console GUI & 4-Tier World Charge Visuals**:
+  - Added `NihilityEnergyMenu` + achromatic Vanilla+ `NihilityEnergyScreen` (`textures/gui/container/nihility_energy.png`) for both `NihilityEnergyCellBlock` and `NihilityEnergyPrismBlock`, replacing crude right-click text-only readouts with live dual Void Energy gauges, open-face harvest telemetry, server-authoritative `Absorb +50` / `Store +50` transfer buttons, and persisted `Auto-Charge Nearby` toggle.
+  - Added `CHARGE_LEVEL` (`0..3`) blockstate with 4 progressive achromatic world textures (`nihility_energy_cell_{0..3}` / `nihility_energy_prism_{0..3}`), dynamic charge-scaled light levels (`4..13` / `6..12`), and charge-scaled ambient particles.
+- **JEI & In-Game Guidebook Triple-Sync**:
+  - Added dedicated `AltarStrippingJeiCategory` (`templenihility:altar_stripping`) documenting the 4-stage world-space Altar Stripping Ritual (`Nihility Core` + Sneak-Right-Click Altar -> `Zero Pendulum`) plus 10 new JEI item info pages covering all T4/T5 boss loop items (`envoy_edict`, `order_astrolabe_core`, `saint_covenant`, `saint_heart`, `terminus_halo_shard`, `collapse_sigil`, `saint_halo_trophy`), `zero_pendulum`, and both Void Energy stations.
+  - Extended bilingual *Codex of Nihility* (`NihilityGuideClient`) through Pages 24–25 (Boss Summoning/Drops & Void Energy Console / 0-Deadlock Altar Start) and corrected starter dust counts (`4`).
+- **Permanent Anti-Crudeness Gradle Regression Gate (`AntiCrudenessGateTest` + `VoidEnergyUiPolicyTest`)**:
+  - Automated JUnit 5 gates enforcing zero crafting-table bypasses of altar/stripping rituals, zero raw redstone/glowstone/blaze shortcuts, mathematical 0-deadlock survival reachability from starter resources, real GUI opening on all functional station blocks (0 `sendSystemMessage`), and 100% JEI + bilingual (`en_us`/`zh_cn`) guidebook parity (`192/192` tests green).
+
+### Changed
+- **Eliminated Crafting Table Bypasses & Shortcuts (0-Deadlock Starter Chain)**:
+  - Removed 6 wooden-table bypass recipes (`nihility_shard_from_dust`, `nihility_rune`, `temple_seal`, `nihility_core`, `nihility_resonance_core`, `zero_pendulum`) so core progression flows strictly through `NihilityAltar` rituals and the 4-stage world stripping ritual.
+  - Re-anchored `nihility_altar` (Tier 0 starter) to `chiseled_nihility_stone + nihility_dust + amethyst_block + obsidian` and `nihility_rune_bricks` to `nihility_bricks + nihility_shard` for guaranteed 0-deadlock survival onboarding.
+  - Replaced raw `minecraft:redstone` / `minecraft:glowstone_dust` shortcuts in `nihility_lamp`, `nihility_lantern`, `nihility_soul_flask`, and `nihility_stasis_watch` with Void-authentic materials.
+- **Zero Chat Spam on Vaults**: Migrated remaining `NihilityVaultBlock` upgrade/error notices from `sendSystemMessage` to `sendOverlayMessage`.
+
 ## [0.5.0-beta.3] - 2026-12-07
 
 ### Added

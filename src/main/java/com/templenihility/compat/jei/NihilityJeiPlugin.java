@@ -12,17 +12,17 @@ import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
-import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 @JeiPlugin
-public class NihilityJeiPlugin implements IModPlugin {
+public final class NihilityJeiPlugin implements IModPlugin {
     private static final Identifier UID = Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "jei_plugin");
 
     @Override
@@ -32,7 +32,10 @@ public class NihilityJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new NihilityRitualCategory(registration.getJeiHelpers().getGuiHelper()));
+        var guiHelper = registration.getJeiHelpers().getGuiHelper();
+        registration.addRecipeCategories(
+            new NihilityRitualCategory(guiHelper),
+            new AltarStrippingJeiCategory(guiHelper));
     }
 
     @Override
@@ -45,12 +48,52 @@ public class NihilityJeiPlugin implements IModPlugin {
             Component.translatable("jei.templenihility.transport.0").withStyle(ChatFormatting.DARK_AQUA),
             Component.translatable("jei.templenihility.transport.1").withStyle(ChatFormatting.GRAY),
             Component.translatable("jei.templenihility.transport.2").withStyle(ChatFormatting.AQUA));
+
+        // 4-Stage Altar Stripping Ritual & Zero Pendulum
+        registration.addItemStackInfo(new ItemStack(ModItems.ZERO_PENDULUM.get()),
+            Component.translatable("jei.templenihility.zero_pendulum.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.zero_pendulum.1").withStyle(ChatFormatting.GRAY));
+
+        // T4/T5 Repeatable Boss Summoners, Exclusive Drops & Endgame Relics
+        registration.addItemStackInfo(new ItemStack(ModItems.ENVOY_EDICT.get()),
+            Component.translatable("jei.templenihility.envoy_edict.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.envoy_edict.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.ORDER_ASTROLABE_CORE.get()),
+            Component.translatable("jei.templenihility.order_astrolabe_core.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.order_astrolabe_core.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.SAINT_COVENANT.get()),
+            Component.translatable("jei.templenihility.saint_covenant.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.saint_covenant.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.SAINT_HEART.get()),
+            Component.translatable("jei.templenihility.saint_heart.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.saint_heart.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.TERMINUS_HALO_SHARD.get()),
+            Component.translatable("jei.templenihility.terminus_halo_shard.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.terminus_halo_shard.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.COLLAPSE_SIGIL.get()),
+            Component.translatable("jei.templenihility.collapse_sigil.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.collapse_sigil.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModBlocks.SAINT_HALO_TROPHY.get()),
+            Component.translatable("jei.templenihility.saint_halo_trophy.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.saint_halo_trophy.1").withStyle(ChatFormatting.GRAY));
+
+        // Interactive Void Energy Stations (GUI + 4-tier world charge state)
+        registration.addItemStackInfo(new ItemStack(ModBlocks.NIHILITY_ENERGY_CELL.get()),
+            Component.translatable("jei.templenihility.energy_cell.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.energy_cell.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModBlocks.NIHILITY_ENERGY_PRISM.get()),
+            Component.translatable("jei.templenihility.energy_prism.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.energy_prism.1").withStyle(ChatFormatting.GRAY));
+
         registration.addRecipes(NihilityRitualCategory.TYPE.get(), NihilityClientRecipes.rituals());
+        registration.addRecipes(AltarStrippingJeiCategory.TYPE,
+            List.of(AltarStrippingJeiCategory.StrippingRecipe.defaultZeroPendulum()));
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(NihilityRitualCategory.TYPE.get(), ModBlocks.NIHILITY_ALTAR.get());
+        registration.addCraftingStation(AltarStrippingJeiCategory.TYPE, ModBlocks.NIHILITY_ALTAR.get());
     }
 
     @Override
@@ -71,7 +114,6 @@ public class NihilityJeiPlugin implements IModPlugin {
                     .flatMap(stack -> factory.createBuilder(stack).buildWithArea(screen.getJeiSlotArea(mouseX, mouseY)));
             }
         });
-
         registration.addGhostIngredientHandler(NihilityTerminalScreen.class, new IGhostIngredientHandler<>() {
             @Override
             public <I> List<Target<I>> getTargetsTyped(NihilityTerminalScreen screen, ITypedIngredient<I> ingredient, boolean doStart) {

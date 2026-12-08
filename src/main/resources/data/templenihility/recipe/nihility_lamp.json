@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "R": "minecraft:redstone",
-    "G": "minecraft:glowstone_dust",
+    "D": "templenihility:nihility_dust",
+    "G": "templenihility:nihility_glass",
     "C": "templenihility:nihility_crystal"
   },
   "pattern": [
-    " R ",
+    " D ",
     "GCG",
-    " R "
+    " D "
   ],
   "result": {
     "id": "templenihility:nihility_lamp",

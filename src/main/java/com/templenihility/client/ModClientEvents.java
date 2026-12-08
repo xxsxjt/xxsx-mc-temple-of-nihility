@@ -9,6 +9,7 @@ import com.templenihility.client.renderer.NihilityCreatureRenderer;
 import com.templenihility.client.renderer.SpatialDistortionRenderer;
 import com.templenihility.client.renderer.VoidSpellRenderer;
 import com.templenihility.client.screen.NihilityAltarScreen;
+import com.templenihility.client.screen.NihilityEnergyScreen;
 import com.templenihility.client.screen.NihilityTerminalScreen;
 import com.templenihility.client.screen.NihilityTransportCoreScreen;
 import com.templenihility.client.screen.NihilityTradeScreen;
@@ -111,6 +112,7 @@ public class ModClientEvents {
         event.register(ModMenus.NIHILITY_TRADE.get(), NihilityTradeScreen::new);
         event.register(ModMenus.NIHILITY_ALTAR.get(), NihilityAltarScreen::new);
         event.register(ModMenus.NIHILITY_TRANSPORT_CORE.get(), NihilityTransportCoreScreen::new);
+        event.register(ModMenus.NIHILITY_ENERGY.get(), NihilityEnergyScreen::new);
     }
 
     private static void registerParticleProviders(RegisterParticleProvidersEvent event) {

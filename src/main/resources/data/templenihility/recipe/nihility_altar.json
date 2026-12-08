@@ -2,13 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "S": "templenihility:temple_seal",
-    "C": "templenihility:nihility_core",
+    "D": "templenihility:nihility_dust",
+    "O": "minecraft:obsidian",
     "P": "templenihility:chiseled_nihility_stone",
     "A": "minecraft:amethyst_block"
   },
   "pattern": [
-    "SCS",
+    "DOD",
     "PAP",
     "PPP"
   ],

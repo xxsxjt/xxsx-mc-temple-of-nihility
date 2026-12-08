@@ -2,6 +2,7 @@ package com.templenihility.init;
 
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.menu.NihilityAltarMenu;
+import com.templenihility.menu.NihilityEnergyMenu;
 import com.templenihility.menu.NihilityTerminalMenu;
 import com.templenihility.menu.NihilityTransportCoreMenu;
 import com.templenihility.menu.NihilityTradeMenu;
@@ -27,6 +28,8 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<NihilityTransportCoreMenu>> NIHILITY_TRANSPORT_CORE =
         MENUS.register("nihility_transport_core", () -> IMenuTypeExtension.create(NihilityTransportCoreMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<NihilityEnergyMenu>> NIHILITY_ENERGY =
+        MENUS.register("nihility_energy", () -> IMenuTypeExtension.create(NihilityEnergyMenu::new));
 
     public static void register(IEventBus bus) {
         MENUS.register(bus);

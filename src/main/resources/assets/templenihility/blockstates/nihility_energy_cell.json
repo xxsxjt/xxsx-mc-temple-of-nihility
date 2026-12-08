@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
-      "model": "templenihility:block/nihility_energy_cell"
+    "charge_level=0": {
+      "model": "templenihility:block/nihility_energy_cell_0"
+    },
+    "charge_level=1": {
+      "model": "templenihility:block/nihility_energy_cell_1"
+    },
+    "charge_level=2": {
+      "model": "templenihility:block/nihility_energy_cell_2"
+    },
+    "charge_level=3": {
+      "model": "templenihility:block/nihility_energy_cell_3"
     }
   }
 }
