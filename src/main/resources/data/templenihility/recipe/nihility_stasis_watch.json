@@ -8,11 +8,12 @@
   ],
   "key": {
     "F": "templenihility:nihility_relic_fragment",
-    "R": "minecraft:redstone",
+    "R": "templenihility:nihility_rune",
     "C": "templenihility:nihility_crystal",
     "W": "minecraft:clock"
   },
   "result": {
-    "id": "templenihility:nihility_stasis_watch"
+    "id": "templenihility:nihility_stasis_watch",
+    "count": 1
   }
 }

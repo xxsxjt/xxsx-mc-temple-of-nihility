@@ -30,7 +30,7 @@ public final class NihilityGuideClient {
         pages.add(page("guide.templenihility.page.9.title", ritualPage(tier -> tier >= 2)));
         pages.add(page("guide.templenihility.page.10.title",
             Component.translatable("guide.templenihility.page.10.body")));
-        for (int page = 16; page <= 23; page++) {
+        for (int page = 16; page <= 25; page++) {
             pages.add(page("guide.templenihility.page." + page + ".title",
                 Component.translatable("guide.templenihility.page." + page + ".body")));
         }

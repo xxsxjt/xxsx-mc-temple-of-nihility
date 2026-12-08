@@ -215,11 +215,11 @@ public class NihilityVaultBlock extends BaseEntityBlock {
                 stack.shrink(1);
             }
             NihilityVisualEffects.vaultUpgrade((ServerLevel) level, pos);
-            player.sendSystemMessage(Component.translatable(
+            player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.vault_upgrade_success",
                 vault.getCapacityUpgrades(), vault.getCapacitySlots()));
         } else {
-            player.sendSystemMessage(Component.translatable(
+            player.sendOverlayMessage(Component.translatable(
                 "message.templenihility.vault_upgrade_max",
                 NihilityVaultBlockEntity.MAX_CAPACITY_UPGRADES));
         }
@@ -240,7 +240,7 @@ public class NihilityVaultBlock extends BaseEntityBlock {
             NihilityVaultNetwork.open((ServerLevel) level, pos, player);
         } catch (LinkageError | RuntimeException e) {
             TempleNihilityMod.LOGGER.error("Failed to open Nihility Vault at {}", pos, e);
-            player.sendSystemMessage(Component.translatable("message.templenihility.vault_open_failed"));
+            player.sendOverlayMessage(Component.translatable("message.templenihility.vault_open_failed"));
         }
         return InteractionResult.SUCCESS;
     }

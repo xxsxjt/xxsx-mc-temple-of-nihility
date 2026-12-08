@@ -3,12 +3,12 @@
   "category": "building",
   "key": {
     "B": "templenihility:nihility_bricks",
-    "R": "templenihility:nihility_rune"
+    "S": "templenihility:nihility_shard"
   },
   "pattern": [
-    "BRB",
-    "RBR",
-    "BRB"
+    "BSB",
+    "SBS",
+    "BSB"
   ],
   "result": {
     "id": "templenihility:nihility_rune_bricks",

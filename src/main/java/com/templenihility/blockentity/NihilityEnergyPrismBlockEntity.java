@@ -1,6 +1,9 @@
 package com.templenihility.blockentity;
 
+import com.templenihility.block.NihilityEnergyPrismBlock;
 import com.templenihility.energy.VoidEnergyBlockHandler;
+import com.templenihility.energy.VoidEnergyStation;
+import com.templenihility.energy.VoidEnergyUiPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModBlockEntities;
 import com.templenihility.init.ModParticles;
@@ -17,7 +20,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 
-public class NihilityEnergyPrismBlockEntity extends BlockEntity {
+public class NihilityEnergyPrismBlockEntity extends BlockEntity implements VoidEnergyStation {
     public static final int MAX_BUFFER = 1_200;
     public static final int MAX_TRANSFER = 128;
     private static final int ENERGY_PER_OPEN_FACE = 2;
@@ -31,9 +34,10 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity {
         () -> MAX_BUFFER,
         MAX_TRANSFER,
         MAX_TRANSFER,
-        this::setChanged);
+        this::onEnergyMutated);
 
     private int energy;
+    private boolean autoCharge = true;
 
     public NihilityEnergyPrismBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.NIHILITY_ENERGY_PRISM.get(), pos, state);
@@ -43,15 +47,17 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity {
         if (level.isClientSide() || level.getGameTime() % 20 != 0) {
             return;
         }
-
         int before = prism.energy;
         int generation = prism.getGenerationPerSecond(level, pos);
         prism.energy = Math.min(MAX_BUFFER, prism.energy + generation);
         prism.pushToAdjacentCells(level, pos);
-        prism.chargeNearbyPlayers(level, pos);
-
+        if (prism.autoCharge) {
+            prism.chargeNearbyPlayers(level, pos);
+        }
         if (prism.energy != before) {
-            prism.setChanged();
+            prism.onEnergyMutated();
+        } else {
+            prism.syncBlockState(level, pos, state);
         }
         if (generation > 0 && level instanceof ServerLevel serverLevel && level.getGameTime() % 40 == 0) {
             serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
@@ -61,12 +67,76 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity {
         }
     }
 
+    @Override
     public int getEnergy() {
         return energy;
     }
 
+    @Override
+    public int getMaxEnergy() {
+        return MAX_BUFFER;
+    }
+
+    @Override
+    public int addEnergy(int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        int before = energy;
+        energy = Math.min(MAX_BUFFER, energy + amount);
+        int accepted = energy - before;
+        if (accepted > 0) {
+            onEnergyMutated();
+        }
+        return accepted;
+    }
+
+    @Override
+    public int extractEnergy(int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        int extracted = Math.min(amount, energy);
+        energy -= extracted;
+        if (extracted > 0) {
+            onEnergyMutated();
+        }
+        return extracted;
+    }
+
     public EnergyHandler getEnergyHandler() {
         return energyHandler;
+    }
+
+    @Override
+    public boolean isPrism() {
+        return true;
+    }
+
+    @Override
+    public int getOpenFaceCount() {
+        return level == null ? 0 : getOpenFaceCount(level, worldPosition);
+    }
+
+    @Override
+    public int getGenerationPerSecond() {
+        return level == null ? 0 : getGenerationPerSecond(level, worldPosition);
+    }
+
+    @Override
+    public boolean isAutoChargeEnabled() {
+        return autoCharge;
+    }
+
+    @Override
+    public void toggleAutoCharge() {
+        autoCharge = !autoCharge;
+        setChanged();
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return !isRemoved() && player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 64.0;
     }
 
     public int getOpenFaceCount(Level level, BlockPos pos) {
@@ -105,7 +175,6 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity {
                     > PLAYER_CHARGE_RANGE * PLAYER_CHARGE_RANGE) {
                 continue;
             }
-
             int playerBefore = VoidPower.get(player);
             int playerAfter = VoidPower.add(player, Math.min(PLAYER_CHARGE_PER_SECOND, energy));
             energy -= Math.max(0, playerAfter - playerBefore);
@@ -116,15 +185,34 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity {
         energy = Math.max(0, Math.min(MAX_BUFFER, amount));
     }
 
+    private void onEnergyMutated() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            syncBlockState(level, worldPosition, getBlockState());
+        }
+    }
+
+    private void syncBlockState(Level level, BlockPos pos, BlockState state) {
+        if (!state.hasProperty(NihilityEnergyPrismBlock.CHARGE_LEVEL)) {
+            return;
+        }
+        int target = VoidEnergyUiPolicy.chargeLevelFor(energy, MAX_BUFFER);
+        if (state.getValue(NihilityEnergyPrismBlock.CHARGE_LEVEL) != target) {
+            level.setBlock(pos, state.setValue(NihilityEnergyPrismBlock.CHARGE_LEVEL, target), 3);
+        }
+    }
+
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         setEnergyDirect(input.getIntOr("VoidEnergy", 0));
+        autoCharge = input.getBooleanOr("AutoCharge", true);
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.putInt("VoidEnergy", energy);
+        output.putBoolean("AutoCharge", autoCharge);
     }
 }
