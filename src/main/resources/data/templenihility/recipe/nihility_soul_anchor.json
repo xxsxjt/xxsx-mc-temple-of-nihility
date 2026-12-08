@@ -1,19 +1,21 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
+  "pattern": [
+    "EQE",
+    "ATS",
+    "OAO"
+  ],
   "key": {
     "E": "minecraft:echo_shard",
-    "O": "minecraft:crying_obsidian",
-    "C": "templenihility:nihility_crystal",
-    "N": "templenihility:nihility_resonance_core",
-    "S": "templenihility:nihility_singularity"
+    "Q": "templenihility:nihility_resonance_core",
+    "A": "templenihility:void_forged_alloy",
+    "T": "minecraft:totem_of_undying",
+    "S": "templenihility:nihility_singularity",
+    "O": "minecraft:crying_obsidian"
   },
-  "pattern": [
-    "OSO",
-    "CNC",
-    "OEO"
-  ],
   "result": {
-    "id": "templenihility:nihility_soul_anchor"
+    "id": "templenihility:nihility_soul_anchor",
+    "count": 1
   }
 }

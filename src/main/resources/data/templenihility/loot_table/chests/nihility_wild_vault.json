@@ -156,7 +156,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:netherite_scrap",
+          "name": "minecraft:gold_ingot",
           "weight": 3,
           "functions": [
             {
@@ -196,7 +196,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:enchanted_golden_apple",
+          "name": "minecraft:golden_apple",
           "weight": 1
         },
         {
@@ -261,7 +261,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:nihility_terminal",
+          "name": "templenihility:nihility_relic_fragment",
           "weight": 4
         },
         {
@@ -271,7 +271,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:temple_seal",
+          "name": "templenihility:nihility_shard",
           "weight": 8,
           "functions": [
             {
@@ -321,7 +321,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:rift_blade",
+          "name": "templenihility:nihility_relic_fragment",
           "weight": 1
         },
         {

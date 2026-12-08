@@ -28,6 +28,8 @@ public class ModCreativeTab {
                 output.accept(ModItems.NIHILITY_RELIC_FRAGMENT.get());
                 output.accept(ModItems.NIHILITY_RESONANCE_CORE.get());
                 output.accept(ModItems.SAINT_HEART.get());
+                output.accept(ModItems.VOID_FORGED_ALLOY.get());
+                output.accept(ModItems.COMPRESSED_MATTER_MATRIX.get());
                 output.accept(ModItems.NIHILITY_SINGULARITY.get());
                 output.accept(ModItems.ABYSSAL_CATALYST.get());
                 output.accept(ModItems.NIHILITY_ZEROING_SEAL.get());

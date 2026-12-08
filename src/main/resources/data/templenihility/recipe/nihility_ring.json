@@ -1,16 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "key": {
-    "G": "minecraft:gold_nugget",
-    "C": "templenihility:nihility_crystal"
-  },
   "pattern": [
-    " G ",
-    "GCG",
-    " G "
+    "ACA",
+    "DKD",
+    "ACA"
   ],
+  "key": {
+    "A": "templenihility:void_forged_alloy",
+    "C": "templenihility:nihility_crystal",
+    "D": "minecraft:diamond_block",
+    "K": "templenihility:nihility_core"
+  },
   "result": {
-    "id": "templenihility:nihility_ring"
+    "id": "templenihility:nihility_ring",
+    "count": 1
   }
 }

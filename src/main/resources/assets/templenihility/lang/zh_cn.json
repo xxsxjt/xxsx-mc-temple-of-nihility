@@ -739,5 +739,15 @@
   "guide.templenihility.page.24.title": "首领召唤与专属掉落",
   "guide.templenihility.page.24.body": "T4 大令使：以虚无核心合成「令使敕令」可重复召唤，击败必掉「秩序星仪核」。\n\nT5 虚无圣者：以秩序星仪核与共鸣核合成「圣者契约」可重复召唤，击败必掉「圣者之心」与「终末光环碎片」。\n\n终局用途：打造坍缩印、圣者光环纪念碑与深渊触媒。",
   "guide.templenihility.page.25.title": "虚无能量控制台",
-  "guide.templenihility.page.25.body": "0 死锁起手：用錾制空寂石、归尘、紫水晶块与黑曜石即可合成 0 级归零祭坛，全阶段进阶材料统一经由祭坛仪式与四阶剥离产出。\n\n右键能量容器或汲能棱柱可打开专属交互控制台：实时查看双能量条、手动汲取/注入 50 VP 与切换自动供能，方块四面光柱随储能 4 档发光。"
+  "guide.templenihility.page.25.body": "0 死锁起手：用錾制空寂石、归尘、紫水晶块与黑曜石即可合成 0 级归零祭坛，全阶段进阶材料统一经由祭坛仪式与四阶剥离产出。\n\n右键能量容器或汲能棱柱可打开专属交互控制台：实时查看双能量条、手动汲取/注入 50 VP 与切换自动供能，方块四面光柱随储能 4 档发光。",
+  "item.templenihility.void_forged_alloy": "虚空锻钢",
+  "item.templenihility.compressed_matter_matrix": "高密物质矩阵",
+  "tooltip.templenihility.void_forged_alloy": "由铁/金/铜/青金石块、黑曜石与虚无残片压合而成的基础重金属合金。",
+  "tooltip.templenihility.compressed_matter_matrix": "将 8 种原版完整矿物块围绕虚空水晶块压缩成型；在 III 级归零祭坛压入 4 枚即可凝聚虚无奇点。",
+  "jei.templenihility.void_forged_alloy.0": "由铁块、金块、铜块、青金石块、黑曜石与虚无残片锻造的基础承重合金。",
+  "jei.templenihility.void_forged_alloy.1": "用于锻造百分比强效饰品与虚无能量设施，让高阶机制匹配真实的基础物资积累。",
+  "jei.templenihility.compressed_matter_matrix.0": "由铁/金/铜/钻石/绿宝石/青金石/石英/紫水晶 8 种完整矿物块包裹虚空水晶块制成。",
+  "jei.templenihility.compressed_matter_matrix.1": "在 III 级归零祭坛投入 4 枚（消耗 120 VP）即可凝结 1 枚虚无奇点——既告别纯刷圣殿，又杜绝零成本速通。",
+  "guide.templenihility.page.26.title": "双轴平衡与物质压缩",
+  "guide.templenihility.page.26.body": "终局百分比装备与强效饰品遵循「圣殿历练 + 基础物资积累」双轴平衡，不再靠盲刷圣殿宝箱速通或堆量：\n\n1. 虚空锻钢：融合铁/金/铜/青金石块与黑曜石，作为强效饰品与能量设施的承重基底。\n2. 高密物质矩阵：压缩 8 种原版矿物块与 1 块虚空水晶块，4 枚在 III 级祭坛凝结 1 枚虚无奇点。"
 }

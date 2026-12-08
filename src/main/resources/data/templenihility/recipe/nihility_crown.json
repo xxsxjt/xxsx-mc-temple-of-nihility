@@ -2,17 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "DCD",
-    "GFG",
-    "G G"
+    "SNS",
+    "DQC",
+    "A A"
   ],
   "key": {
-    "D": "minecraft:diamond",
-    "C": "templenihility:nihility_resonance_core",
-    "G": "minecraft:gold_ingot",
-    "F": "templenihility:abyssal_catalyst"
+    "S": "templenihility:nihility_singularity",
+    "N": "minecraft:nether_star",
+    "D": "minecraft:diamond_block",
+    "Q": "templenihility:nihility_resonance_core",
+    "C": "templenihility:abyssal_catalyst",
+    "A": "templenihility:void_forged_alloy"
   },
   "result": {
-    "id": "templenihility:nihility_crown"
+    "id": "templenihility:nihility_crown",
+    "count": 1
   }
 }

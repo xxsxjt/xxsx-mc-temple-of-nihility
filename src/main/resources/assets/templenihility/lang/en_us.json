@@ -739,5 +739,15 @@
   "guide.templenihility.page.24.title": "Boss Summoning & Drops",
   "guide.templenihility.page.24.body": "T4 Grand Envoy: Craft Envoy Edict (uses Nihility Core) to summon repeatably. Guarantees Order Astrolabe Core.\n\nT5 Living Saint: Craft Saint Covenant (uses Astrolabe Core + Resonance Core) to summon repeatably. Guarantees Saint Heart & Terminus Halo Shard.\n\nEndgame Uses: Forge Collapse Sigil, Saint Halo Trophy, and Abyssal Catalyst.",
   "guide.templenihility.page.25.title": "Void Energy Console",
-  "guide.templenihility.page.25.body": "Start a Tier 0 Nihility Altar with Chiseled Nihility Stone, Nihility Dust, Amethyst Block, and Obsidian — all core progression flows through Altar rituals.\n\nRight-Click any Energy Prism or Energy Cell to open its interactive Console: view live charge gauges, Absorb/Store 50 VP directly, and toggle Auto-Charge. Side bars glow across 4 visual tiers."
+  "guide.templenihility.page.25.body": "Start a Tier 0 Nihility Altar with Chiseled Nihility Stone, Nihility Dust, Amethyst Block, and Obsidian — all core progression flows through Altar rituals.\n\nRight-Click any Energy Prism or Energy Cell to open its interactive Console: view live charge gauges, Absorb/Store 50 VP directly, and toggle Auto-Charge. Side bars glow across 4 visual tiers.",
+  "item.templenihility.void_forged_alloy": "Void-Forged Alloy",
+  "item.templenihility.compressed_matter_matrix": "Compressed Matter Matrix",
+  "tooltip.templenihility.void_forged_alloy": "Dense metallurgical alloy fusing iron, gold, copper, lapis blocks, obsidian, and Nihility Shards.",
+  "tooltip.templenihility.compressed_matter_matrix": "Compresses 8 full vanilla mineral blocks around a Nihility Crystal Block. Compress 4 in a Tier III Altar into a Singularity.",
+  "jei.templenihility.void_forged_alloy.0": "Foundational alloy crafted from full Iron, Gold, Copper, and Lapis blocks with Obsidian and Nihility Shards.",
+  "jei.templenihility.void_forged_alloy.1": "Anchors high-impact percentage Curios and Void Energy stations to genuine survival resource investment.",
+  "jei.templenihility.compressed_matter_matrix.0": "Combines 8 distinct full Vanilla mineral blocks (Iron, Gold, Copper, Diamond, Emerald, Lapis, Quartz, Amethyst) around a Nihility Crystal Block.",
+  "jei.templenihility.compressed_matter_matrix.1": "Place 4 matrices into a Tier III Zeroing Altar (120 VP) to forge 1 Nihility Singularity without endless temple grinding.",
+  "guide.templenihility.page.26.title": "Material Balance & Compression",
+  "guide.templenihility.page.26.body": "Dual-Axis Balance: High-tier percentage gear requires both Temple mastery and substantial vanilla resource investment.\n\n1. Void-Forged Alloy (Iron/Gold/Copper/Lapis blocks + Obsidian + Shards) anchors energy stations and percentage Curios.\n2. Compressed Matter Matrix fuses 8 mineral blocks + 1 Crystal Block; 4 matrices compress in a Tier III Altar into 1 Nihility Singularity."
 }

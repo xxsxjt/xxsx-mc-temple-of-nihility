@@ -276,7 +276,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:rift_blade",
+          "name": "templenihility:nihility_relic_fragment",
           "weight": 7,
           "functions": [
             {
@@ -403,7 +403,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "templenihility:temple_seal",
+          "name": "templenihility:nihility_shard",
           "weight": 4
         }
       ]

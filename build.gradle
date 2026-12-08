@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '0.5.0-beta.4'
+version = '0.5.0-beta.5'
 group = 'com.templenihility'
 base.archivesName = 'temple-of-nihility-neoforge-26.1.2'
 
@@ -463,8 +463,9 @@ def verifyEndgameProgression = tasks.register('verifyEndgameProgression') {
             throw new GradleException('The Nihility Saint must drop a Saint Heart')
         }
         def singularity = parse('recipe/ritual/crystal_block_to_singularity.json')
-        if (singularity.min_tier != 3 || singularity.result?.id != 'templenihility:nihility_singularity') {
-            throw new GradleException('The singularity must remain a Tier III altar ritual')
+        if (singularity.min_tier != 3 || singularity.input != 'templenihility:compressed_matter_matrix'
+                || singularity.input_count != 4 || singularity.result?.id != 'templenihility:nihility_singularity') {
+            throw new GradleException('The singularity must remain a Tier III altar ritual compressing 4 compressed_matter_matrix')
         }
         def catalyst = parse('recipe/abyssal_catalyst.json')
         def catalystIngredients = strings(catalyst.key ?: catalyst.ingredients).toSet()

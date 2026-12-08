@@ -1,7 +1,7 @@
 {
   "type": "templenihility:nihility_ritual",
-  "input": "templenihility:nihility_crystal_block",
-  "input_count": 24,
+  "input": "templenihility:compressed_matter_matrix",
+  "input_count": 4,
   "result": {
     "id": "templenihility:nihility_singularity",
     "count": 1

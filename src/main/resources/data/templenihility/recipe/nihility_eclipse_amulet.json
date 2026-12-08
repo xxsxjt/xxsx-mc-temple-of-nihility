@@ -1,19 +1,21 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "key": {
-    "A": "templenihility:nihility_amulet",
-    "C": "templenihility:nihility_crystal",
-    "D": "minecraft:amethyst_shard",
-    "R": "templenihility:nihility_resonance_core",
-    "S": "templenihility:nihility_singularity"
-  },
   "pattern": [
-    "DRD",
-    "CAC",
-    " S "
+    "BQS",
+    "DAD",
+    "BMB"
   ],
+  "key": {
+    "B": "minecraft:amethyst_block",
+    "Q": "templenihility:nihility_resonance_core",
+    "S": "templenihility:nihility_singularity",
+    "D": "minecraft:diamond_block",
+    "A": "templenihility:nihility_amulet",
+    "M": "templenihility:void_forged_alloy"
+  },
   "result": {
-    "id": "templenihility:nihility_eclipse_amulet"
+    "id": "templenihility:nihility_eclipse_amulet",
+    "count": 1
   }
 }

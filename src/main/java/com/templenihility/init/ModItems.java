@@ -80,6 +80,15 @@ public class ModItems {
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON),
             true, "tooltip.templenihility.saint_heart", NihilityAspect.ABYSS));
 
+    // 物质压缩与基础资源平衡链（0.5.0-beta.5）
+    public static final DeferredItem<Item> VOID_FORGED_ALLOY = ITEMS.register("void_forged_alloy",
+        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(64).rarity(Rarity.COMMON),
+            false, "tooltip.templenihility.void_forged_alloy", NihilityAspect.ABYSS));
+
+    public static final DeferredItem<Item> COMPRESSED_MATTER_MATRIX = ITEMS.register("compressed_matter_matrix",
+        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON),
+            true, "tooltip.templenihility.compressed_matter_matrix", NihilityAspect.VOID));
+
     public static final DeferredItem<Item> NIHILITY_SINGULARITY = ITEMS.register("nihility_singularity",
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON),
             true, "tooltip.templenihility.nihility_singularity", NihilityAspect.VOID));

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGC",
+    "OSO",
+    "LSL"
+  ],
+  "key": {
+    "I": "minecraft:iron_block",
+    "G": "minecraft:gold_block",
+    "C": "minecraft:copper_block",
+    "O": "minecraft:obsidian",
+    "S": "templenihility:nihility_shard",
+    "L": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "templenihility:void_forged_alloy",
+    "count": 2
+  }
+}
