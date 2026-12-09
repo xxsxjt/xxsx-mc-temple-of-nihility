@@ -4,6 +4,7 @@ import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.GrandEnvoyActionPolicy;
 import com.templenihility.action.GrandEnvoyDomainService;
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -223,6 +224,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
             GrandEnvoyActionPolicy.DOMAIN_DURATION_TICKS,
             com.templenihility.client.SpatialDistortionPolicy.KIND_DOMAIN);
         NihilityVisualEffects.grandEnvoyDomainStart(this, domainOrigin);
+        level.playSound(null, getX(), getY(), getZ(), ModSounds.BOSS_DOMAIN_SHIFT.get(), SoundSource.HOSTILE, 1.15F, 0.96F);
     }
 
     private void activateRitualShield() {

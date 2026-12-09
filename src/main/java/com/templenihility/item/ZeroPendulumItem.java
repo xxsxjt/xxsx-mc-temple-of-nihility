@@ -1,6 +1,7 @@
 package com.templenihility.item;
 
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import com.templenihility.rewind.EventRewindManager;
 import com.templenihility.rewind.EventRewindPolicy;
 import java.util.function.Consumer;
@@ -53,7 +54,7 @@ public class ZeroPendulumItem extends Item {
         EventRewindManager.armWindow(serverPlayer);
         player.getCooldowns().addCooldown(stack, EventRewindPolicy.COOLDOWN_TICKS);
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.75F, 0.62F);
+            ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 0.80F, 1.12F);
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
             player.getX(), player.getY() + 1.0, player.getZ(), 4, 0.35, 0.35, 0.35, 0.01);
         serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),

@@ -32,6 +32,9 @@ public final class AltarStrippingJeiCategory implements IRecipeCategory<AltarStr
         }
     }
 
+    private static final int WIDTH = 168;
+    private static final int HEIGHT = 66;
+
     private final IDrawable icon;
     private final IDrawable arrow;
 
@@ -52,12 +55,12 @@ public final class AltarStrippingJeiCategory implements IRecipeCategory<AltarStr
 
     @Override
     public int getWidth() {
-        return 146;
+        return WIDTH;
     }
 
     @Override
     public int getHeight() {
-        return 62;
+        return HEIGHT;
     }
 
     @Override
@@ -67,13 +70,13 @@ public final class AltarStrippingJeiCategory implements IRecipeCategory<AltarStr
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, StrippingRecipe recipe, IFocusGroup focuses) {
-        builder.addInputSlot(8, 16)
+        builder.addInputSlot(16, 14)
             .setStandardSlotBackground()
             .add(recipe.catalyst());
-        builder.addInputSlot(56, 16)
+        builder.addInputSlot(64, 14)
             .setStandardSlotBackground()
             .add(new ItemStack(ModBlocks.NIHILITY_ALTAR.get()));
-        builder.addOutputSlot(120, 16)
+        builder.addOutputSlot(134, 14)
             .setOutputSlotBackground()
             .add(recipe.result());
     }
@@ -82,13 +85,14 @@ public final class AltarStrippingJeiCategory implements IRecipeCategory<AltarStr
     public void draw(StrippingRecipe recipe, IRecipeSlotsView slots,
                      GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         var font = Minecraft.getInstance().font;
-        graphics.text(font, Component.literal("+"), 36, 20, 0xFF60686A, false);
-        arrow.draw(graphics, 84, 17);
-        graphics.text(font,
-            Component.translatable("jei.templenihility.stripping.hint", recipe.durationSeconds()),
-            4, 40, 0xFF525860, false);
-        graphics.text(font,
-            Component.translatable("jei.templenihility.stripping.stages"),
-            4, 51, 0xFF6E7680, false);
+        graphics.text(font, Component.literal("+"), 46, 18, 0xFF60686A, false);
+        arrow.draw(graphics, 96, 15);
+
+        Component hint = Component.translatable("jei.templenihility.stripping.hint", recipe.durationSeconds());
+        Component stages = Component.translatable("jei.templenihility.stripping.stages");
+        int hintX = Math.max(2, (WIDTH - font.width(hint)) / 2);
+        int stagesX = Math.max(2, (WIDTH - font.width(stages)) / 2);
+        graphics.text(font, hint, hintX, 40, 0xFF525860, false);
+        graphics.text(font, stages, stagesX, 52, 0xFF6E7680, false);
     }
 }

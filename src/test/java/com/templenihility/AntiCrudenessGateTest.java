@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test;
 class AntiCrudenessGateTest {
     private static final Path RECIPE_DIR = Path.of("src/main/resources/data/templenihility/recipe");
     private static final Path RITUAL_DIR = RECIPE_DIR.resolve("ritual");
-    private static final Path LANG_DIR = Path.of("src/main/resources/assets/templenihility/lang");
+    private static final Path ASSETS_DIR = Path.of("src/main/resources/assets/templenihility");
+    private static final Path LANG_DIR = ASSETS_DIR.resolve("lang");
     private static final Path JAVA_DIR = Path.of("src/main/java/com/templenihility");
 
     private static final Set<String> ALLOWED_STORAGE_UNPACK = Set.of("nihility_crystals_from_block.json");
@@ -375,6 +376,45 @@ class AntiCrudenessGateTest {
             "T4 Grand Envoy must have dedicated envoy_order_ring astrolabe silhouette");
         assertTrue(modelSrc.contains("crown_spire") && modelSrc.contains("outer_collapse_ring"),
             "T5 Living Saint must retain sculpted crown_spire and outer_collapse_ring");
+    }
+
+    @Test
+    void customAchromaticSoundscapeIsRegisteredAndComplete() throws IOException {
+        assertTrue(Files.isRegularFile(JAVA_DIR.resolve("init/ModSounds.java")),
+            "ModSounds must exist for dedicated custom sound events");
+        String modSrc = Files.readString(JAVA_DIR.resolve("TempleNihilityMod.java"));
+        assertTrue(modSrc.contains("ModSounds.register(modEventBus)"),
+            "TempleNihilityMod must register ModSounds on modEventBus");
+        Path soundsJsonPath = ASSETS_DIR.resolve("sounds.json");
+        assertTrue(Files.isRegularFile(soundsJsonPath), "assets/templenihility/sounds.json must exist");
+        String soundsRaw = Files.readString(soundsJsonPath);
+        String enRaw = Files.readString(ASSETS_DIR.resolve("lang/en_us.json"));
+        String zhRaw = Files.readString(ASSETS_DIR.resolve("lang/zh_cn.json"));
+        for (String id : List.of(
+                "altar_ritual_chime",
+                "altar_stripping_complete",
+                "prism_pulse",
+                "boss_domain_shift",
+                "void_slash",
+                "void_collapse")) {
+            assertTrue(soundsRaw.contains("\"" + id + "\""), "sounds.json missing event " + id);
+            Path ogg = ASSETS_DIR.resolve("sounds/" + id + ".ogg");
+            assertTrue(Files.isRegularFile(ogg) && Files.size(ogg) > 2048,
+                "Missing or empty OGG sound asset: " + ogg);
+            String subKey = "subtitles.templenihility." + id;
+            assertTrue(enRaw.contains("\"" + subKey + "\""), "en_us.json missing subtitle " + subKey);
+            assertTrue(zhRaw.contains("\"" + subKey + "\""), "zh_cn.json missing subtitle " + subKey);
+        }
+    }
+
+    @Test
+    void jeiCategoriesHaveAdequateWidthForBilingualLabels() throws IOException {
+        String stripSrc = Files.readString(JAVA_DIR.resolve("compat/jei/AltarStrippingJeiCategory.java"));
+        assertTrue(stripSrc.contains("WIDTH = 168"),
+            "AltarStrippingJeiCategory must keep WIDTH >= 168 to avoid bilingual overflow");
+        String ritualSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityRitualCategory.java"));
+        assertTrue(ritualSrc.contains("WIDTH = 148"),
+            "NihilityRitualCategory must keep WIDTH >= 148 with right-aligned energy label");
     }
 
     private static String extractResultId(String raw) {

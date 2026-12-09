@@ -5,6 +5,7 @@ import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.entity.BossProgressionPolicy;
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
 import java.util.List;
@@ -112,7 +113,7 @@ public class CollapseSigilItem extends Item {
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
             center.x, center.y + 0.2, center.z, 5, 0.9, 0.3, 0.9, 0.01);
         serverLevel.playSound(null, center.x, center.y, center.z,
-            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0F, overdraft ? 0.40F : 0.48F);
+            ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 1.0F, overdraft ? 0.82F : 0.98F);
 
         String detail = hitCount > 0 ? "×" + hitCount : (overdraft ? "14.0" : "");
         NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.SPATIAL_COLLAPSE,

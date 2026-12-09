@@ -7,6 +7,7 @@ import com.templenihility.energy.VoidEnergyUiPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModBlockEntities;
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -68,7 +69,7 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity implements VoidE
             serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
                 pos.getX() + 0.5, pos.getY() + 1.08, pos.getZ() + 0.5,
                 6, 0.26, 0.18, 0.26, 0.025);
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.18F, 1.35F);
+            level.playSound(null, pos, ModSounds.PRISM_PULSE.get(), SoundSource.BLOCKS, 0.22F, 1.05F);
         }
     }
 

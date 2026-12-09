@@ -3,6 +3,7 @@ package com.templenihility.item;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.stasis.VoidStasisPolicy;
@@ -72,7 +73,7 @@ public class StasisLensItem extends Item {
         player.getCooldowns().addCooldown(stack, VoidStasisPolicy.LENS_COOLDOWN_TICKS);
 
         serverLevel.playSound(null, center.x, center.y, center.z,
-            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.85F, overdraftResonance ? 0.46F : 0.55F);
+            ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 0.88F, overdraftResonance ? 0.90F : 1.08F);
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
             center.x, center.y, center.z, 6, 0.8, 0.6, 0.8, 0.01);
         if (overdraftResonance) {

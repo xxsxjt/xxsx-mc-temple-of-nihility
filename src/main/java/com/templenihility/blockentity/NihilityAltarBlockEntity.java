@@ -4,6 +4,7 @@ import com.templenihility.init.ModBlockEntities;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.ritual.NihilityRitualRecipe;
@@ -257,7 +258,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         spawnComponentPulses(serverLevel, info, true);
 
         level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.85F, 0.85F + tier * 0.08F);
-        level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.9F, 1.0F + tier * 0.1F);
+        level.playSound(null, worldPosition, ModSounds.ALTAR_RITUAL_CHIME.get(), SoundSource.BLOCKS, 0.92F, 0.92F + tier * 0.08F);
         if (tier >= 2) {
             level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.55F, 1.05F);
         }
@@ -497,8 +498,8 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, area)) {
             player.sendOverlayMessage(msg);
         }
-        serverLevel.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
-            SoundSource.BLOCKS, 0.85F, 0.50F + stage.index() * 0.12F);
+        serverLevel.playSound(null, worldPosition, ModSounds.ALTAR_RITUAL_CHIME.get(),
+            SoundSource.BLOCKS, 0.90F, 0.72F + stage.index() * 0.10F);
     }
 
     private void completeStrippingRitual(ServerLevel serverLevel, BlockPos pos) {
@@ -511,7 +512,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         forged.setDeltaMovement(0.0, 0.0, 0.0);
         forged.setNoGravity(true);
         serverLevel.addFreshEntity(forged);
-        serverLevel.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.9F, 0.55F);
+        serverLevel.playSound(null, pos, ModSounds.ALTAR_STRIPPING_COMPLETE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(), spawn.x, spawn.y, spawn.z, 8, 0.5, 0.4, 0.5, 0.0);
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), spawn.x, spawn.y, spawn.z, 4, 0.4, 0.3, 0.4, 0.01);
         Component doneMsg = Component.translatable("message.templenihility.stripping_complete");

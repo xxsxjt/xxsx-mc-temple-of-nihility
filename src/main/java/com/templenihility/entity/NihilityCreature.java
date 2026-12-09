@@ -19,6 +19,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import com.templenihility.config.ModConfig;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.init.ModItems;
+import com.templenihility.init.ModSounds;
 import com.templenihility.menu.NihilityTradeMenu;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.List;
@@ -516,7 +517,7 @@ public abstract class NihilityCreature extends PathfinderMob {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return getTier() >= 4 ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.AMETHYST_BLOCK_BREAK;
+        return getTier() >= 4 ? ModSounds.BOSS_DOMAIN_SHIFT.get() : SoundEvents.AMETHYST_BLOCK_BREAK;
     }
 
     @Override

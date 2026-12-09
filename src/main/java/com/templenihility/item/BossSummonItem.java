@@ -8,6 +8,7 @@ import com.templenihility.entity.NihilityGrandEnvoy;
 import com.templenihility.entity.NihilitySaint;
 import com.templenihility.init.ModEntities;
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
 import java.util.function.Consumer;
@@ -129,8 +130,8 @@ public class BossSummonItem extends Item {
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
             spawnCenter.x, spawnCenter.y + 0.6, spawnCenter.z, 6, 0.9, 0.3, 0.9, 0.02);
         serverLevel.playSound(null, spawnCenter.x, spawnCenter.y, spawnCenter.z,
-            targetBoss.saint ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.RESPAWN_ANCHOR_SET_SPAWN,
-            SoundSource.HOSTILE, 1.15F, targetBoss.saint ? 0.45F : 0.65F);
+            ModSounds.BOSS_DOMAIN_SHIFT.get(),
+            SoundSource.HOSTILE, 1.15F, targetBoss.saint ? 0.85F : 1.05F);
 
         if (targetBoss.saint) {
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.SPATIAL_COLLAPSE, 0, "");
