@@ -231,6 +231,14 @@ public class NihilityGrandEnvoy extends NihilityCreature {
     private void activateRitualShield() {
         setRitualShieldCharges(GrandEnvoyActionPolicy.SHIELD_CHARGES);
         heal(getMaxHealth() * 0.035F);
+        if (level() instanceof ServerLevel serverLevel) {
+            com.templenihility.stasis.VoidStasisManager.addTimedZone(
+                serverLevel,
+                position().add(0.0, 1.35, 0.0),
+                2.6,
+                120,
+                com.templenihility.client.SpatialDistortionPolicy.KIND_BARRIER);
+        }
         NihilityVisualEffects.grandEnvoyShieldRaised(this, GrandEnvoyActionPolicy.SHIELD_CHARGES);
     }
 

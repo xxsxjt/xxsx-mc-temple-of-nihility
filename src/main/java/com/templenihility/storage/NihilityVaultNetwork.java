@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -35,6 +36,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public final class NihilityVaultNetwork {
+    private static final AtomicLong TOPOLOGY_VERSION = new AtomicLong(1L);
+
+    public static long topologyVersion() {
+        return TOPOLOGY_VERSION.get();
+    }
+
+    public static void invalidateTopology() {
+        TOPOLOGY_VERSION.incrementAndGet();
+    }
     public static boolean open(ServerLevel level, BlockPos origin, Player player) {
         AccessResult access = inspect(level, origin, player, true);
         if (!access.allowed()) {
@@ -128,9 +138,10 @@ public final class NihilityVaultNetwork {
                 continue;
             }
             UUID currentOwner = vault.getOwner().orElse(null);
-            if (currentOwner != null && !currentOwner.equals(networkOwner)) {
+            if (!VaultSlotViewPolicy.canLinkVault(networkOwner, accessorOwner, currentOwner)) {
                 continue;
             }
+            networkOwner = VaultSlotViewPolicy.adoptNetworkOwner(networkOwner, accessorOwner, currentOwner);
 
             vaults.add(vault);
             if (vaults.size() > maxBlocks) {

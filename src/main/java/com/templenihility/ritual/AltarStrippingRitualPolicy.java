@@ -9,6 +9,55 @@ public final class AltarStrippingRitualPolicy {
     public static final double VOID_STAGE_STASIS_RADIUS = 6.0;
     public static final int VOID_STAGE_STASIS_REFRESH_TICKS = 24;
     public static final double QUIESCENCE_EXTINGUISH_RADIUS = 7.0;
+    public static final int ZERO_STATE_IMPRINT_ALTAR_TIER = 3;
+    public static final int ZERO_STATE_IMPRINT_ENERGY_COST = 60;
+
+    public enum StrippingTarget {
+        ZERO_PENDULUM(0, 0, 0),
+        ZERO_STATE_IMPRINT(1, ZERO_STATE_IMPRINT_ALTAR_TIER, ZERO_STATE_IMPRINT_ENERGY_COST);
+
+        private final int index;
+        private final int requiredAltarTier;
+        private final int energyCost;
+
+        StrippingTarget(int index, int requiredAltarTier, int energyCost) {
+            this.index = index;
+            this.requiredAltarTier = requiredAltarTier;
+            this.energyCost = energyCost;
+        }
+
+        public int index() {
+            return index;
+        }
+
+        public int requiredAltarTier() {
+            return requiredAltarTier;
+        }
+
+        public int energyCost() {
+            return energyCost;
+        }
+
+        public static StrippingTarget byIndex(int idx) {
+            for (StrippingTarget target : values()) {
+                if (target.index == idx) {
+                    return target;
+                }
+            }
+            return ZERO_PENDULUM;
+        }
+    }
+
+    public static boolean canStartStripping(boolean idle, int altarTier, int playerPower,
+                                            boolean instabuild, StrippingTarget target) {
+        if (!idle || target == null) {
+            return false;
+        }
+        if (altarTier < target.requiredAltarTier()) {
+            return false;
+        }
+        return instabuild || playerPower >= target.energyCost();
+    }
 
     public enum StrippingStage {
         IDLE(0, 0, "idle"),

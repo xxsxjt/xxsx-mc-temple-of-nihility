@@ -129,6 +129,9 @@ public class ModBlocks {
             .strength(6.0f, 1200.0f)
             .sound(SoundType.AMETHYST)
             .lightLevel(state -> 8)
+            .noOcclusion()
+            .isSuffocating((state, level, pos) -> false)
+            .isViewBlocking((state, level, pos) -> false)
             .isRedstoneConductor((state, level, pos) -> false)
             .requiresCorrectToolForDrops()));
 

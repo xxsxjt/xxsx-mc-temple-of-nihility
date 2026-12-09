@@ -11,6 +11,7 @@ import com.templenihility.init.ModParticles;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.network.StasisZoneSyncPayload;
+import com.templenihility.energy.VoidPower;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -121,7 +122,9 @@ public final class VoidStasisManager {
         if (timed != null) {
             long now = level.getGameTime();
             for (TimedZone z : timed) {
-                if (now <= z.expiresAt && VoidStasisPolicy.isInsideSphere(
+                if (now <= z.expiresAt
+                    && SpatialDistortionPolicy.doesKindApplyStasis(z.kind)
+                    && VoidStasisPolicy.isInsideSphere(
                         z.center.x, z.center.y, z.center.z, pos.x, pos.y, pos.z, z.radiusAt(now))) {
                     return true;
                 }
@@ -138,6 +141,37 @@ public final class VoidStasisManager {
             }
         }
         return false;
+    }
+
+
+    public static VoidStasisPolicy.StasisImprintResult tryStasisImprint(ServerLevel level, Player player) {
+        Vec3 pos = player.position().add(0.0, player.getBbHeight() * 0.5, 0.0);
+        boolean inStasis = isPositionInStasis(level, pos);
+        int frozenNearby = 0;
+        if (inStasis) {
+            Map<UUID, FrozenRecord> frozenMap = FROZEN.get(level.dimension());
+            if (frozenMap != null && !frozenMap.isEmpty()) {
+                double maxDistSq = VoidStasisPolicy.STASIS_IMPRINT_SEARCH_RADIUS * VoidStasisPolicy.STASIS_IMPRINT_SEARCH_RADIUS;
+                for (FrozenRecord rec : frozenMap.values()) {
+                    double dx = rec.frozenX - pos.x;
+                    double dy = rec.frozenY - pos.y;
+                    double dz = rec.frozenZ - pos.z;
+                    if (dx * dx + dy * dy + dz * dz <= maxDistSq) {
+                        frozenNearby++;
+                    }
+                }
+            }
+        }
+        boolean canPay = player.getAbilities().instabuild
+            || VoidPower.get(player) >= VoidStasisPolicy.STASIS_IMPRINT_ENERGY_COST;
+        VoidStasisPolicy.StasisImprintResult result =
+            VoidStasisPolicy.evaluateStasisImprint(inStasis, frozenNearby, canPay);
+        if (result == VoidStasisPolicy.StasisImprintResult.SUCCESS && !player.getAbilities().instabuild) {
+            if (!VoidPower.tryConsume(player, VoidStasisPolicy.STASIS_IMPRINT_ENERGY_COST)) {
+                return VoidStasisPolicy.StasisImprintResult.INSUFFICIENT_ENERGY;
+            }
+        }
+        return result;
     }
 
     public static boolean isEntityFrozen(Entity entity) {
@@ -195,6 +229,9 @@ public final class VoidStasisManager {
 
         Set<UUID> touchedThisTick = new HashSet<>();
         for (ActiveZone zone : activeZones) {
+            if (!SpatialDistortionPolicy.doesKindApplyStasis(zone.kind)) {
+                continue;
+            }
             if (now % 5L == 0L) {
                 emitRefractionBoundary(level, zone, now);
             }
@@ -376,6 +413,9 @@ public final class VoidStasisManager {
             double py = player.getY() + player.getBbHeight() * 0.5;
             double pz = player.getZ();
             for (ActiveZone zone : activeZones) {
+                if (!SpatialDistortionPolicy.doesKindApplyStasis(zone.kind)) {
+                    continue;
+                }
                 if (VoidStasisPolicy.isInsideSphere(zone.center.x, zone.center.y, zone.center.z, px, py, pz, zone.radius)) {
                     int severity = VoidStasisPolicy.playerZoneSeverity(zone.kind);
                     if (severity > dominantSeverity) {

@@ -40,7 +40,7 @@ public final class NihilityMaterials {
         14,
         SoundEvents.ARMOR_EQUIP_IRON,
         1.0f,
-        0.0f,
+        0.05f,
         ModTags.Items.STILLSTONE_REPAIR_MATERIALS,
         STILLSTONE_ARMOR_ASSET
     );
@@ -72,7 +72,7 @@ public final class NihilityMaterials {
         18,
         SoundEvents.ARMOR_EQUIP_DIAMOND,
         2.5f,
-        0.05f,
+        0.10f,
         ModTags.Items.NIHILITY_REPAIR_MATERIALS,
         SHADE_ARMOR_ASSET
     );
@@ -104,7 +104,7 @@ public final class NihilityMaterials {
         24,
         SoundEvents.ARMOR_EQUIP_NAUTILUS,
         4.0f,
-        0.15f,
+        0.175f,
         ModTags.Items.NIHILITY_REPAIR_MATERIALS,
         ARMOR_ASSET
     );

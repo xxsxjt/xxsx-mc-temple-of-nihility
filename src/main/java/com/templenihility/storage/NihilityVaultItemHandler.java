@@ -15,24 +15,72 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 /**
  * Exposes an entire connected Void Vault network through NeoForge's transactional
  * {@link ResourceHandler} capability so AE2 Storage Bus, Refined Storage External Storage,
- * hoppers/pipes, and Easy Autocrafting seamlessly read, insert, and extract across every
- * linked vault block with full simulation & rollback semantics.
+ * hoppers/pipes, Jade/WTHIT, and Easy Autocrafting seamlessly read, insert, and extract
+ * across every linked vault block with full simulation & rollback semantics.
+ *
+ * <p>Uses a per-tick topology-cached compact virtual slot view (all occupied slots across the
+ * connected multiblock plus up to {@value VaultSlotViewPolicy#MAX_EXPOSED_EMPTY_SLOTS} free
+ * insertion slots) so inspection mods like Jade display the full unified multiblock contents
+ * instantaneously without iterating thousands of empty slots or re-running BFS per slot.
  */
 public final class NihilityVaultItemHandler implements ResourceHandler<ItemResource> {
     private final NihilityVaultBlockEntity originVault;
+    private long cachedGameTime = Long.MIN_VALUE;
+    private long cachedTopologyVersion = Long.MIN_VALUE;
+    private long mutationCounter = 0L;
+    private long cachedMutationCounter = Long.MIN_VALUE;
+    private List<NihilityVaultBlockEntity> cachedVaults = List.of();
+    private List<SlotRef> cachedVirtualSlots = List.of();
 
     public NihilityVaultItemHandler(NihilityVaultBlockEntity originVault) {
         this.originVault = Objects.requireNonNull(originVault, "originVault");
     }
 
-    private List<NihilityVaultBlockEntity> resolveVaults() {
+    private void ensureCacheFresh() {
         if (originVault.isRemoved()) {
-            return List.of();
+            cachedVaults = List.of();
+            cachedVirtualSlots = List.of();
+            return;
         }
-        if (originVault.getLevel() instanceof ServerLevel serverLevel) {
-            return NihilityVaultNetwork.scanForAutomation(serverLevel, originVault.getBlockPos());
+        long topology = NihilityVaultNetwork.topologyVersion();
+        long now = originVault.getLevel() instanceof ServerLevel sl ? sl.getGameTime() : Long.MIN_VALUE + 1L;
+        if (cachedGameTime == now
+            && cachedTopologyVersion == topology
+            && cachedMutationCounter == mutationCounter) {
+            return;
         }
-        return List.of(originVault);
+        if (cachedGameTime != now || cachedTopologyVersion != topology) {
+            if (originVault.getLevel() instanceof ServerLevel serverLevel) {
+                cachedVaults = NihilityVaultNetwork.scanForAutomation(serverLevel, originVault.getBlockPos());
+            } else {
+                cachedVaults = originVault.isBossLocked() ? List.of() : List.of(originVault);
+            }
+            cachedGameTime = now;
+            cachedTopologyVersion = topology;
+        }
+        List<SlotRef> occupied = new ArrayList<>();
+        List<SlotRef> freeTail = new ArrayList<>(VaultSlotViewPolicy.MAX_EXPOSED_EMPTY_SLOTS);
+        for (NihilityVaultBlockEntity vault : cachedVaults) {
+            if (vault.isRemoved()) {
+                continue;
+            }
+            NonNullList<ItemStack> items = vault.getItems();
+            for (int i = 0; i < items.size(); i++) {
+                if (!items.get(i).isEmpty()) {
+                    occupied.add(new SlotRef(vault, i));
+                } else if (freeTail.size() < VaultSlotViewPolicy.MAX_EXPOSED_EMPTY_SLOTS) {
+                    freeTail.add(new SlotRef(vault, i));
+                }
+            }
+        }
+        occupied.addAll(freeTail);
+        cachedVirtualSlots = occupied;
+        cachedMutationCounter = mutationCounter;
+    }
+
+    private List<NihilityVaultBlockEntity> resolveVaults() {
+        ensureCacheFresh();
+        return cachedVaults;
     }
 
     private record SlotRef(NihilityVaultBlockEntity vault, int localIndex) {
@@ -45,28 +93,18 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
         }
     }
 
-    private SlotRef resolveSlot(int globalIndex) {
-        if (globalIndex < 0) {
+    private SlotRef resolveSlot(int virtualIndex) {
+        ensureCacheFresh();
+        if (virtualIndex < 0 || virtualIndex >= cachedVirtualSlots.size()) {
             return null;
         }
-        int cursor = globalIndex;
-        for (NihilityVaultBlockEntity vault : resolveVaults()) {
-            NonNullList<ItemStack> items = vault.getItems();
-            if (cursor < items.size()) {
-                return new SlotRef(vault, cursor);
-            }
-            cursor -= items.size();
-        }
-        return null;
+        return cachedVirtualSlots.get(virtualIndex);
     }
 
     @Override
     public int size() {
-        int total = 0;
-        for (NihilityVaultBlockEntity vault : resolveVaults()) {
-            total += vault.getItems().size();
-        }
-        return total;
+        ensureCacheFresh();
+        return cachedVirtualSlots.size();
     }
 
     @Override
@@ -142,7 +180,6 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
         int cap = Math.min(64, resource.getMaxStackSize());
         int remaining = amount;
 
-        // First pass: top off matching partial stacks across the connected vault network
         for (NihilityVaultBlockEntity vault : vaults) {
             NonNullList<ItemStack> items = vault.getItems();
             for (int i = 0; i < items.size() && remaining > 0; i++) {
@@ -159,7 +196,6 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
             }
         }
 
-        // Second pass: fill empty slots across the connected vault network
         for (NihilityVaultBlockEntity vault : vaults) {
             NonNullList<ItemStack> items = vault.getItems();
             for (int i = 0; i < items.size() && remaining > 0; i++) {
@@ -172,6 +208,7 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
                 }
             }
         }
+
         return amount - remaining;
     }
 
@@ -189,6 +226,9 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
             return 0;
         }
         int extracted = Math.min(amount, existing.getCount());
+        if (extracted <= 0) {
+            return 0;
+        }
         recordSnapshot(ref, transaction);
         if (extracted >= existing.getCount()) {
             ref.set(ItemStack.EMPTY);
@@ -229,16 +269,11 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
         return amount - remaining;
     }
 
-    private static void recordSnapshot(SlotRef ref, TransactionContext transaction) {
-        if (transaction == null) {
-            ref.vault().setChanged();
-            return;
-        }
-        SlotSnapshotJournal journal = new SlotSnapshotJournal(ref);
-        journal.updateSnapshots(transaction);
+    private void recordSnapshot(SlotRef ref, TransactionContext transaction) {
+        new SlotSnapshotJournal(ref).updateSnapshots(transaction);
     }
 
-    private static final class SlotSnapshotJournal extends SnapshotJournal<ItemStack> {
+    private final class SlotSnapshotJournal extends SnapshotJournal<ItemStack> {
         private final SlotRef ref;
 
         private SlotSnapshotJournal(SlotRef ref) {
@@ -257,6 +292,7 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
 
         @Override
         protected void onRootCommit(ItemStack originalState) {
+            mutationCounter++;
             ref.vault().setChanged();
         }
     }
