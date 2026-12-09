@@ -86,8 +86,7 @@ public class ModItems {
             false, "tooltip.templenihility.void_forged_alloy", NihilityAspect.ABYSS));
 
     public static final DeferredItem<Item> COMPRESSED_MATTER_MATRIX = ITEMS.register("compressed_matter_matrix",
-        id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON),
-            true, "tooltip.templenihility.compressed_matter_matrix", NihilityAspect.VOID));
+        id -> new LawVesselItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON)));
 
     public static final DeferredItem<Item> NIHILITY_SINGULARITY = ITEMS.register("nihility_singularity",
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON),

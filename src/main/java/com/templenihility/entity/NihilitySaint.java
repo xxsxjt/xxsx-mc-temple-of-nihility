@@ -695,7 +695,7 @@ public class NihilitySaint extends NihilityCreature {
             SaintActionPolicy.TERMINUS_START_RADIUS,
             SaintActionPolicy.TERMINUS_END_RADIUS,
             SaintActionPolicy.TERMINUS_DURATION_TICKS,
-            com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE
+            com.templenihility.client.SpatialDistortionPolicy.KIND_TERMINUS_RING
         );
         level.playSound(null, terminusCenter.x, terminusCenter.y, terminusCenter.z,
             ModSounds.VOID_COLLAPSE.get(), SoundSource.HOSTILE, 1.18F, 0.86F);
@@ -788,6 +788,13 @@ public class NihilitySaint extends NihilityCreature {
             level.addFreshEntity(VoidSpellEntity.createJudgmentLance(level, this, missingZoneCenters[0], 14.0F));
         }
         for (Vec3 center : missingZoneCenters) {
+            VoidStasisManager.addTimedZone(
+                level,
+                center.add(0.0, 1.5, 0.0),
+                SaintActionPolicy.MISSING_ZONE_RADIUS,
+                SaintActionPolicy.MISSING_ZONE_DURATION_TICKS,
+                com.templenihility.client.SpatialDistortionPolicy.KIND_MISSING_CUBE
+            );
             for (LivingEntity victim : collectCombatTargets(level, center, SaintActionPolicy.MISSING_ZONE_RADIUS + 0.5)) {
                 if (Math.abs(victim.getY() - center.y) <= 3.5) {
                     if (dealVoidStrike(level, victim, SaintActionPolicy.MISSING_ZONE_BURST_DAMAGE, 1.15F, true)) {

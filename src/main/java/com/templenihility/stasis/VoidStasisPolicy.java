@@ -32,6 +32,30 @@ public final class VoidStasisPolicy {
 
     public static final double MAX_RESTORED_SPEED = 4.0;
     public static final int MAX_ZONES_PER_LEVEL = 48;
+    public static final int STASIS_IMPRINT_ENERGY_COST = 40;
+    public static final double STASIS_IMPRINT_SEARCH_RADIUS = 10.0;
+
+    public enum StasisImprintResult {
+        SUCCESS,
+        NOT_IN_STASIS,
+        NO_FROZEN_ENTITY,
+        INSUFFICIENT_ENERGY
+    }
+
+    public static StasisImprintResult evaluateStasisImprint(boolean insideActiveStasisField,
+                                                            int frozenEntitiesInField,
+                                                            boolean canPayEnergy) {
+        if (!insideActiveStasisField) {
+            return StasisImprintResult.NOT_IN_STASIS;
+        }
+        if (frozenEntitiesInField <= 0) {
+            return StasisImprintResult.NO_FROZEN_ENTITY;
+        }
+        if (!canPayEnergy) {
+            return StasisImprintResult.INSUFFICIENT_ENERGY;
+        }
+        return StasisImprintResult.SUCCESS;
+    }
 
     /**
      * Smoothly interpolates a dynamic 3D spatial shell radius from startRadius to endRadius
