@@ -3,22 +3,28 @@
   "textures": {
     "particle": "templenihility:block/nihility_vault_connected_side_nn",
     "down": {
-      "sprite": "templenihility:block/nihility_vault_bottom"
+      "sprite": "templenihility:block/nihility_vault_bottom",
+      "force_translucent": true
     },
     "up": {
-      "sprite": "templenihility:block/nihility_vault_connected_top_es"
+      "sprite": "templenihility:block/nihility_vault_connected_top_es",
+      "force_translucent": true
     },
     "north": {
-      "sprite": "templenihility:block/nihility_vault_connected_front_nr"
+      "sprite": "templenihility:block/nihility_vault_connected_front_nr",
+      "force_translucent": true
     },
     "south": {
-      "sprite": "templenihility:block/nihility_vault_connected_side_ln"
+      "sprite": "templenihility:block/nihility_vault_connected_side_ln",
+      "force_translucent": true
     },
     "west": {
-      "sprite": "templenihility:block/nihility_vault_connected_side_ln"
+      "sprite": "templenihility:block/nihility_vault_connected_side_ln",
+      "force_translucent": true
     },
     "east": {
-      "sprite": "templenihility:block/nihility_vault_connected_side_nr"
+      "sprite": "templenihility:block/nihility_vault_connected_side_nr",
+      "force_translucent": true
     }
   },
   "ambientocclusion": false
