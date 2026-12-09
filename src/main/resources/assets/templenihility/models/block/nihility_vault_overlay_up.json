@@ -2,7 +2,8 @@
   "textures": {
     "particle": "templenihility:block/nihility_vault_connected_side_nn",
     "link": {
-      "sprite": "templenihility:block/nihility_vault_vertical_link"
+      "sprite": "templenihility:block/nihility_vault_vertical_link",
+      "force_translucent": true
     }
   },
   "elements": [
