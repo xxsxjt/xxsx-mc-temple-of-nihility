@@ -261,27 +261,41 @@ class AntiCrudenessGateTest {
     }
 
     @Test
-    void singularityRequiresAvaritiaStyleFoundationalCompression() throws IOException {
-        String matrixRaw = Files.readString(RECIPE_DIR.resolve("compressed_matter_matrix.json"));
-        assertTrue(matrixRaw.contains("\"templenihility:nihility_crystal_block\""),
-            "Compressed Matter Matrix must require a Nihility Crystal Block");
-        Set<String> vanillaBlocks = new HashSet<>();
-        Matcher m = Pattern.compile("\"(minecraft:[a-z0-9_]+_block)\"").matcher(matrixRaw);
-        while (m.find()) {
-            vanillaBlocks.add(m.group(1));
+    void zeroStateImprintUsesFourfoldLawVesselNotAvaritiaMineralPiling() throws IOException {
+        String vesselRaw = Files.readString(RECIPE_DIR.resolve("compressed_matter_matrix.json"));
+        assertTrue(vesselRaw.contains("\"templenihility:nihility_core\""),
+            "Fourfold Law Vessel must anchor on a Nihility Core");
+        // Ensure all 4 thematic dimensions/laws are present and zero Avaritia mineral-block piling remains
+        for (String motif : List.of("minecraft:obsidian", "minecraft:blaze_rod", "minecraft:ender_eye", "minecraft:clock")) {
+            assertTrue(vesselRaw.contains("\"" + motif + "\""),
+                "Fourfold Law Vessel must include fourfold motif: " + motif);
         }
-        assertTrue(vanillaBlocks.size() >= 6,
-            "Compressed Matter Matrix must demand >=6 distinct vanilla mineral blocks, found: " + vanillaBlocks);
+        assertFalse(vesselRaw.contains("_block\""),
+            "Fourfold Law Vessel must not pile Avaritia-style mineral blocks");
 
-        String singularityRaw = Files.readString(RITUAL_DIR.resolve("crystal_block_to_singularity.json"));
-        assertEquals("templenihility:compressed_matter_matrix", firstGroup(INPUT_STR, singularityRaw),
-            "Nihility Singularity ritual must consume compressed_matter_matrix");
-        assertEquals("3", firstGroup(MIN_TIER_INT, singularityRaw),
-            "Nihility Singularity ritual must remain Tier III");
+        String imprintRaw = Files.readString(RITUAL_DIR.resolve("crystal_block_to_singularity.json"));
+        assertEquals("templenihility:compressed_matter_matrix", firstGroup(INPUT_STR, imprintRaw),
+            "Zero-State Imprint ritual must consume compressed_matter_matrix (Fourfold Law Vessel)");
+        assertEquals("3", firstGroup(MIN_TIER_INT, imprintRaw),
+            "Zero-State Imprint ritual must remain Tier III");
+
+        // Zero visible "奇点" / "Singularity" branding left in bilingual lang values (registry keys stay stable for save safety)
+        Pattern valuePattern = Pattern.compile("\"[^\"]+\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+        String zh = Files.readString(LANG_DIR.resolve("zh_cn.json"));
+        String en = Files.readString(LANG_DIR.resolve("en_us.json"));
+        Matcher zm = valuePattern.matcher(zh);
+        while (zm.find()) {
+            assertFalse(zm.group(1).contains("奇点"), "zh_cn.json value must retire 奇点 branding: " + zm.group(1));
+        }
+        Matcher em = valuePattern.matcher(en);
+        while (em.find()) {
+            assertFalse(em.group(1).toLowerCase().contains("singularity"),
+                "en_us.json value must retire Singularity branding: " + em.group(1));
+        }
     }
 
     @Test
-    void highImpactPercentageCuriosRequireFoundationalInvestment() throws IOException {
+    void highImpactPercentageCuriosRequireThematicSurvivalArtifacts() throws IOException {
         List<String> highImpactCurios = List.of(
             "nihility_ring.json",
             "nihility_siphon_ring.json",
@@ -294,21 +308,28 @@ class AntiCrudenessGateTest {
             "nihility_eclipse_amulet.json",
             "nihility_negative_mass_charm.json"
         );
-        List<String> vanillaAnchors = List.of(
-            "minecraft:diamond_block",
+        List<String> thematicAnchors = List.of(
+            "minecraft:ender_eye",
+            "minecraft:popped_chorus_fruit",
+            "minecraft:golden_apple",
             "minecraft:netherite_ingot",
+            "minecraft:turtle_scute",
+            "minecraft:phantom_membrane",
             "minecraft:nether_star",
-            "minecraft:totem_of_undying"
+            "minecraft:totem_of_undying",
+            "minecraft:echo_shard"
         );
         for (String name : highImpactCurios) {
             String raw = Files.readString(RECIPE_DIR.resolve(name));
-            boolean hasAlloyOrSingularity = raw.contains("\"templenihility:void_forged_alloy\"")
+            boolean hasFrameOrImprint = raw.contains("\"templenihility:void_forged_alloy\"")
                 || raw.contains("\"templenihility:nihility_singularity\"");
-            boolean hasVanillaAnchor = vanillaAnchors.stream().anyMatch(v -> raw.contains("\"" + v + "\""));
-            assertTrue(hasAlloyOrSingularity,
-                name + " must require void_forged_alloy or nihility_singularity");
-            assertTrue(hasVanillaAnchor,
-                name + " must require a real vanilla foundational investment (diamond_block/netherite/nether_star/totem)");
+            boolean hasThematicAnchor = thematicAnchors.stream().anyMatch(v -> raw.contains("\"" + v + "\""));
+            assertFalse(raw.contains("\"minecraft:diamond_block\""),
+                name + " must not use generic diamond_block filler");
+            assertTrue(hasFrameOrImprint,
+                name + " must require void_forged_alloy (Void-Etched Frame) or nihility_singularity (Zero-State Imprint)");
+            assertTrue(hasThematicAnchor,
+                name + " must require a thematic vanilla survival artifact");
         }
     }
 

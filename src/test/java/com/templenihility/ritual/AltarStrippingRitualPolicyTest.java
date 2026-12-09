@@ -5,6 +5,19 @@ import com.templenihility.ritual.AltarStrippingRitualPolicy.StrippingStage;
 import org.junit.jupiter.api.Test;
 
 class AltarStrippingRitualPolicyTest {
+    @org.junit.jupiter.api.Test
+    void zeroStateImprintStrippingRequiresTierThreeAndSixtyPower() {
+        var target = AltarStrippingRitualPolicy.StrippingTarget.ZERO_STATE_IMPRINT;
+        org.junit.jupiter.api.Assertions.assertFalse(
+            AltarStrippingRitualPolicy.canStartStripping(true, 2, 100, false, target));
+        org.junit.jupiter.api.Assertions.assertFalse(
+            AltarStrippingRitualPolicy.canStartStripping(true, 3, 59, false, target));
+        org.junit.jupiter.api.Assertions.assertTrue(
+            AltarStrippingRitualPolicy.canStartStripping(true, 3, 60, false, target));
+        org.junit.jupiter.api.Assertions.assertTrue(
+            AltarStrippingRitualPolicy.canStartStripping(true, 3, 0, true, target));
+    }
+
 
     @Test
     void stagesAdvanceInCanonicalStrippingOrder() {

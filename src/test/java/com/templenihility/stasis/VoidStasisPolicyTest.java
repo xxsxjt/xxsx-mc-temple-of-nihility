@@ -7,6 +7,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class VoidStasisPolicyTest {
+    @org.junit.jupiter.api.Test
+    void stasisImprintRequiresActiveFieldFrozenTargetAndEnergy() {
+        org.junit.jupiter.api.Assertions.assertEquals(
+            VoidStasisPolicy.StasisImprintResult.NOT_IN_STASIS,
+            VoidStasisPolicy.evaluateStasisImprint(false, 2, true));
+        org.junit.jupiter.api.Assertions.assertEquals(
+            VoidStasisPolicy.StasisImprintResult.NO_FROZEN_ENTITY,
+            VoidStasisPolicy.evaluateStasisImprint(true, 0, true));
+        org.junit.jupiter.api.Assertions.assertEquals(
+            VoidStasisPolicy.StasisImprintResult.INSUFFICIENT_ENERGY,
+            VoidStasisPolicy.evaluateStasisImprint(true, 1, false));
+        org.junit.jupiter.api.Assertions.assertEquals(
+            VoidStasisPolicy.StasisImprintResult.SUCCESS,
+            VoidStasisPolicy.evaluateStasisImprint(true, 1, true));
+    }
+
     @Test
     void sphereContainmentMatchesExactRadiusBoundary() {
         assertTrue(VoidStasisPolicy.isInsideSphere(0, 0, 0, 3, 4, 0, 5.0));

@@ -9,6 +9,20 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class SpatialDistortionPolicyTest {
+    @Test
+    void nonSphericalArchitecturesAndNonStasisTerminusRing() {
+        assertTrue(SpatialDistortionPolicy.isNonSphericalArchitecture(SpatialDistortionPolicy.KIND_MISSING_CUBE));
+        assertTrue(SpatialDistortionPolicy.isNonSphericalArchitecture(SpatialDistortionPolicy.KIND_TERMINUS_RING));
+        assertFalse(SpatialDistortionPolicy.isNonSphericalArchitecture(SpatialDistortionPolicy.KIND_ANCHOR));
+        assertFalse(SpatialDistortionPolicy.doesKindApplyStasis(SpatialDistortionPolicy.KIND_TERMINUS_RING));
+        assertTrue(SpatialDistortionPolicy.doesKindApplyStasis(SpatialDistortionPolicy.KIND_MISSING_CUBE));
+        assertTrue(SpatialDistortionPolicy.doesKindApplyStasis(SpatialDistortionPolicy.KIND_ANCHOR));
+        assertEquals("hud.templenihility.domain.missing_cube",
+            SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_MISSING_CUBE));
+        assertEquals("hud.templenihility.domain.terminus",
+            SpatialDistortionPolicy.domainTagKey(SpatialDistortionPolicy.KIND_TERMINUS_RING));
+    }
+
 
     @Test
     void fresnelAlphaPeaksAtGrazingRimAndThinsAtCenter() {
