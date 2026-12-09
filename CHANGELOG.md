@@ -4,6 +4,18 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.7] - 2026-12-08
+
+### Added & Refined (Custom Achromatic Soundscape & JEI Layout Polish — Zero Content Bloat)
+- **Custom Achromatic Soundscape (`ModSounds`, `sounds.json`, 6 mono 44.1kHz OGG assets + bilingual subtitles)**:
+  - Replaced vanilla amethyst/beacon/sweep placeholders across signature gameplay moments with dedicated resonant slate, glass, vacuum, and spatial-shear audio: `altar_ritual_chime`, `altar_stripping_complete`, `prism_pulse`, `boss_domain_shift`, `void_slash`, and `void_collapse` (74 KB total).
+  - Wired into Zeroing Altar rituals & 4-stage stripping, Energy Prism ambient pulses, T4 Grand Envoy Domain activation, T5 Living Saint Phase-2 Spatial Collapse / Twin Greatblade slashes / Terminus, Boss summoning & death, and Collapse Sigil / Stasis Lens / Zero Pendulum activations.
+- **JEI Bilingual Layout & Copy Polish**:
+  - Widened `AltarStrippingJeiCategory` (`146×62` → `168×66`) with horizontally centered hint & stage rows and tightened stage text so neither Chinese nor English overflows.
+  - Widened `NihilityRitualCategory` (`118×54` → `148×56`) with right-aligned energy cost so `Tier` and `Energy` never collide or clip.
+  - Corrected stale `altar_button_tip` tooltip copy from "chat" to "above the hotbar" (`ActionBar`).
+- **Regression Guards**: Extended `AntiCrudenessGateTest` to lock all 6 custom OGG assets, `sounds.json`, bilingual subtitles, and JEI panel widths (`200/200` JUnit tests).
+
 ## [0.5.0-beta.6] - 2026-12-08
 
 ### Fixed (Critical Startup Bug Caught in Live MC 26.1.2 Client/Server Audit)

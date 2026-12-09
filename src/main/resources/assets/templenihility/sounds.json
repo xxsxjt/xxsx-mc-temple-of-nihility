@@ -1,0 +1,38 @@
+{
+  "altar_ritual_chime": {
+    "subtitle": "subtitles.templenihility.altar_ritual_chime",
+    "sounds": [
+      "templenihility:altar_ritual_chime"
+    ]
+  },
+  "altar_stripping_complete": {
+    "subtitle": "subtitles.templenihility.altar_stripping_complete",
+    "sounds": [
+      "templenihility:altar_stripping_complete"
+    ]
+  },
+  "prism_pulse": {
+    "subtitle": "subtitles.templenihility.prism_pulse",
+    "sounds": [
+      "templenihility:prism_pulse"
+    ]
+  },
+  "boss_domain_shift": {
+    "subtitle": "subtitles.templenihility.boss_domain_shift",
+    "sounds": [
+      "templenihility:boss_domain_shift"
+    ]
+  },
+  "void_slash": {
+    "subtitle": "subtitles.templenihility.void_slash",
+    "sounds": [
+      "templenihility:void_slash"
+    ]
+  },
+  "void_collapse": {
+    "subtitle": "subtitles.templenihility.void_collapse",
+    "sounds": [
+      "templenihility:void_collapse"
+    ]
+  }
+}
