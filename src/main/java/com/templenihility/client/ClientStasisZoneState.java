@@ -2,6 +2,7 @@ package com.templenihility.client;
 
 import com.templenihility.client.SpatialDistortionPolicy.ZoneView;
 import com.templenihility.network.StasisZoneSyncPayload;
+import com.templenihility.stasis.VoidStasisPolicy;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +36,17 @@ public final class ClientStasisZoneState {
             activeZones = List.of();
         }
         return activeZones;
+    }
+
+    public static boolean isPointInStasis(double x, double y, double z) {
+        List<ZoneView> zones = activeZones();
+        for (int i = 0; i < zones.size(); i++) {
+            ZoneView zone = zones.get(i);
+            if (VoidStasisPolicy.isInsideSphere(zone.x(), zone.y(), zone.z(), x, y, z, zone.radius())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void reset() {

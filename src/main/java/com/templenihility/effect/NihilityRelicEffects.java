@@ -433,7 +433,7 @@ public final class NihilityRelicEffects {
         }
 
         float absorbed = Math.min(shield, event.getAmount());
-        float remaining = event.getAmount() - absorbed;
+        float remaining = EntityDamageSafetyPolicy.clampNonNegativeDamage(event.getAmount() - absorbed);
         player.getPersistentData().putInt(SOUL_SHIELD_TENTHS,
             Math.max(0, Math.round((shield - absorbed) * 10.0F)));
         event.setAmount(remaining);
@@ -563,7 +563,7 @@ public final class NihilityRelicEffects {
                     living.hurtMarked = true;
                     living.resetFallDistance();
                 }
-                if (owner != null && age % 20 == 1) {
+                if (owner != null && age % 20 == 1 && EntityDamageSafety.canSafelyHurt(living)) {
                     living.hurtServer(level, owner.damageSources().indirectMagic(owner, owner), 1.5F);
                     markEcho(living, 30);
                 }
@@ -601,7 +601,8 @@ public final class NihilityRelicEffects {
                 if (!(entity instanceof LivingEntity living) || !isHostile(living)) {
                     continue;
                 }
-                if (living.hurtServer(level, player.damageSources().indirectMagic(player, player), 2.5F)) {
+                if (EntityDamageSafety.canSafelyHurt(living)
+                    && living.hurtServer(level, player.damageSources().indirectMagic(player, player), 2.5F)) {
                     suppress(living, 50);
                     hits++;
                 }
