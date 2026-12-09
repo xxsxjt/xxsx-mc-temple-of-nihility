@@ -4,6 +4,15 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.6] - 2026-12-08
+
+### Refined (Visual Polish & Live Client Audit — Zero Feature Bloat)
+- **Energy Prism In-World 3D Renderer (`NihilityEnergyPrismBlockEntityRenderer`)**: Added synced `getUpdateTag`/`getUpdatePacket` client updates to `NihilityEnergyPrismBlockEntity` and a 3D hovering, slowly precessing crystal core with twin counter-orbiting void shard motes whose elevation and spin speed respond live to open-face harvesting (`0..6`) and 4-tier `CHARGE_LEVEL` (`0..3`).
+- **T4 Grand Envoy & T5 Living Saint Sculpted Silhouette Polish**:
+  - Upgraded T4 Grand Envoy's 4 orbiting stasis slabs with upper ceremonial crests and lower anchor tips, added a counter-rotating T4-exclusive `envoy_order_ring` astrolabe command frame, and wired halo spin speed dynamically to Domain & Ritual Shield states.
+  - Upgraded T5 Living Saint's `crown_spire` into a 3-tiered sheared void crown and enabled subtle `outer_collapse_ring` foreshadowing at Astrolabe Charge >= 4 before full Phase-2 Sword Liberation.
+- **Anti-Crudeness Regression Guards**: Extended `AntiCrudenessGateTest` to lock Energy Prism 3D BER sync/registration and T4/T5 distinct sculpted Boss geometry.
+
 ## [0.5.0-beta.5] - 2026-12-08
 
 ### Added

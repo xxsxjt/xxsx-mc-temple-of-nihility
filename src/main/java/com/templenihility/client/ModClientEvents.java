@@ -6,6 +6,7 @@ import com.templenihility.client.model.NihilityFlowModel;
 import com.templenihility.client.model.VoidSpellModel;
 import com.templenihility.client.particle.NihilityParticle;
 import com.templenihility.client.renderer.NihilityAltarBlockEntityRenderer;
+import com.templenihility.client.renderer.NihilityEnergyPrismBlockEntityRenderer;
 import com.templenihility.client.renderer.NihilityCreatureRenderer;
 import com.templenihility.client.renderer.SpatialDistortionRenderer;
 import com.templenihility.client.renderer.VoidSpellRenderer;
@@ -189,5 +190,6 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.NIHILITY_SAINT.get(), ctx -> new NihilityCreatureRenderer<>(ctx, textures[4]));
         event.registerEntityRenderer(ModEntities.VOID_SPELL.get(), VoidSpellRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.NIHILITY_ALTAR.get(), NihilityAltarBlockEntityRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.NIHILITY_ENERGY_PRISM.get(), NihilityEnergyPrismBlockEntityRenderer::new);
     }
 }
