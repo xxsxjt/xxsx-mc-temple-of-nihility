@@ -8,7 +8,7 @@
 
 | Branch | Minecraft | Loader | Mod Version | Artifact |
 | --- | --- | --- | --- | --- |
-| `main` / `release/neoforge-26.1.2` | `26.1.2` | NeoForge `26.1.2.124+` | `0.5.0-beta.8` | `temple-of-nihility-neoforge-26.1.2-0.5.0-beta.8.jar` |
+| `main` / `release/neoforge-26.1.2` | `26.1.2` | NeoForge `26.1.2.124+` | `0.5.0-beta.8` | `temple-of-nihility-neoforge-26.1.2-beta.jar` |
 
 Download pre-release builds from [GitHub Releases](https://github.com/xxsxjt/xxsx-mc-temple-of-nihility/releases).
 

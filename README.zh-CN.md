@@ -8,7 +8,7 @@
 
 | 分支 | Minecraft | Loader | Loader 版本 | Mod 版本 | 发布产物 |
 |---|---|---|---|---|---|
-| `main` / `release/neoforge-26.1.2`（公开测试版 / Pre-release） | `26.1.2` | NeoForge | `26.1.2.124+` | `0.5.0-beta.8` | `temple-of-nihility-neoforge-26.1.2-0.5.0-beta.8.jar` |
+| `main` / `release/neoforge-26.1.2`（公开测试版 / Pre-release） | `26.1.2` | NeoForge | `26.1.2.124+` | `0.5.0-beta.8` | `temple-of-nihility-neoforge-26.1.2-beta.jar` |
 
 > 请从 [GitHub Releases](https://github.com/xxsxjt/xxsx-mc-temple-of-nihility/releases) 下载对应 Minecraft 版本的 JAR（`Latest` 指向 **NeoForge 26.1.2 `0.5.0-beta.8`** 公开测试版）。
 
@@ -41,7 +41,7 @@
 ./gradlew check build --no-daemon
 ```
 
-构建产物输出于 `build/libs/temple-of-nihility-neoforge-26.1.2-0.5.0-beta.8.jar`。
+构建产物输出于 `build/libs/temple-of-nihility-neoforge-26.1.2-beta.jar`。
 
 ## 开源协议（License）
 
