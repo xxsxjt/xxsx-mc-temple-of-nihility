@@ -73,7 +73,10 @@ dependencies {
 }
 
 jar {
-    archiveFileName.set("temple-of-nihility-neoforge-26.1.2-${project.version}.jar")
+    // Keep a fixed -beta.jar filename during pre-release/testing cycles so players can overwrite in mods/ directly,
+    // while internal mod version (build.gradle / neoforge.mods.toml) and GitHub Release tags still increment normally.
+    def isPreRelease = project.version.toString().contains('-')
+    archiveFileName.set(isPreRelease ? "${base.archivesName.get()}-beta.jar" : "${base.archivesName.get()}-${project.version}.jar")
     manifest {
         attributes([
             "Specification-Title"     : "templenihility",
