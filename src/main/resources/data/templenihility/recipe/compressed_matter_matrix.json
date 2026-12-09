@@ -2,20 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "IGC",
-    "DXE",
-    "LQA"
+    "OAM",
+    "BKP",
+    "CEH"
   ],
   "key": {
-    "I": "minecraft:iron_block",
-    "G": "minecraft:gold_block",
-    "C": "minecraft:copper_block",
-    "D": "minecraft:diamond_block",
-    "X": "templenihility:nihility_crystal_block",
-    "E": "minecraft:emerald_block",
-    "L": "minecraft:lapis_block",
-    "Q": "minecraft:quartz_block",
-    "A": "minecraft:amethyst_block"
+    "O": "minecraft:obsidian",
+    "A": "minecraft:amethyst_shard",
+    "M": "minecraft:magma_cream",
+    "B": "minecraft:blaze_rod",
+    "K": "templenihility:nihility_core",
+    "P": "minecraft:popped_chorus_fruit",
+    "C": "minecraft:clock",
+    "E": "minecraft:ender_eye",
+    "H": "minecraft:phantom_membrane"
   },
   "result": {
     "id": "templenihility:compressed_matter_matrix",
