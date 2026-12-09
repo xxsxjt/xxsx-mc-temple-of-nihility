@@ -7,10 +7,10 @@
     "BMB"
   ],
   "key": {
-    "B": "minecraft:amethyst_block",
+    "B": "minecraft:amethyst_shard",
     "Q": "templenihility:nihility_resonance_core",
     "S": "templenihility:nihility_singularity",
-    "D": "minecraft:diamond_block",
+    "D": "minecraft:phantom_membrane",
     "A": "templenihility:nihility_amulet",
     "M": "templenihility:void_forged_alloy"
   },
