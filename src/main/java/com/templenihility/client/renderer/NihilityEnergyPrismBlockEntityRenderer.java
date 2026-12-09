@@ -99,14 +99,18 @@ public final class NihilityEnergyPrismBlockEntityRenderer
         float bob = Mth.sin(state.ageTicks * (harvesting ? 0.095F : 0.04F)) * bobAmp;
         float scale = 0.72F + state.chargeLevel * 0.08F;
 
-        // Hovering precessing crystal core
-        poseStack.pushPose();
-        poseStack.translate(0.5, baseY + bob, 0.5);
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.ageTicks * spinSpeed));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(state.ageTicks * 0.05F) * (harvesting ? 9.0F : 2.5F)));
-        poseStack.scale(scale, scale, scale);
-        state.coreCrystal.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
-        poseStack.popPose();
+        // Hovering precessing volumetric crystal core (crossed perpendicular planes so it never flattens edge-on)
+        float coreYaw = state.ageTicks * spinSpeed;
+        float coreTilt = Mth.sin(state.ageTicks * 0.05F) * (harvesting ? 9.0F : 2.5F);
+        for (int plane = 0; plane < 2; plane++) {
+            poseStack.pushPose();
+            poseStack.translate(0.5, baseY + bob, 0.5);
+            poseStack.mulPose(Axis.YP.rotationDegrees(coreYaw + plane * 90.0F));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(plane == 0 ? coreTilt : -coreTilt));
+            poseStack.scale(scale, scale, scale);
+            state.coreCrystal.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+            poseStack.popPose();
+        }
 
         // Twin counter-orbiting void shard motes when actively charged
         if (!state.orbitShard.isEmpty()) {

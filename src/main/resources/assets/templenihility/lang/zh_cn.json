@@ -704,7 +704,7 @@
   "container.templenihility.nihility_energy_prism": "虚无汲能棱柱",
   "screen.templenihility.energy_station_label": "设施储能：%s / %s VP",
   "screen.templenihility.energy_player_label": "自身虚无能量：%s / %s VP",
-  "screen.templenihility.energy_prism_telemetry": "开放空气面：%s/6 · 实时汲取：+%s VP/秒",
+  "screen.templenihility.energy_prism_telemetry": "开放面：%s/6 · 汲取 +%s VP/秒",
   "screen.templenihility.energy_cell_telemetry": "充能档位：%s/3 · 自动供能半径：6.0m",
   "screen.templenihility.energy_absorb": "汲取 +50",
   "screen.templenihility.energy_absorb_tip": "从当前设施直接向自身汲取最多 %s 点虚无能量",

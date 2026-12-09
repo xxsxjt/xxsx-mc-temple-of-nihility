@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.5.0-beta.6] - 2026-12-08
 
+### Fixed (Critical Startup Bug Caught in Live MC 26.1.2 Client/Server Audit)
+- **Fixed `ModBlocks` Dynamic Light Registration Crash**: Restored plain `NIHILITY_CRYSTAL_BLOCK` to constant light `10` and moved `NihilityEnergyPrismBlock.CHARGE_LEVEL` dynamic light binding onto `NIHILITY_ENERGY_PRISM`, eliminating the `IllegalArgumentException: Cannot get property charge_level` NeoForge 26.1.2 registry startup crash present in `beta.4`/`beta.5`.
+
 ### Refined (Visual Polish & Live Client Audit — Zero Feature Bloat)
 - **Energy Prism In-World 3D Renderer (`NihilityEnergyPrismBlockEntityRenderer`)**: Added synced `getUpdateTag`/`getUpdatePacket` client updates to `NihilityEnergyPrismBlockEntity` and a 3D hovering, slowly precessing crystal core with twin counter-orbiting void shard motes whose elevation and spin speed respond live to open-face harvesting (`0..6`) and 4-tier `CHARGE_LEVEL` (`0..3`).
 - **T4 Grand Envoy & T5 Living Saint Sculpted Silhouette Polish**:
