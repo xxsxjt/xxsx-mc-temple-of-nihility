@@ -1,11 +1,14 @@
 package com.templenihility.stasis;
 
+import com.templenihility.TempleNihilityMod;
 import com.templenihility.block.StasisAnchorBlock;
 import com.templenihility.client.SpatialDistortionPolicy;
+import com.templenihility.effect.VoidPhaseEvents;
 import com.templenihility.entity.NihilityEnvoy;
 import com.templenihility.entity.NihilityGrandEnvoy;
 import com.templenihility.entity.NihilitySaint;
 import com.templenihility.init.ModParticles;
+import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.network.StasisZoneSyncPayload;
 import java.util.ArrayList;
@@ -17,6 +20,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +29,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -32,6 +41,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -53,6 +63,17 @@ public final class VoidStasisManager {
     private static final Map<ResourceKey<Level>, Map<UUID, FrozenRecord>> FROZEN = new HashMap<>();
     private static final Map<UUID, Integer> LAST_SYNCED_COUNT = new HashMap<>();
     private static final Set<ResourceKey<Level>> DIRTY_SYNC_DIMS = new HashSet<>();
+    private static final Set<UUID> AFFECTED_PLAYERS = new HashSet<>();
+    private static final Identifier PLAYER_STASIS_MOVE_ID =
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "void_stasis_player_move");
+    private static final Identifier PLAYER_STASIS_JUMP_ID =
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "void_stasis_player_jump");
+    private static final Identifier PLAYER_STASIS_ATTACK_ID =
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "void_stasis_player_attack");
+    private static final Identifier PLAYER_STASIS_BREAK_ID =
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "void_stasis_player_break");
+    private static final Identifier PLAYER_STASIS_GRAVITY_ID =
+        Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "void_stasis_player_gravity");
 
     private VoidStasisManager() {
     }
@@ -119,12 +140,29 @@ public final class VoidStasisManager {
         return false;
     }
 
+    public static boolean isEntityFrozen(Entity entity) {
+        if (entity == null || entity.level().isClientSide()) {
+            return false;
+        }
+        Map<UUID, FrozenRecord> frozenMap = FROZEN.get(entity.level().dimension());
+        return frozenMap != null && frozenMap.containsKey(entity.getUUID());
+    }
+
+    public static void playerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        Player player = event.getEntity();
+        if (AFFECTED_PLAYERS.remove(player.getUUID())) {
+            clearPlayerStasisModifiers(player);
+        }
+        LAST_SYNCED_COUNT.remove(player.getUUID());
+    }
+
     public static void serverStopping(ServerStoppingEvent event) {
         TIMED_ZONES.clear();
         ANCHOR_ZONES.clear();
         FROZEN.clear();
         LAST_SYNCED_COUNT.clear();
         DIRTY_SYNC_DIMS.clear();
+        AFFECTED_PLAYERS.clear();
     }
 
     public static void levelTick(LevelTickEvent.Post event) {
@@ -147,6 +185,8 @@ public final class VoidStasisManager {
         if ((dirty || now % syncInterval == 0L) && !level.players().isEmpty()) {
             syncZonesToPlayers(level, activeZones);
         }
+
+        updatePlayersInStasis(level, activeZones, now);
 
         Map<UUID, FrozenRecord> frozenMap = FROZEN.computeIfAbsent(dim, k -> new HashMap<>());
         if (activeZones.isEmpty() && frozenMap.isEmpty()) {
@@ -305,6 +345,8 @@ public final class VoidStasisManager {
         int fallingTime = entity instanceof FallingBlockEntity fb ? Math.max(1, fb.time) : 0;
         return new FrozenRecord(
             new Vec3(clamped[0], clamped[1], clamped[2]),
+            VoidStasisPolicy.sanitizeFrozenRotation(entity.getYRot()),
+            VoidStasisPolicy.sanitizeFrozenRotation(entity.getXRot()),
             entity.isNoGravity(),
             entity.getRemainingFireTicks(),
             fallingTime,
@@ -313,6 +355,107 @@ public final class VoidStasisManager {
             entity.getZ(),
             now
         );
+    }
+
+    private static void updatePlayersInStasis(ServerLevel level, List<ActiveZone> activeZones, long now) {
+        if (level.players().isEmpty()) {
+            return;
+        }
+        for (ServerPlayer player : level.players()) {
+            if (!player.isAlive()
+                || !VoidStasisPolicy.shouldAffectPlayerInStasis(
+                    player.isCreative(), player.isSpectator(), VoidPhaseEvents.hasFullPhase(player))) {
+                if (AFFECTED_PLAYERS.remove(player.getUUID())) {
+                    clearPlayerStasisModifiers(player);
+                }
+                continue;
+            }
+            byte dominantKind = -1;
+            int dominantSeverity = 0;
+            double px = player.getX();
+            double py = player.getY() + player.getBbHeight() * 0.5;
+            double pz = player.getZ();
+            for (ActiveZone zone : activeZones) {
+                if (VoidStasisPolicy.isInsideSphere(zone.center.x, zone.center.y, zone.center.z, px, py, pz, zone.radius)) {
+                    int severity = VoidStasisPolicy.playerZoneSeverity(zone.kind);
+                    if (severity > dominantSeverity) {
+                        dominantSeverity = severity;
+                        dominantKind = zone.kind;
+                    }
+                }
+            }
+            if (dominantKind < 0) {
+                if (AFFECTED_PLAYERS.remove(player.getUUID())) {
+                    clearPlayerStasisModifiers(player);
+                }
+                continue;
+            }
+            boolean enteredThisTick = AFFECTED_PLAYERS.add(player.getUUID());
+            boolean hasTier3FourPiece = NihilityArmorEvents.getArmorSetBonus(player).fourPieceTier() == 3;
+            applyPlayerStasisModifiers(player, dominantKind, hasTier3FourPiece);
+            player.resetFallDistance();
+            if (enteredThisTick) {
+                Vec3 motion = player.getDeltaMovement();
+                if (VoidStasisPolicy.shouldDampPlayerEntryBurst(motion.lengthSqr())) {
+                    double damp = hasTier3FourPiece ? 0.60 : 0.35;
+                    player.setDeltaMovement(motion.scale(damp));
+                    player.hurtMarked = true;
+                }
+            }
+            if (now % 10L == 0L || enteredThisTick) {
+                int slowAmp = VoidStasisPolicy.playerSlownessAmplifier(dominantKind, hasTier3FourPiece);
+                player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 22, slowAmp, true, false, true));
+            }
+            if (now % 14L == 0L) {
+                level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
+                    player.getX(), player.getY() + player.getBbHeight() * 0.5, player.getZ(),
+                    1, 0.22, 0.28, 0.22, 0.0);
+            }
+        }
+    }
+
+    private static void applyPlayerStasisModifiers(Player player, byte zoneKind, boolean hasTier3FourPiece) {
+        setTransientMultipliedModifier(player, Attributes.MOVEMENT_SPEED, PLAYER_STASIS_MOVE_ID,
+            VoidStasisPolicy.playerMoveSpeedModifier(zoneKind, hasTier3FourPiece));
+        setTransientMultipliedModifier(player, Attributes.JUMP_STRENGTH, PLAYER_STASIS_JUMP_ID,
+            VoidStasisPolicy.playerJumpStrengthModifier(zoneKind, hasTier3FourPiece));
+        setTransientMultipliedModifier(player, Attributes.ATTACK_SPEED, PLAYER_STASIS_ATTACK_ID,
+            VoidStasisPolicy.playerActionSpeedModifier(zoneKind, hasTier3FourPiece));
+        setTransientMultipliedModifier(player, Attributes.BLOCK_BREAK_SPEED, PLAYER_STASIS_BREAK_ID,
+            VoidStasisPolicy.playerActionSpeedModifier(zoneKind, hasTier3FourPiece));
+        setTransientMultipliedModifier(player, Attributes.GRAVITY, PLAYER_STASIS_GRAVITY_ID,
+            VoidStasisPolicy.playerGravityModifier(zoneKind, hasTier3FourPiece));
+    }
+
+    private static void clearPlayerStasisModifiers(Player player) {
+        removeModifier(player, Attributes.MOVEMENT_SPEED, PLAYER_STASIS_MOVE_ID);
+        removeModifier(player, Attributes.JUMP_STRENGTH, PLAYER_STASIS_JUMP_ID);
+        removeModifier(player, Attributes.ATTACK_SPEED, PLAYER_STASIS_ATTACK_ID);
+        removeModifier(player, Attributes.BLOCK_BREAK_SPEED, PLAYER_STASIS_BREAK_ID);
+        removeModifier(player, Attributes.GRAVITY, PLAYER_STASIS_GRAVITY_ID);
+    }
+
+    private static void setTransientMultipliedModifier(Player player, Holder<Attribute> attribute,
+                                                       Identifier id, double amount) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null) {
+            return;
+        }
+        AttributeModifier current = instance.getModifier(id);
+        if (current != null && Double.compare(current.amount(), amount) == 0) {
+            return;
+        }
+        instance.removeModifier(id);
+        if (Double.compare(amount, 0.0) != 0) {
+            instance.addTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    private static void removeModifier(Player player, Holder<Attribute> attribute, Identifier id) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance != null) {
+            instance.removeModifier(id);
+        }
     }
 
     private static void applyDomainViscosityFrame(ServerLevel level, Mob mob, byte zoneKind, long now) {
@@ -346,8 +489,15 @@ public final class VoidStasisManager {
         }
 
         if (entity instanceof Projectile) {
-            // Keep projectile locked at its frozen spatial coordinate until release
+            // Keep projectile locked at its frozen coordinate and exact flight orientation until release
             entity.setPos(rec.frozenX, rec.frozenY, rec.frozenZ);
+            entity.xo = rec.frozenX;
+            entity.yo = rec.frozenY;
+            entity.zo = rec.frozenZ;
+            entity.setYRot(rec.savedYRot);
+            entity.setXRot(rec.savedXRot);
+            entity.yRotO = rec.savedYRot;
+            entity.xRotO = rec.savedXRot;
         } else if (entity instanceof FallingBlockEntity fb) {
             fb.time = Math.min(rec.savedFallingTime, 2);
             fb.setPos(rec.frozenX, rec.frozenY, rec.frozenZ);
@@ -372,7 +522,14 @@ public final class VoidStasisManager {
 
     private static void releaseEntity(ServerLevel level, Entity entity, FrozenRecord rec) {
         entity.setNoGravity(rec.hadNoGravity);
+        if (entity instanceof Projectile) {
+            entity.setYRot(rec.savedYRot);
+            entity.setXRot(rec.savedXRot);
+            entity.yRotO = rec.savedYRot;
+            entity.xRotO = rec.savedXRot;
+        }
         entity.setDeltaMovement(rec.savedVelocity);
+        entity.needsSync = true;
         entity.hurtMarked = true;
         level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
             entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
@@ -422,6 +579,8 @@ public final class VoidStasisManager {
 
     private record FrozenRecord(
         Vec3 savedVelocity,
+        float savedYRot,
+        float savedXRot,
         boolean hadNoGravity,
         int savedFireTicks,
         int savedFallingTime,

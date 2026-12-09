@@ -3,8 +3,11 @@
   "package": "com.templenihility.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractArrowStasisMixin",
+    "LivingEntityDeadAccessor",
     "LivingEntityVoidPhaseMixin",
-    "PlayerVoidPhaseMixin"
+    "PlayerVoidPhaseMixin",
+    "ThrownTridentStasisMixin"
   ],
   "injectors": {
     "defaultRequire": 1

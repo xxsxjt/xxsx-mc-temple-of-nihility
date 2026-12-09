@@ -1,0 +1,11 @@
+{
+  "type": "templenihility:nihility_ritual",
+  "input": "minecraft:deepslate",
+  "input_count": 8,
+  "result": {
+    "id": "templenihility:nihility_stone",
+    "count": 8
+  },
+  "min_tier": 0,
+  "energy_cost": 6
+}

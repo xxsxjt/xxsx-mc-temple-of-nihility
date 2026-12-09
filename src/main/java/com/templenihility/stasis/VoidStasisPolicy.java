@@ -117,6 +117,80 @@ public final class VoidStasisPolicy {
     }
 
     /**
+     * Survival and Adventure players are genuinely affected by Void Stasis fields unless they
+     * are in Creative/Spectator mode or actively phased outside spatial collision (Full Void Phase).
+     */
+    public static boolean shouldAffectPlayerInStasis(boolean isCreative, boolean isSpectator,
+                                                     boolean hasFullVoidPhase) {
+        return !isCreative && !isSpectator && !hasFullVoidPhase;
+    }
+
+    /**
+     * Resolves the highest-severity stasis zone kind when overlapping fields affect a player.
+     * Priority: Full Stasis (Anchor/Lens/Ritual) > Saint Collapse > Grand Envoy Domain.
+     */
+    public static int playerZoneSeverity(byte zoneKind) {
+        if (zoneKind == 1 || zoneKind == 2 || zoneKind == 5) {
+            return 3;
+        }
+        if (zoneKind == 3) {
+            return 2;
+        }
+        return 1;
+    }
+
+    public static double playerMoveSpeedModifier(byte zoneKind, boolean hasTier3FourPiece) {
+        double base = switch (playerZoneSeverity(zoneKind)) {
+            case 3 -> -0.55;
+            case 2 -> -0.48;
+            default -> -0.35;
+        };
+        return hasTier3FourPiece ? base * 0.5 : base;
+    }
+
+    public static double playerJumpStrengthModifier(byte zoneKind, boolean hasTier3FourPiece) {
+        double base = switch (playerZoneSeverity(zoneKind)) {
+            case 3 -> -0.40;
+            case 2 -> -0.35;
+            default -> -0.22;
+        };
+        return hasTier3FourPiece ? base * 0.5 : base;
+    }
+
+    public static double playerActionSpeedModifier(byte zoneKind, boolean hasTier3FourPiece) {
+        double base = switch (playerZoneSeverity(zoneKind)) {
+            case 3 -> -0.40;
+            case 2 -> -0.32;
+            default -> -0.22;
+        };
+        return hasTier3FourPiece ? base * 0.5 : base;
+    }
+
+    public static double playerGravityModifier(byte zoneKind, boolean hasTier3FourPiece) {
+        double base = switch (playerZoneSeverity(zoneKind)) {
+            case 3 -> -0.45;
+            case 2 -> -0.28;
+            default -> -0.18;
+        };
+        return hasTier3FourPiece ? base * 0.5 : base;
+    }
+
+    public static int playerSlownessAmplifier(byte zoneKind, boolean hasTier3FourPiece) {
+        if (hasTier3FourPiece) {
+            return 0;
+        }
+        return playerZoneSeverity(zoneKind) >= 3 ? 2 : 1;
+    }
+
+    public static boolean shouldDampPlayerEntryBurst(double speedSqr) {
+        return Double.isFinite(speedSqr) && speedSqr > 0.16;
+    }
+
+    public static float sanitizeFrozenRotation(float angle) {
+        return Float.isFinite(angle) ? angle : 0.0F;
+    }
+
+    /**
      * Clamps a saved velocity vector so restoring momentum after stasis can never
      * launch an entity at invalid or NaN speeds.
      */

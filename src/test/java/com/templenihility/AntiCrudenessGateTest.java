@@ -26,7 +26,7 @@ class AntiCrudenessGateTest {
     private static final Path LANG_DIR = ASSETS_DIR.resolve("lang");
     private static final Path JAVA_DIR = Path.of("src/main/java/com/templenihility");
 
-    private static final Set<String> ALLOWED_STORAGE_UNPACK = Set.of("nihility_crystals_from_block.json");
+    private static final Set<String> ALLOWED_STORAGE_UNPACK = Set.of("nihility_crystals_from_block.json", "nihility_dust_from_shard.json");
     private static final List<String> FORBIDDEN_SHORTCUT_ITEMS = List.of(
         "minecraft:redstone",
         "minecraft:glowstone",
@@ -415,6 +415,28 @@ class AntiCrudenessGateTest {
         String ritualSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityRitualCategory.java"));
         assertTrue(ritualSrc.contains("WIDTH = 148"),
             "NihilityRitualCategory must keep WIDTH >= 148 with right-aligned energy label");
+    }
+
+
+    @Test
+    void renewableAltarTransmutationsAndSafetyMixinsArePresent() throws IOException {
+        for (String ritual : List.of(
+                "deepslate_to_nihility_stone.json",
+                "crying_obsidian_to_dust.json",
+                "amethyst_to_shard.json",
+                "echo_shard_to_crystal.json")) {
+            Path f = RITUAL_DIR.resolve(ritual);
+            assertTrue(Files.isRegularFile(f), "Missing renewable Altar transmutation ritual: " + ritual);
+            String raw = Files.readString(f);
+            assertTrue(raw.contains("\"templenihility:nihility_ritual\""), "Invalid ritual type in " + ritual);
+        }
+        String mixins = Files.readString(Path.of("src/main/resources/templenihility.mixins.json"));
+        for (String mixinName : List.of(
+                "AbstractArrowStasisMixin",
+                "LivingEntityDeadAccessor",
+                "ThrownTridentStasisMixin")) {
+            assertTrue(mixins.contains("\"" + mixinName + "\""), "templenihility.mixins.json missing " + mixinName);
+        }
     }
 
     private static String extractResultId(String raw) {

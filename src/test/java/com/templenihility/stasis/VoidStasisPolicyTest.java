@@ -85,4 +85,36 @@ class VoidStasisPolicyTest {
         assertEquals(2.0, VoidStasisPolicy.interpolateRadius(12.0, 2.0, 100L, 220L, 300L), 1e-6);
         assertEquals(6.0, VoidStasisPolicy.interpolateRadius(6.0, 6.0, 100L, 220L, 140L), 1e-6);
     }
+
+    @Test
+    void survivalPlayersAreAffectedByStasisWhileCreativeSpectatorAndFullVoidPhaseAreExempt() {
+        assertTrue(VoidStasisPolicy.shouldAffectPlayerInStasis(false, false, false));
+        assertFalse(VoidStasisPolicy.shouldAffectPlayerInStasis(true, false, false));
+        assertFalse(VoidStasisPolicy.shouldAffectPlayerInStasis(false, true, false));
+        assertFalse(VoidStasisPolicy.shouldAffectPlayerInStasis(false, false, true));
+
+        // Full stasis (Anchor/Lens) imposes heavier drag than Collapse or Domain, and T3 4pc halves it.
+        assertTrue(VoidStasisPolicy.playerMoveSpeedModifier((byte) 1, false)
+            < VoidStasisPolicy.playerMoveSpeedModifier((byte) 3, false));
+        assertTrue(VoidStasisPolicy.playerMoveSpeedModifier((byte) 3, false)
+            < VoidStasisPolicy.playerMoveSpeedModifier((byte) 4, false));
+        assertEquals(
+            VoidStasisPolicy.playerMoveSpeedModifier((byte) 1, false) * 0.5,
+            VoidStasisPolicy.playerMoveSpeedModifier((byte) 1, true),
+            1e-6);
+        assertEquals(2, VoidStasisPolicy.playerSlownessAmplifier((byte) 1, false));
+        assertEquals(0, VoidStasisPolicy.playerSlownessAmplifier((byte) 1, true));
+        assertTrue(VoidStasisPolicy.playerGravityModifier((byte) 1, false) < 0.0);
+        assertTrue(VoidStasisPolicy.shouldDampPlayerEntryBurst(0.50));
+        assertFalse(VoidStasisPolicy.shouldDampPlayerEntryBurst(0.04));
+        assertFalse(VoidStasisPolicy.shouldDampPlayerEntryBurst(Double.NaN));
+    }
+
+    @Test
+    void sanitizeFrozenRotationPreservesValidAnglesAndRejectsNonFinite() {
+        assertEquals(137.5F, VoidStasisPolicy.sanitizeFrozenRotation(137.5F), 1e-6F);
+        assertEquals(-42.25F, VoidStasisPolicy.sanitizeFrozenRotation(-42.25F), 1e-6F);
+        assertEquals(0.0F, VoidStasisPolicy.sanitizeFrozenRotation(Float.NaN), 1e-6F);
+        assertEquals(0.0F, VoidStasisPolicy.sanitizeFrozenRotation(Float.POSITIVE_INFINITY), 1e-6F);
+    }
 }
