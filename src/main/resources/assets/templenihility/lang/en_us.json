@@ -297,7 +297,7 @@
   "screen.templenihility.trade_offer_cost": "Cost: %s x %s",
   "screen.templenihility.trade_offer_result": "Receive: %s x %s",
   "screen.templenihility.altar_button": "Ritual",
-  "screen.templenihility.altar_button_tip": "Run the ritual after placing a material. Missing structure or materials are explained in chat.",
+  "screen.templenihility.altar_button_tip": "Run the ritual after placing a material. Missing structure or materials are shown above the hotbar.",
   "screen.templenihility.altar_challenge": "Duel",
   "screen.templenihility.altar_challenge_quit": "Exit",
   "screen.templenihility.altar_challenge_ready_tip": "A nearby Saint declares for 3 seconds, then fights only you. Leave 28 blocks, change dimension, or press again to exit.",
@@ -715,7 +715,7 @@
   "screen.templenihility.energy_auto_tip": "Toggle passive charging for nearby players carrying Void Power storage",
   "jei.templenihility.stripping.title": "4-Stage Altar Stripping",
   "jei.templenihility.stripping.hint": "Sneak + Right-Click Altar (%ss)",
-  "jei.templenihility.stripping.stages": "Disorder -> Quiescence -> Stasis -> Nihility",
+  "jei.templenihility.stripping.stages": "Disorder -> Still -> Stasis -> Zero",
   "jei.templenihility.zero_pendulum.0": "Forged exclusively by the 4-Stage Altar Stripping Ritual (Sneak + Right-Click Nihility Altar with a Nihility Core).",
   "jei.templenihility.zero_pendulum.1": "Right-Click opens a 6s Event Rewind window that negates fatal or >=6 damage hits and unlocks Negative Existence overdraft.",
   "jei.templenihility.envoy_edict.0": "Repeatable T4 Boss Summoner. Use on open ground to manifest the Grand Envoy (requires no duplicate boss nearby).",
@@ -749,5 +749,11 @@
   "jei.templenihility.compressed_matter_matrix.0": "Combines 8 distinct full Vanilla mineral blocks (Iron, Gold, Copper, Diamond, Emerald, Lapis, Quartz, Amethyst) around a Nihility Crystal Block.",
   "jei.templenihility.compressed_matter_matrix.1": "Place 4 matrices into a Tier III Zeroing Altar (120 VP) to forge 1 Nihility Singularity without endless temple grinding.",
   "guide.templenihility.page.26.title": "Material Balance & Compression",
-  "guide.templenihility.page.26.body": "Dual-Axis Balance: High-tier percentage gear requires both Temple mastery and substantial vanilla resource investment.\n\n1. Void-Forged Alloy (Iron/Gold/Copper/Lapis blocks + Obsidian + Shards) anchors energy stations and percentage Curios.\n2. Compressed Matter Matrix fuses 8 mineral blocks + 1 Crystal Block; 4 matrices compress in a Tier III Altar into 1 Nihility Singularity."
+  "guide.templenihility.page.26.body": "Dual-Axis Balance: High-tier percentage gear requires both Temple mastery and substantial vanilla resource investment.\n\n1. Void-Forged Alloy (Iron/Gold/Copper/Lapis blocks + Obsidian + Shards) anchors energy stations and percentage Curios.\n2. Compressed Matter Matrix fuses 8 mineral blocks + 1 Crystal Block; 4 matrices compress in a Tier III Altar into 1 Nihility Singularity.",
+  "subtitles.templenihility.altar_ritual_chime": "Zeroing Altar resonates",
+  "subtitles.templenihility.altar_stripping_complete": "Zeroing Altar completes stripping",
+  "subtitles.templenihility.prism_pulse": "Void Energy Prism pulses",
+  "subtitles.templenihility.boss_domain_shift": "Void Domain shifts",
+  "subtitles.templenihility.void_slash": "Void blade shears space",
+  "subtitles.templenihility.void_collapse": "Spatial collapse resonates"
 }

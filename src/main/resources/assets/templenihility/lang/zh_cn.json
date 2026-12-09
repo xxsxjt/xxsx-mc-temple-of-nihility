@@ -297,7 +297,7 @@
   "screen.templenihility.trade_offer_cost": "需要：%s 个 %s",
   "screen.templenihility.trade_offer_result": "获得：%s 个 %s",
   "screen.templenihility.altar_button": "仪式",
-  "screen.templenihility.altar_button_tip": "放入材料后执行仪式；结构等级不足或材料不够时会在聊天栏提示",
+  "screen.templenihility.altar_button_tip": "放入材料后执行仪式；结构等级不足或材料不够时会在屏幕下方提示",
   "screen.templenihility.altar_challenge": "请战",
   "screen.templenihility.altar_challenge_quit": "退出",
   "screen.templenihility.altar_challenge_ready_tip": "附近圣者将宣告 3 秒后只与你交战；离开 28 格、换维度或再次点击可退出",
@@ -715,7 +715,7 @@
   "screen.templenihility.energy_auto_tip": "切换是否向附近持有虚无储能装备的玩家自动输送能量",
   "jei.templenihility.stripping.title": "归零祭坛 · 四阶剥离仪式",
   "jei.templenihility.stripping.hint": "潜行手持核心右键祭坛（%s 秒）",
-  "jei.templenihility.stripping.stages": "失序 → 归寂 → 虚空静滞 → 虚无成器",
+  "jei.templenihility.stripping.stages": "失序 → 归寂 → 静滞 → 虚无成器",
   "jei.templenihility.zero_pendulum.0": "仅由「归零祭坛四阶剥离仪式」凝结（潜行手持虚无核心右键归零祭坛）。",
   "jei.templenihility.zero_pendulum.1": "右键开启 6 秒事件退回窗口，抹消下次致命或 ≥6 重创，并解锁负存在域透支。",
   "jei.templenihility.envoy_edict.0": "T4 大令使可重复生存召唤物。在开阔地面使用即可唤出大令使（附近无重复首领时生效）。",
@@ -749,5 +749,11 @@
   "jei.templenihility.compressed_matter_matrix.0": "由铁/金/铜/钻石/绿宝石/青金石/石英/紫水晶 8 种完整矿物块包裹虚空水晶块制成。",
   "jei.templenihility.compressed_matter_matrix.1": "在 III 级归零祭坛投入 4 枚（消耗 120 VP）即可凝结 1 枚虚无奇点——既告别纯刷圣殿，又杜绝零成本速通。",
   "guide.templenihility.page.26.title": "双轴平衡与物质压缩",
-  "guide.templenihility.page.26.body": "终局百分比装备与强效饰品遵循「圣殿历练 + 基础物资积累」双轴平衡，不再靠盲刷圣殿宝箱速通或堆量：\n\n1. 虚空锻钢：融合铁/金/铜/青金石块与黑曜石，作为强效饰品与能量设施的承重基底。\n2. 高密物质矩阵：压缩 8 种原版矿物块与 1 块虚空水晶块，4 枚在 III 级祭坛凝结 1 枚虚无奇点。"
+  "guide.templenihility.page.26.body": "终局百分比装备与强效饰品遵循「圣殿历练 + 基础物资积累」双轴平衡，不再靠盲刷圣殿宝箱速通或堆量：\n\n1. 虚空锻钢：融合铁/金/铜/青金石块与黑曜石，作为强效饰品与能量设施的承重基底。\n2. 高密物质矩阵：压缩 8 种原版矿物块与 1 块虚空水晶块，4 枚在 III 级祭坛凝结 1 枚虚无奇点。",
+  "subtitles.templenihility.altar_ritual_chime": "归零祭坛：仪式共鸣",
+  "subtitles.templenihility.altar_stripping_complete": "归零祭坛：存在剥离成器",
+  "subtitles.templenihility.prism_pulse": "虚无汲能棱柱：汲能脉动",
+  "subtitles.templenihility.boss_domain_shift": "虚无领域：空间坍缩",
+  "subtitles.templenihility.void_slash": "虚无重刃：空间斩切",
+  "subtitles.templenihility.void_collapse": "虚无奇点：空间塌缩"
 }
