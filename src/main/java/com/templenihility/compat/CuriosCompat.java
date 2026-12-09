@@ -6,6 +6,7 @@ import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.effect.EntityDamageSafety;
 import com.templenihility.effect.RelicBuildPolicy;
+import com.templenihility.effect.VoidPhaseStateResolver;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModEffects;
@@ -102,6 +103,7 @@ public final class CuriosCompat {
         register(ModItems.NIHILITY_TERMINAL.get(), new ICurioItem() {});
         register(ModItems.NIHILITY_POWER_CHARM.get(), powerCharm());
         register(ModItems.NIHILITY_CONDUIT_CHARM.get(), conduitCharm());
+        register(ModItems.NIHILITY_NEGATIVE_MASS_CHARM.get(), negativeMassCharm());
         if (!eventsRegistered) {
             NeoForge.EVENT_BUS.addListener(CuriosCompat::playerTick);
             NeoForge.EVENT_BUS.addListener(CuriosCompat::playerLoggedOut);
@@ -951,6 +953,11 @@ public final class CuriosCompat {
                         Attributes.ATTACK_SPEED,
                         new AttributeModifier(id("nihility_gauntlet_speed"), 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
                         "hands"
+                    )
+                    .withModifierAdded(
+                        Attributes.KNOCKBACK_RESISTANCE,
+                        new AttributeModifier(id("nihility_gauntlet_knockback"), 0.15, AttributeModifier.Operation.ADD_VALUE),
+                        "hands"
                     );
             }
         };
@@ -973,7 +980,29 @@ public final class CuriosCompat {
     }
 
     private static ICurioItem soulAnchor() {
-        return new ICurioItem() {};
+        return new ICurioItem() {
+            @Override
+            public CurioAttributeModifiers getDefaultCurioAttributeModifiers(ItemStack stack) {
+                return CurioAttributeModifiers.EMPTY.withModifierAdded(
+                    Attributes.KNOCKBACK_RESISTANCE,
+                    new AttributeModifier(id("nihility_soul_anchor_knockback"), 0.35, AttributeModifier.Operation.ADD_VALUE),
+                    "charm"
+                );
+            }
+        };
+    }
+
+    private static ICurioItem negativeMassCharm() {
+        return new ICurioItem() {
+            @Override
+            public CurioAttributeModifiers getDefaultCurioAttributeModifiers(ItemStack stack) {
+                return CurioAttributeModifiers.EMPTY.withModifierAdded(
+                    Attributes.KNOCKBACK_RESISTANCE,
+                    new AttributeModifier(id("nihility_negative_mass_knockback"), 0.20, AttributeModifier.Operation.ADD_VALUE),
+                    "charm"
+                );
+            }
+        };
     }
 
     private static ICurioItem lantern() {
@@ -1074,6 +1103,11 @@ public final class CuriosCompat {
                         Attributes.MAX_HEALTH,
                         new AttributeModifier(id("nihility_aegis_health"), 0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
                         "charm"
+                    )
+                    .withModifierAdded(
+                        Attributes.KNOCKBACK_RESISTANCE,
+                        new AttributeModifier(id("nihility_aegis_knockback"), 0.30, AttributeModifier.Operation.ADD_VALUE),
+                        "charm"
                     );
             }
         };
@@ -1162,6 +1196,11 @@ public final class CuriosCompat {
                         Attributes.LUCK,
                         new AttributeModifier(id("nihility_crown_luck"), 2.0, AttributeModifier.Operation.ADD_VALUE),
                         "head"
+                    )
+                    .withModifierAdded(
+                        Attributes.KNOCKBACK_RESISTANCE,
+                        new AttributeModifier(id("nihility_crown_knockback"), 0.25, AttributeModifier.Operation.ADD_VALUE),
+                        "head"
                     );
             }
         };
@@ -1178,8 +1217,15 @@ public final class CuriosCompat {
                 if (entity instanceof Player player) {
                     var data = player.getPersistentData();
                     long now = player.level().getGameTime();
-                    if (!player.onGround()) {
-                        if (player.isShiftKeyDown() && player.getDeltaMovement().y < -0.20) {
+                    if (VoidPhaseStateResolver.shouldCancelPrimedAbyssSlam(
+                        player.getAbilities().flying, player.noPhysics,
+                        player.isInWater(), player.isFallFlying(), player.onClimbable())) {
+                        data.remove(ABYSS_SLAM_PRIMED);
+                    } else if (!player.onGround()) {
+                        if (VoidPhaseStateResolver.canPrimeAbyssSlam(
+                            false, player.getAbilities().flying, player.noPhysics,
+                            player.isInWater(), player.isFallFlying(), player.onClimbable(),
+                            player.isShiftKeyDown(), player.getDeltaMovement().y)) {
                             data.putBoolean(ABYSS_SLAM_PRIMED, true);
                         }
                     } else if (data.getBooleanOr(ABYSS_SLAM_PRIMED, false)) {
@@ -1218,6 +1264,11 @@ public final class CuriosCompat {
                     .withModifierAdded(
                         Attributes.MOVEMENT_SPEED,
                         new AttributeModifier(id("nihility_abyss_mantle_speed"), 0.06, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        "back"
+                    )
+                    .withModifierAdded(
+                        Attributes.KNOCKBACK_RESISTANCE,
+                        new AttributeModifier(id("nihility_abyss_mantle_knockback"), 0.20, AttributeModifier.Operation.ADD_VALUE),
                         "back"
                     );
             }

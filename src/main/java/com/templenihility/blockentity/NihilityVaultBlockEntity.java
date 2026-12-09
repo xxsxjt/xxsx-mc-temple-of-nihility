@@ -4,6 +4,7 @@ import com.templenihility.TempleNihilityMod;
 import com.templenihility.block.NihilityVaultBlock;
 import com.templenihility.init.ModBlockEntities;
 import com.templenihility.entity.NihilityCreature;
+import com.templenihility.storage.NihilityVaultNetwork;
 import com.templenihility.storage.VaultGuardianRegistry;
 import java.util.List;
 import java.util.ArrayList;
@@ -160,6 +161,7 @@ public class NihilityVaultBlockEntity extends BlockEntity {
         }
         capacityUpgrades++;
         resizeItems(getCapacitySlots());
+        NihilityVaultNetwork.invalidateTopology();
         setChanged();
         return true;
     }
@@ -173,6 +175,7 @@ public class NihilityVaultBlockEntity extends BlockEntity {
             return false;
         }
         owner = newOwner;
+        NihilityVaultNetwork.invalidateTopology();
         setChanged();
         return true;
     }

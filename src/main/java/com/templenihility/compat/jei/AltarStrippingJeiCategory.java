@@ -30,6 +30,13 @@ public final class AltarStrippingJeiCategory implements IRecipeCategory<AltarStr
                 new ItemStack(ModItems.ZERO_PENDULUM.get()),
                 9);
         }
+
+        public static StrippingRecipe zeroStateImprint() {
+            return new StrippingRecipe(
+                new ItemStack(ModItems.COMPRESSED_MATTER_MATRIX.get()),
+                new ItemStack(ModItems.NIHILITY_SINGULARITY.get()),
+                9);
+        }
     }
 
     private static final int WIDTH = 168;

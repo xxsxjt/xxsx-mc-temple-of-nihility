@@ -60,7 +60,8 @@ public class NihilityAltarBlock extends BaseEntityBlock {
         return stack.is(ModItems.NIHILITY_CORE.get())
             || stack.is(ModItems.NIHILITY_CRYSTAL.get())
             || stack.is(ModItems.STASIS_LENS.get())
-            || stack.is(ModItems.ABYSSAL_CATALYST.get());
+            || stack.is(ModItems.ABYSSAL_CATALYST.get())
+            || stack.is(ModItems.COMPRESSED_MATTER_MATRIX.get());
     }
 
     @Override

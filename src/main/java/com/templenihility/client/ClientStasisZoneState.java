@@ -42,6 +42,9 @@ public final class ClientStasisZoneState {
         List<ZoneView> zones = activeZones();
         for (int i = 0; i < zones.size(); i++) {
             ZoneView zone = zones.get(i);
+            if (!SpatialDistortionPolicy.doesKindApplyStasis(zone.kind())) {
+                continue;
+            }
             if (VoidStasisPolicy.isInsideSphere(zone.x(), zone.y(), zone.z(), x, y, z, zone.radius())) {
                 return true;
             }

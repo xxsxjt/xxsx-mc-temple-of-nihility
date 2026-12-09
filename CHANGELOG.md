@@ -4,6 +4,19 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.9] - 2026-12-09
+### Fixed
+- **Void Vault Jade Inspection & Multiblock Linking**: Replaced per-slot O(N²) BFS rescans in `NihilityVaultItemHandler` with a per-tick topology-cached compact slot view (all occupied stacks across the connected multiblock + up to 4 open insertion slots), eliminating Jade's slow "Reading items XX%" progress bar; fixed asymmetric owner adoption when scanning from a newly placed unowned vault adjacent to an owned multiblock.
+- **Void Vault Translucent Crystalline Appearance**: Restored `.noOcclusion()` on `NIHILITY_VAULT`, enabled `"force_translucent": true` across all 20 vault block models, and regenerated all 31 vault textures with crisp opaque obsidian-silver bevel frames and genuinely translucent smoked-quartz glass chambers that merge seamlessly across connected vaults.
+- **Periodic Block-Center Teleport & Abyss Slam Guard**: Fixed `VoidPhaseEvents.ensureSafeExitPosition` so exiting Void Phase (`INTO_NIHILITY`, e.g., from Eclipse Amulet / Aegis Charm) checks a deflated bounding box, preserves the player's exact `(X, Z)` with pure vertical nudges before searching neighbors, and respects crouching pose; guarded `Abyss Mantle` crouch-slam so creative flight / Void Phase descent never falsely primes a slam.
+- **Abyss Mantle & Curio Tooltips**: Documented the exact **20s cooldown** on Abyss Mantle's <=50% HP 35% rewind and **4s cooldown** on aerial crouch-slam, plus all knockback-resistance modifiers across bilingual tooltips.
+
+### Changed
+- **Retired Avaritia-Style Mineral-Block Piling & "Singularity" Naming**: Replaced Compressed Matter Matrix / Nihility Singularity / Void-Forged Alloy with Temple-native **Fourfold Law Vessel (四律拓胚)**, **Zero-State Imprint (零界残印)**, and **Void-Etched Frame (蚀空承材)**; replaced `diamond_block` Curio filler with thematic vanilla survival artifacts.
+- **Signature Stasis Imprinting (`静滞捕影`) & Dual Altar Stripping**: Right-click a Fourfold Law Vessel inside any active Stasis Field holding >=1 frozen entity/projectile (`40 VP`) to capture a Zero-State Imprint directly, or Sneak + Right-Click a Tier III Zeroing Altar for a 4-stage world stripping ritual (`60 VP`, saving `20 VP` vs `80 VP` GUI).
+- **Armor & Curio Knockback Resistance**: Added tiered knockback resistance across all 3 armor tiers (T1 `0.05`/pc -> 20%, T2 `0.10`/pc -> 40%, T3 `0.175`/pc -> 70%) and 6 endgame Curios (Soul Anchor `+35%`, Aegis Charm `+30%`, Disorder Diadem `+25%`, Abyss Mantle `+20%`, Negative Mass Charm `+20%` now registered, Gauntlet `+15%`).
+- **8 Distinct 3D Spatial Distortion Architectures**: Expanded `SpatialDistortionRenderer` from monotonous gray spheres to 8 distinct 3D geometries — Clockwork Prism Cage, Hexagonal Optical Aperture, Ascending 4-Pillar Stripping Spire, Obsidian Eclipse with 6 Jagged Inward Cracks, Ivory-Gold 3-Axis Armillary Orrery with 8-Sector Ground Grid, Diamond Geodesic Barrier (wired to Grand Envoy shield), Non-Spherical Missing-Chunk Cutout Cubes (wired to Saint Missing Zones), and Non-Spherical 18m Shrinking Sky-Pillar Terminus Cylinder (wired to Saint Void Terminus, non-freezing).
+
 ## [0.5.0-beta.8] - 2026-12-09
 
 ### Fixed (Playtest Bugfixes: Explosion Crash, Stasis Projectile Rotation & Survival Stasis)

@@ -415,16 +415,41 @@ public final class VoidPhaseEvents {
     }
 
     private static void ensureSafeExitPosition(Player player) {
-        if (player.noPhysics || player.level().isClientSide() || player.level().noCollision(player)) {
+        boolean deflatedClear = player.level().noCollision(
+            player, player.getBoundingBox().deflate(VoidPhaseStateResolver.EXIT_COLLISION_DEFLATE));
+        if (!VoidPhaseStateResolver.shouldRelocateOnPhaseExit(
+            player.noPhysics, player.level().isClientSide(), deflatedClear)) {
             return;
+        }
+
+        var dims = player.getDimensions(player.getPose());
+        double exactX = player.getX();
+        double exactY = player.getY();
+        double exactZ = player.getZ();
+        int minY = player.level().getMinY();
+        int maxY = minY + player.level().getHeight() - 2;
+
+        // First try pure vertical lifts at the player's exact (X, Z) so exiting a floor/slab
+        // never snaps the player horizontally to a block center (x + 0.5, z + 0.5).
+        for (double lift : VoidPhaseStateResolver.EXACT_XZ_VERTICAL_LIFTS) {
+            double tryY = exactY + lift;
+            if (tryY < minY || tryY > maxY) {
+                continue;
+            }
+            AABB lifted = dims.makeBoundingBox(exactX, tryY, exactZ)
+                .deflate(VoidPhaseStateResolver.EXIT_COLLISION_DEFLATE);
+            if (player.level().noCollision(player, lifted)) {
+                player.teleportTo(exactX, tryY, exactZ);
+                return;
+            }
         }
 
         BlockPos origin = BlockPos.containing(player.position());
         List<BlockPos> candidates = new ArrayList<>();
-        for (int dy = -8; dy <= 8; dy++) {
-            for (int dx = -8; dx <= 8; dx++) {
-                for (int dz = -8; dz <= 8; dz++) {
-                    if (dx * dx + dy * dy + dz * dz <= 64) {
+        for (int dy = -6; dy <= 6; dy++) {
+            for (int dx = -6; dx <= 6; dx++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    if (dx * dx + dy * dy + dz * dz <= 36) {
                         candidates.add(origin.offset(dx, dy, dz));
                     }
                 }
@@ -438,11 +463,11 @@ public final class VoidPhaseEvents {
             double x = candidate.getX() + 0.5;
             double y = candidate.getY();
             double z = candidate.getZ() + 0.5;
-            if (y < player.level().getMinY() || y + 2 > player.level().getMinY() + player.level().getHeight()
-                || !player.level().hasChunkAt(candidate)) {
+            if (y < minY || y > maxY || !player.level().hasChunkAt(candidate)) {
                 continue;
             }
-            AABB candidateBox = player.getDimensions(Pose.STANDING).makeBoundingBox(x, y, z);
+            AABB candidateBox = dims.makeBoundingBox(x, y, z)
+                .deflate(VoidPhaseStateResolver.EXIT_COLLISION_DEFLATE);
             if (player.level().noCollision(player, candidateBox)) {
                 player.teleportTo(x, y, z);
                 return;

@@ -12,18 +12,14 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
- * Renders 3D world-space spatial distortion, optical-refraction geodesic glass domes,
- * and counter-rotating spatial-shear fracture rings around every active Void Stasis zone
- * and T5 Nihility Saint Phase 2 Spatial Collapse.
- *
- * <p>Strictly achromatic (silver-white, cold slate, vacuum obsidian) with depth-tested
- * translucent quads (depth-write disabled) so solid terrain occludes shells cleanly while
- * frozen arrows, sand, and entities inside remain razor-sharp.
+ * Renders 8 distinct 3D world-space spatial architectures across Void Stasis fields,
+ * Zeroing Altar rituals, and T4/T5 Boss domains.
  */
 public final class SpatialDistortionRenderer {
     private static final int LON_SEGMENTS = 20;
     private static final int LAT_SEGMENTS = 12;
     private static final int RING_SEGMENTS = 48;
+    private static final float TERMINUS_PILLAR_HEIGHT = 18.0F;
 
     private SpatialDistortionRenderer() {
     }
@@ -48,76 +44,244 @@ public final class SpatialDistortionRenderer {
             double relX = zone.x() - camPos.x;
             double relY = zone.y() - camPos.y;
             double relZ = zone.z() - camPos.z;
-            if (relX * relX + relY * relY + relZ * relZ > 72.0 * 72.0) {
+            if (relX * relX + relY * relY + relZ * relZ > 76.0 * 76.0) {
                 continue;
             }
 
-            float radius = zone.radius() * SpatialDistortionPolicy.computeBreathingScale(timeSeconds, zone.kind());
-            boolean collapse = zone.kind() == SpatialDistortionPolicy.KIND_COLLAPSE;
-            boolean orderDomain = zone.kind() == SpatialDistortionPolicy.KIND_DOMAIN;
-            boolean barrier = zone.kind() == SpatialDistortionPolicy.KIND_BARRIER;
-            int[] shellRgb = SpatialDistortionPolicy.shellRgbForKind(zone.kind());
-            int[] ringRgb = SpatialDistortionPolicy.ringRgbForKind(zone.kind());
+            final byte kind = zone.kind();
+            final float radius = zone.radius() * SpatialDistortionPolicy.computeBreathingScale(timeSeconds, kind);
+            final int[] shellRgb = SpatialDistortionPolicy.shellRgbForKind(kind);
+            final int[] ringRgb = SpatialDistortionPolicy.ringRgbForKind(kind);
+            final double localCamX = -relX;
+            final double localCamY = -relY;
+            final double localCamZ = -relZ;
 
             poseStack.pushPose();
             poseStack.translate(relX, relY, relZ);
 
-            // 1. Fresnel-shaded translucent refractive glass sphere shell
-            final float shellRadius = radius;
-            final double localCamX = -relX;
-            final double localCamY = -relY;
-            final double localCamZ = -relZ;
-            final float centerAlpha = collapse ? 0.13F : 0.052F;
-            final float rimAlpha = collapse ? 0.50F : 0.34F;
-
-            collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-                emitRefractionDome(pose, consumer, shellRadius, localCamX, localCamY, localCamZ,
-                    shellRgb[0], shellRgb[1], shellRgb[2], centerAlpha, rimAlpha));
-
-            // 2. Crisp counter-rotating 3D spatial-shear fracture rings + horizon ticks
-            final float lineWidth = collapse ? 2.8F : 2.1F;
-            final double spin = timeSeconds * (collapse ? 0.42 : 0.22);
-            collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
-                // Equatorial refraction horizon ring
-                emitShearRing(pose, consumer, shellRadius * 1.004F, 0.0, spin * 0.5,
-                    ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 225 : 195, lineWidth);
-                // Primary oblique spatial-shear ring (+38 deg)
-                emitShearRing(pose, consumer, shellRadius * 1.012F, Math.toRadians(38.0), spin,
-                    ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 210 : 170, lineWidth * 0.85F);
-                // Counter-rotating secondary spatial-shear ring (-52 deg)
-                emitShearRing(pose, consumer, shellRadius * 0.992F, Math.toRadians(-52.0), -spin * 1.15 + 1.1,
-                    ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 190 : 145, lineWidth * 0.78F);
-                // Vertical meridian refraction seam
-                emitShearRing(pose, consumer, shellRadius * 1.008F, Math.toRadians(84.0), spin * 0.35 + 0.6,
-                    ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 165 : 120, lineWidth * 0.72F);
-                // Upper & lower refraction latitude halos (+32 deg / -32 deg)
-                emitLatitudeHalo(pose, consumer, shellRadius, Math.toRadians(32.0),
-                    ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 150 : 115, lineWidth * 0.72F);
-                emitLatitudeHalo(pose, consumer, shellRadius, Math.toRadians(-32.0),
-                    ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 150 : 115, lineWidth * 0.72F);
-                // Counter-meridian architectural seam for Boss Order Domains & Spatial Collapse
-                if (collapse || orderDomain) {
-                    emitShearRing(pose, consumer, shellRadius * 1.015F, Math.toRadians(-82.0), -spin * 0.45 + 2.1,
-                        ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 175 : 148, lineWidth * 0.78F);
-                }
-                if (orderDomain) {
-                    // Twin parallel equatorial order ring framing T4 Grand Envoy & Gravity Sigil domains
-                    emitLatitudeHalo(pose, consumer, shellRadius * 1.006F, Math.toRadians(6.5),
-                        ringRgb[0], ringRgb[1], ringRgb[2], 185, lineWidth * 0.85F);
-                }
-                if (barrier) {
-                    emitLatitudeHalo(pose, consumer, shellRadius * 0.992F, Math.toRadians(14.0),
-                        ringRgb[0], ringRgb[1], ringRgb[2], 195, lineWidth * 0.82F);
-                    emitLatitudeHalo(pose, consumer, shellRadius * 0.992F, Math.toRadians(-14.0),
-                        ringRgb[0], ringRgb[1], ringRgb[2], 195, lineWidth * 0.82F);
-                }
-                // Equatorial spatial-fracture ticks (8 crisp radial needles along the boundary)
-                emitHorizonTicks(pose, consumer, shellRadius, spin * 0.5,
-                    ringRgb[0], ringRgb[1], ringRgb[2], collapse ? 230 : 195, lineWidth);
-            });
+            switch (kind) {
+                case SpatialDistortionPolicy.KIND_MISSING_CUBE ->
+                    renderMissingCutoutCube(poseStack, collector, radius, timeSeconds, shellRgb, ringRgb);
+                case SpatialDistortionPolicy.KIND_TERMINUS_RING ->
+                    renderTerminusSkyCylinder(poseStack, collector, radius, timeSeconds, shellRgb, ringRgb);
+                case SpatialDistortionPolicy.KIND_ANCHOR ->
+                    renderClockworkPrismCage(poseStack, collector, radius, localCamX, localCamY, localCamZ, timeSeconds, shellRgb, ringRgb);
+                case SpatialDistortionPolicy.KIND_LENS ->
+                    renderOpticalHexAperture(poseStack, collector, radius, localCamX, localCamY, localCamZ, timeSeconds, shellRgb, ringRgb);
+                case SpatialDistortionPolicy.KIND_RITUAL ->
+                    renderSanctuaryStrippingSpire(poseStack, collector, radius, localCamX, localCamY, localCamZ, timeSeconds, shellRgb, ringRgb);
+                case SpatialDistortionPolicy.KIND_COLLAPSE ->
+                    renderObsidianEclipseFracture(poseStack, collector, radius, localCamX, localCamY, localCamZ, timeSeconds, shellRgb, ringRgb);
+                case SpatialDistortionPolicy.KIND_DOMAIN ->
+                    renderArmillaryJudgmentDomain(poseStack, collector, radius, localCamX, localCamY, localCamZ, timeSeconds, shellRgb, ringRgb);
+                case SpatialDistortionPolicy.KIND_BARRIER ->
+                    renderDiamondGeodesicBarrier(poseStack, collector, radius, localCamX, localCamY, localCamZ, timeSeconds, shellRgb, ringRgb);
+                default ->
+                    renderClockworkPrismCage(poseStack, collector, radius, localCamX, localCamY, localCamZ, timeSeconds, shellRgb, ringRgb);
+            }
 
             poseStack.popPose();
         }
+    }
+
+    private static void renderClockworkPrismCage(PoseStack poseStack, SubmitNodeCollector collector,
+                                                 float r, double camX, double camY, double camZ,
+                                                 double t, int[] shellRgb, int[] ringRgb) {
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.045F, 0.30F));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            emitShearRing(pose, consumer, r * 1.005F, 0.0, t * 0.08, ringRgb[0], ringRgb[1], ringRgb[2], 205, 2.2F);
+            for (int i = 0; i < 12; i++) {
+                double ang = (Math.PI * 2.0 * i) / 12.0;
+                float len = (i % 3 == 0) ? r * 0.16F : r * 0.09F;
+                float c = (float) Math.cos(ang);
+                float s = (float) Math.sin(ang);
+                emitLine(pose, consumer, c * (r - len), 0.0F, s * (r - len), c * (r + len * 0.35F), 0.0F, s * (r + len * 0.35F),
+                    ringRgb[0], ringRgb[1], ringRgb[2], i % 3 == 0 ? 235 : 175, i % 3 == 0 ? 2.4F : 1.5F);
+            }
+            double minuteStep = Math.floor(t * 1.33) * (Math.PI / 6.0);
+            double hourStep = Math.floor(t * 0.25) * (Math.PI / 6.0);
+            emitLine(pose, consumer, 0.0F, 0.02F, 0.0F,
+                (float) (Math.cos(minuteStep) * r * 0.80F), 0.02F, (float) (Math.sin(minuteStep) * r * 0.80F),
+                240, 246, 255, 225, 2.4F);
+            emitLine(pose, consumer, 0.0F, -0.02F, 0.0F,
+                (float) (Math.cos(hourStep) * r * 0.50F), -0.02F, (float) (Math.sin(hourStep) * r * 0.50F),
+                ringRgb[0], ringRgb[1], ringRgb[2], 210, 3.0F);
+            emitOctahedronWireframe(pose, consumer, r * 0.96F, t * 0.14, ringRgb[0], ringRgb[1], ringRgb[2], 150, 1.5F);
+            emitLine(pose, consumer, 0.0F, -r * 1.08F, 0.0F, 0.0F, r * 1.08F, 0.0F,
+                ringRgb[0], ringRgb[1], ringRgb[2], 185, 1.8F);
+        });
+    }
+
+    private static void renderOpticalHexAperture(PoseStack poseStack, SubmitNodeCollector collector,
+                                                 float r, double camX, double camY, double camZ,
+                                                 double t, int[] shellRgb, int[] ringRgb) {
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.048F, 0.34F));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            double spin = t * 0.34;
+            emitShearRing(pose, consumer, r * 1.01F, 0.0, spin, ringRgb[0], ringRgb[1], ringRgb[2], 210, 2.2F);
+            for (int layer = 0; layer < 2; layer++) {
+                float yOff = layer == 0 ? 0.0F : r * 0.42F;
+                float lr = layer == 0 ? r * 0.94F : r * 0.72F;
+                double rot = layer == 0 ? spin : -spin * 1.25;
+                for (int i = 0; i < 6; i++) {
+                    double a0 = rot + (Math.PI * 2.0 * i) / 6.0;
+                    double a1 = rot + (Math.PI * 2.0 * (i + 2)) / 6.0;
+                    emitLine(pose, consumer,
+                        (float) (Math.cos(a0) * lr), yOff, (float) (Math.sin(a0) * lr),
+                        (float) (Math.cos(a1) * lr), yOff, (float) (Math.sin(a1) * lr),
+                        ringRgb[0], ringRgb[1], ringRgb[2], layer == 0 ? 220 : 165, 2.0F);
+                }
+            }
+            float c0 = r * 0.25F;
+            float c1 = r * 1.08F;
+            emitLine(pose, consumer, -c1, 0, 0, -c0, 0, 0, ringRgb[0], ringRgb[1], ringRgb[2], 200, 1.8F);
+            emitLine(pose, consumer, c0, 0, 0, c1, 0, 0, ringRgb[0], ringRgb[1], ringRgb[2], 200, 1.8F);
+            emitLine(pose, consumer, 0, 0, -c1, 0, 0, -c0, ringRgb[0], ringRgb[1], ringRgb[2], 200, 1.8F);
+            emitLine(pose, consumer, 0, 0, c0, 0, 0, c1, ringRgb[0], ringRgb[1], ringRgb[2], 200, 1.8F);
+            emitLine(pose, consumer, 0, -c1, 0, 0, -c0, 0, ringRgb[0], ringRgb[1], ringRgb[2], 185, 1.8F);
+            emitLine(pose, consumer, 0, c0, 0, 0, c1, 0, ringRgb[0], ringRgb[1], ringRgb[2], 185, 1.8F);
+        });
+    }
+
+    private static void renderSanctuaryStrippingSpire(PoseStack poseStack, SubmitNodeCollector collector,
+                                                      float r, double camX, double camY, double camZ,
+                                                      double t, int[] shellRgb, int[] ringRgb) {
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.052F, 0.34F));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            double spin = t * 0.42;
+            float floorY = -0.65F;
+            float spireH = Math.max(4.0F, r * 1.35F);
+            for (int i = 0; i < 4; i++) {
+                double ang = spin * 0.4 + i * (Math.PI * 0.5);
+                float bx = (float) (Math.cos(ang) * r * 0.85F);
+                float bz = (float) (Math.sin(ang) * r * 0.85F);
+                emitLine(pose, consumer, bx, floorY, bz, bx * 0.18F, spireH, bz * 0.18F,
+                    ringRgb[0], ringRgb[1], ringRgb[2], 225, 2.3F);
+            }
+            emitRegularPolygon(pose, consumer, r * 0.92F, floorY, 4, spin, ringRgb[0], ringRgb[1], ringRgb[2], 215, 2.1F);
+            emitRegularPolygon(pose, consumer, r * 0.92F, floorY, 4, spin + Math.PI * 0.25, ringRgb[0], ringRgb[1], ringRgb[2], 215, 2.1F);
+            emitRegularPolygon(pose, consumer, r * 0.58F, floorY + 0.06F, 4, -spin * 1.4, ringRgb[0], ringRgb[1], ringRgb[2], 175, 1.6F);
+            emitLatitudeHalo(pose, consumer, r * 0.78F, 0.38, ringRgb[0], ringRgb[1], ringRgb[2], 180, 1.7F);
+            emitLatitudeHalo(pose, consumer, r * 0.55F, 0.82, ringRgb[0], ringRgb[1], ringRgb[2], 165, 1.5F);
+        });
+    }
+
+    private static void renderObsidianEclipseFracture(PoseStack poseStack, SubmitNodeCollector collector,
+                                                      float r, double camX, double camY, double camZ,
+                                                      double t, int[] shellRgb, int[] ringRgb) {
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.15F, 0.54F));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            double spin = t * 0.46;
+            emitShearRing(pose, consumer, r * 1.008F, 0.0, spin * 0.5, ringRgb[0], ringRgb[1], ringRgb[2], 240, 3.0F);
+            emitShearRing(pose, consumer, r * 1.015F, Math.toRadians(44.0), spin, ringRgb[0], ringRgb[1], ringRgb[2], 205, 2.2F);
+            emitShearRing(pose, consumer, r * 0.990F, Math.toRadians(-56.0), -spin * 1.15, ringRgb[0], ringRgb[1], ringRgb[2], 190, 2.0F);
+            for (int i = 0; i < 6; i++) {
+                double baseAng = spin * 0.25 + (Math.PI * 2.0 * i) / 6.0;
+                double elev = ((i % 2 == 0) ? 0.32 : -0.28);
+                float px = (float) (Math.cos(baseAng) * Math.cos(elev) * r * 1.05F);
+                float py = (float) (Math.sin(elev) * r * 1.05F);
+                float pz = (float) (Math.sin(baseAng) * Math.cos(elev) * r * 1.05F);
+                for (int seg = 1; seg <= 3; seg++) {
+                    float frac = 1.0F - seg * 0.26F;
+                    double jitterA = baseAng + ((seg % 2 == 0) ? 0.16 : -0.14);
+                    double jitterE = elev + ((seg == 2) ? 0.18 : -0.10);
+                    float nx = (float) (Math.cos(jitterA) * Math.cos(jitterE) * r * frac);
+                    float ny = (float) (Math.sin(jitterE) * r * frac);
+                    float nz = (float) (Math.sin(jitterA) * Math.cos(jitterE) * r * frac);
+                    emitLine(pose, consumer, px, py, pz, nx, ny, nz, ringRgb[0], ringRgb[1], ringRgb[2], 235 - seg * 25, 2.6F - seg * 0.35F);
+                    px = nx;
+                    py = ny;
+                    pz = nz;
+                }
+            }
+            emitLine(pose, consumer, 0.0F, r * 0.92F, 0.0F, 0.0F, r * 1.48F, 0.0F, ringRgb[0], ringRgb[1], ringRgb[2], 235, 3.0F);
+            emitLine(pose, consumer, 0.0F, -r * 0.92F, 0.0F, 0.0F, -r * 1.38F, 0.0F, ringRgb[0], ringRgb[1], ringRgb[2], 210, 2.6F);
+        });
+    }
+
+    private static void renderArmillaryJudgmentDomain(PoseStack poseStack, SubmitNodeCollector collector,
+                                                      float r, double camX, double camY, double camZ,
+                                                      double t, int[] shellRgb, int[] ringRgb) {
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.042F, 0.28F));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            double spin = t * 0.28;
+            emitShearRing(pose, consumer, r * 1.01F, 0.0, spin * 0.45, ringRgb[0], ringRgb[1], ringRgb[2], 225, 2.5F);
+            emitShearRing(pose, consumer, r * 0.96F, Math.toRadians(60.0), spin * 0.85, ringRgb[0], ringRgb[1], ringRgb[2], 215, 2.3F);
+            emitShearRing(pose, consumer, r * 0.91F, Math.toRadians(-60.0), -spin * 0.72 + 1.04, ringRgb[0], ringRgb[1], ringRgb[2], 205, 2.2F);
+            emitShearRing(pose, consumer, r * 0.68F, Math.toRadians(90.0), spin * 0.55, ringRgb[0], ringRgb[1], ringRgb[2], 185, 1.9F);
+            float gy = -1.05F;
+            emitHorizontalCircle(pose, consumer, r * 0.98F, gy, ringRgb[0], ringRgb[1], ringRgb[2], 215, 2.2F);
+            emitHorizontalCircle(pose, consumer, r * 0.52F, gy, ringRgb[0], ringRgb[1], ringRgb[2], 175, 1.6F);
+            for (int i = 0; i < 8; i++) {
+                double ang = spin * 0.15 + (Math.PI * 2.0 * i) / 8.0;
+                float c = (float) Math.cos(ang);
+                float s = (float) Math.sin(ang);
+                emitLine(pose, consumer, c * r * 0.20F, gy, s * r * 0.20F, c * r * 0.98F, gy, s * r * 0.98F,
+                    ringRgb[0], ringRgb[1], ringRgb[2], 185, 1.7F);
+            }
+        });
+    }
+
+    private static void renderDiamondGeodesicBarrier(PoseStack poseStack, SubmitNodeCollector collector,
+                                                     float r, double camX, double camY, double camZ,
+                                                     double t, int[] shellRgb, int[] ringRgb) {
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.068F, 0.42F));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            double spin = t * 0.30;
+            emitOctahedronWireframe(pose, consumer, r * 1.04F, spin, ringRgb[0], ringRgb[1], ringRgb[2], 240, 2.5F);
+            emitOctahedronWireframe(pose, consumer, r * 1.04F, spin + Math.PI * 0.25, ringRgb[0], ringRgb[1], ringRgb[2], 205, 1.9F);
+            emitLatitudeHalo(pose, consumer, r * 1.01F, 0.0, ringRgb[0], ringRgb[1], ringRgb[2], 220, 2.0F);
+            emitLatitudeHalo(pose, consumer, r * 1.01F, 0.58, ringRgb[0], ringRgb[1], ringRgb[2], 180, 1.6F);
+            emitLatitudeHalo(pose, consumer, r * 1.01F, -0.58, ringRgb[0], ringRgb[1], ringRgb[2], 180, 1.6F);
+        });
+    }
+
+    private static void renderMissingCutoutCube(PoseStack poseStack, SubmitNodeCollector collector,
+                                                float half, double t, int[] shellRgb, int[] ringRgb) {
+        final float h = Math.max(0.8F, half);
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitTranslucentCube(pose, consumer, h, shellRgb[0], shellRgb[1], shellRgb[2], 138));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            emitCubeWireframeWithShearX(pose, consumer, h * 1.008F, ringRgb[0], ringRgb[1], ringRgb[2], 235, 2.5F);
+            emitOctahedronWireframe(pose, consumer, h * 0.56F, -t * 1.15, ringRgb[0], ringRgb[1], ringRgb[2], 205, 1.9F);
+        });
+    }
+
+    private static void renderTerminusSkyCylinder(PoseStack poseStack, SubmitNodeCollector collector,
+                                                  float r, double t, int[] shellRgb, int[] ringRgb) {
+        final float baseY = -1.0F;
+        final float topY = baseY + TERMINUS_PILLAR_HEIGHT;
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
+            emitCylinderCurtain(pose, consumer, r, baseY, topY, shellRgb[0], shellRgb[1], shellRgb[2], 46, 12));
+
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            emitHorizontalCircle(pose, consumer, r, baseY + 0.08F, ringRgb[0], ringRgb[1], ringRgb[2], 250, 3.2F);
+            emitHorizontalCircle(pose, consumer, Math.max(0.4F, r - 0.35F), baseY + 0.14F, ringRgb[0], ringRgb[1], ringRgb[2], 210, 2.0F);
+            emitHorizontalCircle(pose, consumer, r, baseY + 6.5F, ringRgb[0], ringRgb[1], ringRgb[2], 160, 1.8F);
+            emitHorizontalCircle(pose, consumer, r, topY, ringRgb[0], ringRgb[1], ringRgb[2], 225, 2.6F);
+            int pillars = 12;
+            double drift = t * 0.18;
+            for (int i = 0; i < pillars; i++) {
+                double ang = drift + (Math.PI * 2.0 * i) / pillars;
+                float px = (float) (Math.cos(ang) * r);
+                float pz = (float) (Math.sin(ang) * r);
+                emitLine(pose, consumer, px, baseY, pz, px, topY, pz,
+                    ringRgb[0], ringRgb[1], ringRgb[2], (i % 3 == 0) ? 235 : 165, (i % 3 == 0) ? 2.6F : 1.7F);
+            }
+        });
     }
 
     private static void emitRefractionDome(PoseStack.Pose pose, VertexConsumer consumer,
@@ -144,7 +308,6 @@ public final class SpatialDistortionRenderer {
                 double cosT1 = Math.cos(th1);
                 double sinT1 = Math.sin(th1);
 
-                // Midpoint unit normal for Fresnel shading
                 double midPhi = 0.5 * (phi0 + phi1);
                 double midTh = 0.5 * (th0 + th1);
                 double nx = Math.cos(midPhi) * Math.cos(midTh);
@@ -152,33 +315,135 @@ public final class SpatialDistortionRenderer {
                 double nz = Math.cos(midPhi) * Math.sin(midTh);
                 double absDot = Math.abs(nx * vx + ny * vy + nz * vz);
 
-                // Faint equatorial refraction band emphasis
                 double equatorBoost = 1.0 + 0.25 * Math.exp(-ny * ny * 10.0);
                 float alphaF = Math.min(0.56F,
                     SpatialDistortionPolicy.computeFresnelAlpha(absDot, centerAlpha, rimAlpha) * (float) equatorBoost);
                 int a = Math.max(4, Math.min(255, (int) (alphaF * 255.0F)));
 
-                float x00 = (float) (radius * cosP0 * cosT0);
-                float y00 = (float) (radius * sinP0);
-                float z00 = (float) (radius * cosP0 * sinT0);
-
-                float x10 = (float) (radius * cosP0 * cosT1);
-                float y10 = (float) (radius * sinP0);
-                float z10 = (float) (radius * cosP0 * sinT1);
-
-                float x11 = (float) (radius * cosP1 * cosT1);
-                float y11 = (float) (radius * sinP1);
-                float z11 = (float) (radius * cosP1 * sinT1);
-
-                float x01 = (float) (radius * cosP1 * cosT0);
-                float y01 = (float) (radius * sinP1);
-                float z01 = (float) (radius * cosP1 * sinT0);
-
-                consumer.addVertex(pose, x00, y00, z00).setColor(r, g, b, a);
-                consumer.addVertex(pose, x10, y10, z10).setColor(r, g, b, a);
-                consumer.addVertex(pose, x11, y11, z11).setColor(r, g, b, a);
-                consumer.addVertex(pose, x01, y01, z01).setColor(r, g, b, a);
+                consumer.addVertex(pose, (float) (radius * cosP0 * cosT0), (float) (radius * sinP0), (float) (radius * cosP0 * sinT0)).setColor(r, g, b, a);
+                consumer.addVertex(pose, (float) (radius * cosP0 * cosT1), (float) (radius * sinP0), (float) (radius * cosP0 * sinT1)).setColor(r, g, b, a);
+                consumer.addVertex(pose, (float) (radius * cosP1 * cosT1), (float) (radius * sinP1), (float) (radius * cosP1 * sinT1)).setColor(r, g, b, a);
+                consumer.addVertex(pose, (float) (radius * cosP1 * cosT0), (float) (radius * sinP1), (float) (radius * cosP1 * sinT0)).setColor(r, g, b, a);
             }
+        }
+    }
+
+    private static void emitTranslucentCube(PoseStack.Pose pose, VertexConsumer consumer,
+                                            float h, int r, int g, int b, int a) {
+        emitQuadBothSides(pose, consumer, -h, h, -h,  h, h, -h,  h, h, h,  -h, h, h, r, g, b, a);
+        emitQuadBothSides(pose, consumer, -h, -h, h,  h, -h, h,  h, -h, -h,  -h, -h, -h, r, g, b, a);
+        emitQuadBothSides(pose, consumer, -h, -h, h,  -h, h, h,  h, h, h,  h, -h, h, r, g, b, a);
+        emitQuadBothSides(pose, consumer, h, -h, -h,  h, h, -h,  -h, h, -h,  -h, -h, -h, r, g, b, a);
+        emitQuadBothSides(pose, consumer, h, -h, h,  h, h, h,  h, h, -h,  h, -h, -h, r, g, b, a);
+        emitQuadBothSides(pose, consumer, -h, -h, -h,  -h, h, -h,  -h, h, h,  -h, -h, h, r, g, b, a);
+    }
+
+    private static void emitQuadBothSides(PoseStack.Pose pose, VertexConsumer consumer,
+                                          float x0, float y0, float z0,
+                                          float x1, float y1, float z1,
+                                          float x2, float y2, float z2,
+                                          float x3, float y3, float z3,
+                                          int r, int g, int b, int a) {
+        consumer.addVertex(pose, x0, y0, z0).setColor(r, g, b, a);
+        consumer.addVertex(pose, x1, y1, z1).setColor(r, g, b, a);
+        consumer.addVertex(pose, x2, y2, z2).setColor(r, g, b, a);
+        consumer.addVertex(pose, x3, y3, z3).setColor(r, g, b, a);
+
+        consumer.addVertex(pose, x3, y3, z3).setColor(r, g, b, a);
+        consumer.addVertex(pose, x2, y2, z2).setColor(r, g, b, a);
+        consumer.addVertex(pose, x1, y1, z1).setColor(r, g, b, a);
+        consumer.addVertex(pose, x0, y0, z0).setColor(r, g, b, a);
+    }
+
+    private static void emitCylinderCurtain(PoseStack.Pose pose, VertexConsumer consumer,
+                                            float radius, float yBottom, float yTop,
+                                            int r, int g, int b, int bottomAlpha, int topAlpha) {
+        int segs = 32;
+        for (int i = 0; i < segs; i++) {
+            double a0 = (Math.PI * 2.0 * i) / segs;
+            double a1 = (Math.PI * 2.0 * (i + 1)) / segs;
+            float x0 = (float) (Math.cos(a0) * radius);
+            float z0 = (float) (Math.sin(a0) * radius);
+            float x1 = (float) (Math.cos(a1) * radius);
+            float z1 = (float) (Math.sin(a1) * radius);
+
+            consumer.addVertex(pose, x0, yBottom, z0).setColor(r, g, b, bottomAlpha);
+            consumer.addVertex(pose, x1, yBottom, z1).setColor(r, g, b, bottomAlpha);
+            consumer.addVertex(pose, x1, yTop, z1).setColor(r, g, b, topAlpha);
+            consumer.addVertex(pose, x0, yTop, z0).setColor(r, g, b, topAlpha);
+
+            consumer.addVertex(pose, x0, yTop, z0).setColor(r, g, b, topAlpha);
+            consumer.addVertex(pose, x1, yTop, z1).setColor(r, g, b, topAlpha);
+            consumer.addVertex(pose, x1, yBottom, z1).setColor(r, g, b, bottomAlpha);
+            consumer.addVertex(pose, x0, yBottom, z0).setColor(r, g, b, bottomAlpha);
+        }
+    }
+
+    private static void emitCubeWireframeWithShearX(PoseStack.Pose pose, VertexConsumer consumer,
+                                                    float h, int r, int g, int b, int a, float lw) {
+        emitLine(pose, consumer, -h, -h, -h,  h, -h, -h, r, g, b, a, lw);
+        emitLine(pose, consumer,  h, -h, -h,  h, -h,  h, r, g, b, a, lw);
+        emitLine(pose, consumer,  h, -h,  h, -h, -h,  h, r, g, b, a, lw);
+        emitLine(pose, consumer, -h, -h,  h, -h, -h, -h, r, g, b, a, lw);
+        emitLine(pose, consumer, -h,  h, -h,  h,  h, -h, r, g, b, a, lw);
+        emitLine(pose, consumer,  h,  h, -h,  h,  h,  h, r, g, b, a, lw);
+        emitLine(pose, consumer,  h,  h,  h, -h,  h,  h, r, g, b, a, lw);
+        emitLine(pose, consumer, -h,  h,  h, -h,  h, -h, r, g, b, a, lw);
+        emitLine(pose, consumer, -h, -h, -h, -h,  h, -h, r, g, b, a, lw);
+        emitLine(pose, consumer,  h, -h, -h,  h,  h, -h, r, g, b, a, lw);
+        emitLine(pose, consumer,  h, -h,  h,  h,  h,  h, r, g, b, a, lw);
+        emitLine(pose, consumer, -h, -h,  h, -h,  h,  h, r, g, b, a, lw);
+        int da = (int) (a * 0.58F);
+        float dlw = lw * 0.65F;
+        emitLine(pose, consumer, -h, -h,  h,  h,  h,  h, r, g, b, da, dlw);
+        emitLine(pose, consumer,  h, -h,  h, -h,  h,  h, r, g, b, da, dlw);
+        emitLine(pose, consumer, -h, -h, -h,  h,  h, -h, r, g, b, da, dlw);
+        emitLine(pose, consumer,  h, -h, -h, -h,  h, -h, r, g, b, da, dlw);
+        emitLine(pose, consumer,  h, -h, -h,  h,  h,  h, r, g, b, da, dlw);
+        emitLine(pose, consumer,  h, -h,  h,  h,  h, -h, r, g, b, da, dlw);
+        emitLine(pose, consumer, -h, -h, -h, -h,  h,  h, r, g, b, da, dlw);
+        emitLine(pose, consumer, -h, -h,  h, -h,  h, -h, r, g, b, da, dlw);
+    }
+
+    private static void emitOctahedronWireframe(PoseStack.Pose pose, VertexConsumer consumer,
+                                                float r, double spinY, int cr, int cg, int cb, int a, float lw) {
+        float[] ex = new float[4];
+        float[] ez = new float[4];
+        for (int i = 0; i < 4; i++) {
+            double ang = spinY + i * (Math.PI * 0.5);
+            ex[i] = (float) (Math.cos(ang) * r);
+            ez[i] = (float) (Math.sin(ang) * r);
+        }
+        for (int i = 0; i < 4; i++) {
+            int next = (i + 1) & 3;
+            emitLine(pose, consumer, ex[i], 0.0F, ez[i], ex[next], 0.0F, ez[next], cr, cg, cb, a, lw);
+            emitLine(pose, consumer, ex[i], 0.0F, ez[i], 0.0F, r, 0.0F, cr, cg, cb, a, lw);
+            emitLine(pose, consumer, ex[i], 0.0F, ez[i], 0.0F, -r, 0.0F, cr, cg, cb, a, lw);
+        }
+    }
+
+    private static void emitRegularPolygon(PoseStack.Pose pose, VertexConsumer consumer,
+                                           float radius, float y, int sides, double spinY,
+                                           int r, int g, int b, int a, float lw) {
+        for (int i = 0; i < sides; i++) {
+            double a0 = spinY + (Math.PI * 2.0 * i) / sides;
+            double a1 = spinY + (Math.PI * 2.0 * (i + 1)) / sides;
+            emitLine(pose, consumer,
+                (float) (Math.cos(a0) * radius), y, (float) (Math.sin(a0) * radius),
+                (float) (Math.cos(a1) * radius), y, (float) (Math.sin(a1) * radius),
+                r, g, b, a, lw);
+        }
+    }
+
+    private static void emitHorizontalCircle(PoseStack.Pose pose, VertexConsumer consumer,
+                                             float radius, float y, int r, int g, int b, int a, float lw) {
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            double a0 = (Math.PI * 2.0 * i) / RING_SEGMENTS;
+            double a1 = (Math.PI * 2.0 * (i + 1)) / RING_SEGMENTS;
+            emitLine(pose, consumer,
+                (float) (Math.cos(a0) * radius), y, (float) (Math.sin(a0) * radius),
+                (float) (Math.cos(a1) * radius), y, (float) (Math.sin(a1) * radius),
+                r, g, b, a, lw);
         }
     }
 
@@ -199,32 +464,7 @@ public final class SpatialDistortionRenderer {
                                          int r, int g, int b, int a, float lineWidth) {
         float y = (float) (radius * Math.sin(latRad));
         float ringR = (float) (radius * Math.cos(latRad));
-        for (int i = 0; i < RING_SEGMENTS; i++) {
-            double a0 = (Math.PI * 2.0 * i) / RING_SEGMENTS;
-            double a1 = (Math.PI * 2.0 * (i + 1)) / RING_SEGMENTS;
-            emitLine(pose, consumer,
-                (float) (Math.cos(a0) * ringR), y, (float) (Math.sin(a0) * ringR),
-                (float) (Math.cos(a1) * ringR), y, (float) (Math.sin(a1) * ringR),
-                r, g, b, a, lineWidth);
-        }
-    }
-
-    private static void emitHorizonTicks(PoseStack.Pose pose, VertexConsumer consumer,
-                                         float radius, double spinYRad,
-                                         int r, int g, int b, int a, float lineWidth) {
-        int ticks = 8;
-        float tickLen = Math.min(0.65F, radius * 0.11F);
-        for (int i = 0; i < ticks; i++) {
-            double ang = spinYRad + (Math.PI * 2.0 * i) / ticks;
-            float cos = (float) Math.cos(ang);
-            float sin = (float) Math.sin(ang);
-            float inner = radius - tickLen;
-            float outer = radius + tickLen * 0.55F;
-            emitLine(pose, consumer, cos * inner, 0.0F, sin * inner, cos * outer, 0.0F, sin * outer,
-                r, g, b, a, lineWidth);
-            emitLine(pose, consumer, cos * radius, -tickLen * 0.55F, sin * radius,
-                cos * radius, tickLen * 0.55F, sin * radius, r, g, b, (int) (a * 0.78F), lineWidth * 0.85F);
-        }
+        emitHorizontalCircle(pose, consumer, ringR, y, r, g, b, a, lineWidth);
     }
 
     private static void emitLine(PoseStack.Pose pose, VertexConsumer consumer,
@@ -237,7 +477,6 @@ public final class SpatialDistortionRenderer {
         float nx = len > 1e-5F ? dx / len : 0.0F;
         float ny = len > 1e-5F ? dy / len : 1.0F;
         float nz = len > 1e-5F ? dz / len : 0.0F;
-
         consumer.addVertex(pose, x0, y0, z0).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(lineWidth);
         consumer.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(lineWidth);
     }

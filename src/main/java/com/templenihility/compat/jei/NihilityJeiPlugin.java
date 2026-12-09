@@ -98,8 +98,16 @@ public final class NihilityJeiPlugin implements IModPlugin {
             Component.translatable("jei.templenihility.energy_prism.1").withStyle(ChatFormatting.GRAY));
 
         registration.addRecipes(NihilityRitualCategory.TYPE.get(), NihilityClientRecipes.rituals());
+        registration.addItemStackInfo(new ItemStack(ModItems.COMPRESSED_MATTER_MATRIX.get()),
+            Component.translatable("jei.templenihility.law_vessel.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.law_vessel.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.NIHILITY_SINGULARITY.get()),
+            Component.translatable("jei.templenihility.zero_state_imprint.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.zero_state_imprint.1").withStyle(ChatFormatting.GRAY));
         registration.addRecipes(AltarStrippingJeiCategory.TYPE,
-            List.of(AltarStrippingJeiCategory.StrippingRecipe.defaultZeroPendulum()));
+            List.of(
+                AltarStrippingJeiCategory.StrippingRecipe.defaultZeroPendulum(),
+                AltarStrippingJeiCategory.StrippingRecipe.zeroStateImprint()));
     }
 
     @Override
