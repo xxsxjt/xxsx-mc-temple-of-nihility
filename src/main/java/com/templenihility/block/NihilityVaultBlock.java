@@ -251,6 +251,7 @@ public class NihilityVaultBlock extends BaseEntityBlock {
             && !player.preventsBlockDrops()
             && level.getBlockEntity(pos) instanceof NihilityVaultBlockEntity vault) {
             vault.setChunkLoaded(false);
+            NihilityVaultNetwork.invalidateTopology();
             Containers.dropContents(level, pos, vault.getItems());
         }
         return super.playerWillDestroy(level, pos, state, player);
@@ -267,6 +268,7 @@ public class NihilityVaultBlock extends BaseEntityBlock {
     }
 
     public static void refreshConnections(Level level, BlockPos pos) {
+        NihilityVaultNetwork.invalidateTopology();
         refreshConnectionAt(level, pos);
         for (Direction direction : Direction.values()) {
             refreshConnectionAt(level, pos.relative(direction));

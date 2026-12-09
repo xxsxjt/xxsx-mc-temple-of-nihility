@@ -12,6 +12,7 @@ import com.templenihility.ritual.NihilityRitualService;
 import com.templenihility.init.ModItems;
 import com.templenihility.ritual.AltarStrippingRitualPolicy;
 import com.templenihility.ritual.AltarStrippingRitualPolicy.StrippingStage;
+import com.templenihility.ritual.AltarStrippingRitualPolicy.StrippingTarget;
 import com.templenihility.ritual.RitualExecutionPolicy.Status;
 import com.templenihility.stasis.VoidStasisManager;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     private final int[] structureData = new int[5];
     private NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
     private StrippingStage strippingStage = StrippingStage.IDLE;
+    private StrippingTarget strippingTarget = StrippingTarget.ZERO_PENDULUM;
     private int strippingTicks = 0;
 
     public NihilityAltarBlockEntity(BlockPos pos, BlockState state) {
@@ -415,9 +417,35 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         if (strippingStage != StrippingStage.IDLE) {
             return false;
         }
+        StrippingTarget target = (catalyst != null && catalyst.is(ModItems.COMPRESSED_MATTER_MATRIX.get()))
+            ? StrippingTarget.ZERO_STATE_IMPRINT
+            : StrippingTarget.ZERO_PENDULUM;
+        if (target == StrippingTarget.ZERO_STATE_IMPRINT) {
+            StructureInfo info = refreshStructure();
+            boolean instabuild = player != null && player.getAbilities().instabuild;
+            int currentPower = player != null ? VoidPower.get(player) : 0;
+            if (info.tier() < target.requiredAltarTier()) {
+                if (player != null) {
+                    player.sendOverlayMessage(Component.translatable(
+                        "message.templenihility.stripping_need_tier", target.requiredAltarTier()));
+                }
+                return false;
+            }
+            if (!AltarStrippingRitualPolicy.canStartStripping(true, info.tier(), currentPower, instabuild, target)) {
+                if (player != null) {
+                    player.sendOverlayMessage(Component.translatable(
+                        "message.templenihility.stripping_need_energy", target.energyCost()));
+                }
+                return false;
+            }
+            if (!instabuild && player != null && !VoidPower.tryConsume(player, target.energyCost())) {
+                return false;
+            }
+        }
         if (catalyst != null && !catalyst.isEmpty() && (player == null || !player.getAbilities().instabuild)) {
             catalyst.shrink(1);
         }
+        strippingTarget = target;
         strippingStage = StrippingStage.DISORDER;
         strippingTicks = 0;
         syncToClient();
@@ -503,19 +531,23 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     }
 
     private void completeStrippingRitual(ServerLevel serverLevel, BlockPos pos) {
+        StrippingTarget completedTarget = strippingTarget;
         strippingStage = StrippingStage.IDLE;
+        strippingTarget = StrippingTarget.ZERO_PENDULUM;
         strippingTicks = 0;
         syncToClient();
         Vec3 spawn = Vec3.atCenterOf(pos).add(0.0, 1.15, 0.0);
-        ItemEntity forged = new ItemEntity(serverLevel, spawn.x, spawn.y, spawn.z,
-            new ItemStack(ModItems.ZERO_PENDULUM.get()));
+        ItemStack forgedStack = completedTarget == StrippingTarget.ZERO_STATE_IMPRINT
+            ? new ItemStack(ModItems.NIHILITY_SINGULARITY.get())
+            : new ItemStack(ModItems.ZERO_PENDULUM.get());
+        ItemEntity forged = new ItemEntity(serverLevel, spawn.x, spawn.y, spawn.z, forgedStack);
         forged.setDeltaMovement(0.0, 0.0, 0.0);
         forged.setNoGravity(true);
         serverLevel.addFreshEntity(forged);
         serverLevel.playSound(null, pos, ModSounds.ALTAR_STRIPPING_COMPLETE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(), spawn.x, spawn.y, spawn.z, 8, 0.5, 0.4, 0.5, 0.0);
         serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), spawn.x, spawn.y, spawn.z, 4, 0.4, 0.3, 0.4, 0.01);
-        Component doneMsg = Component.translatable("message.templenihility.stripping_complete");
+        Component doneMsg = Component.translatable(completedTarget == StrippingTarget.ZERO_STATE_IMPRINT ? "message.templenihility.stripping_imprint_complete" : "message.templenihility.stripping_complete");
         for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, new AABB(pos).inflate(18.0))) {
             player.sendOverlayMessage(doneMsg);
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STRIPPING_COMPLETE, 0, "");
@@ -529,14 +561,19 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         ContainerHelper.loadAllItems(input, items);
         strippingStage = StrippingStage.byIndex(input.getIntOr("StrippingStage", 0));
         strippingTicks = Math.max(0, input.getIntOr("StrippingTicks", 0));
+        strippingTarget = StrippingTarget.byIndex(input.getIntOr("StrippingTarget", 0));
     }
 
     public ItemStack getDisplayStack() {
         if (strippingStage == StrippingStage.NIHILITY) {
-            return new ItemStack(ModItems.ZERO_PENDULUM.get());
+            return strippingTarget == StrippingTarget.ZERO_STATE_IMPRINT
+                ? new ItemStack(ModItems.NIHILITY_SINGULARITY.get())
+                : new ItemStack(ModItems.ZERO_PENDULUM.get());
         }
         if (strippingStage != StrippingStage.IDLE) {
-            return new ItemStack(ModItems.NIHILITY_CORE.get());
+            return strippingTarget == StrippingTarget.ZERO_STATE_IMPRINT
+                ? new ItemStack(ModItems.COMPRESSED_MATTER_MATRIX.get())
+                : new ItemStack(ModItems.NIHILITY_CORE.get());
         }
         ItemStack out = items.get(OUTPUT_SLOT);
         if (!out.isEmpty()) {
@@ -568,6 +605,7 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         ContainerHelper.saveAllItems(output, items);
         output.putInt("StrippingStage", strippingStage.index());
         output.putInt("StrippingTicks", strippingTicks);
+        output.putInt("StrippingTarget", strippingTarget.index());
     }
 
     public record StructureInfo(int tier, int runes, int crystals, int pillars, int chiseled) {

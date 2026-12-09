@@ -16,6 +16,23 @@ public final class SpatialDistortionPolicy {
     public static final byte KIND_DOMAIN = 4;
     public static final byte KIND_COLLAPSE = 3;
     public static final byte KIND_BARRIER = 5;
+    public static final byte KIND_MISSING_CUBE = 6;
+    public static final byte KIND_TERMINUS_RING = 7;
+
+    /**
+     * Returns true when a spatial architecture actively applies Void Stasis / domain drag.
+     * KIND_TERMINUS_RING is a pure 18m shrinking arena pillar wall so players can sprint inside its safe zone.
+     */
+    public static boolean doesKindApplyStasis(byte kind) {
+        return kind != KIND_TERMINUS_RING;
+    }
+
+    /**
+     * Returns true for non-spherical 3D architectures (cutout cubes, shrinking arena cylinders).
+     */
+    public static boolean isNonSphericalArchitecture(byte kind) {
+        return kind == KIND_MISSING_CUBE || kind == KIND_TERMINUS_RING;
+    }
 
     public static final double SYNC_RANGE_BLOCKS = 64.0;
     public static final int MAX_SYNCED_ZONES = 16;
@@ -142,12 +159,14 @@ public final class SpatialDistortionPolicy {
      */
     public static int[] shellRgbForKind(byte kind) {
         return switch (kind) {
-            case KIND_COLLAPSE -> new int[] { 20, 24, 30 };   // Deep vacuum obsidian-glass
-            case KIND_RITUAL -> new int[] { 196, 204, 214 };  // Pale alabaster-silver
-            case KIND_LENS -> new int[] { 184, 194, 206 };    // Frosted optical slate
-            case KIND_DOMAIN -> new int[] { 160, 174, 190 };  // Grand Envoy spatial refraction domain
-            case KIND_BARRIER -> new int[] { 216, 224, 234 }; // Crisp alabaster refractive barrier
-            default -> new int[] { 172, 184, 196 };           // Stasis Anchor refractive quartz
+            case KIND_COLLAPSE -> new int[] { 16, 18, 24 };       // Jet-obsidian eclipse horizon
+            case KIND_RITUAL -> new int[] { 204, 206, 214 };      // Warm alabaster stripping spire
+            case KIND_LENS -> new int[] { 186, 196, 208 };        // Frosted optical aperture slate
+            case KIND_DOMAIN -> new int[] { 194, 186, 166 };      // Warm ivory-gold armillary orrery
+            case KIND_BARRIER -> new int[] { 214, 224, 236 };     // Diamond geodesic facet shield
+            case KIND_MISSING_CUBE -> new int[] { 10, 12, 16 };  // Pitch-void missing-chunk cutout cube
+            case KIND_TERMINUS_RING -> new int[] { 216, 222, 232 }; // Shrinking sky-pillar terminus curtain
+            default -> new int[] { 170, 186, 198 };               // Ice-quartz clockwork prism cage
         };
     }
 
@@ -156,11 +175,13 @@ public final class SpatialDistortionPolicy {
      */
     public static int[] ringRgbForKind(byte kind) {
         return switch (kind) {
-            case KIND_COLLAPSE -> new int[] { 236, 242, 248 }; // Stark white-silver fracture against dark dome
-            case KIND_RITUAL -> new int[] { 228, 234, 242 };
-            case KIND_DOMAIN -> new int[] { 226, 234, 244 };
-            case KIND_BARRIER -> new int[] { 244, 248, 252 };
-            default -> new int[] { 214, 224, 236 };
+            case KIND_COLLAPSE -> new int[] { 240, 244, 250 };     // Stark fracture crack white
+            case KIND_RITUAL -> new int[] { 234, 236, 244 };       // Sanctuary spire silver
+            case KIND_DOMAIN -> new int[] { 242, 234, 214 };       // Ivory-gold armillary rings
+            case KIND_BARRIER -> new int[] { 244, 248, 254 };      // Facet lattice edge
+            case KIND_MISSING_CUBE -> new int[] { 236, 242, 250 }; // Cutout wireframe white
+            case KIND_TERMINUS_RING -> new int[] { 246, 248, 255 };// Sky-pillar beam white
+            default -> new int[] { 220, 232, 244 };                // Clockwork dial silver
         };
     }
 
@@ -240,6 +261,8 @@ public final class SpatialDistortionPolicy {
             case KIND_DOMAIN -> "hud.templenihility.domain.grand_envoy";
             case KIND_BARRIER -> "hud.templenihility.domain.barrier";
             case KIND_RITUAL -> "hud.templenihility.domain.ritual";
+            case KIND_MISSING_CUBE -> "hud.templenihility.domain.missing_cube";
+            case KIND_TERMINUS_RING -> "hud.templenihility.domain.terminus";
             default -> "hud.templenihility.domain.stasis";
         };
     }
