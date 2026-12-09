@@ -1,0 +1,11 @@
+{
+  "type": "templenihility:nihility_ritual",
+  "input": "minecraft:echo_shard",
+  "input_count": 2,
+  "result": {
+    "id": "templenihility:nihility_crystal",
+    "count": 1
+  },
+  "min_tier": 2,
+  "energy_cost": 24
+}

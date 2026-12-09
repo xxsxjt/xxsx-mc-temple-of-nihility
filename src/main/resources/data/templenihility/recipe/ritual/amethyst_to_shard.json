@@ -1,0 +1,11 @@
+{
+  "type": "templenihility:nihility_ritual",
+  "input": "minecraft:amethyst_shard",
+  "input_count": 8,
+  "result": {
+    "id": "templenihility:nihility_shard",
+    "count": 2
+  },
+  "min_tier": 2,
+  "energy_cost": 18
+}
