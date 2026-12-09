@@ -50,7 +50,7 @@ public class ModBlocks {
         id -> new Block(blockProperties(id)
             .strength(2.0f, 3.0f)
             .sound(SoundType.AMETHYST)
-            .lightLevel(state -> VoidEnergyUiPolicy.lightLevelFor(true, state.getValue(NihilityEnergyPrismBlock.CHARGE_LEVEL)))
+            .lightLevel(state -> 10)
             .isRedstoneConductor((state, level, pos) -> false)
             .requiresCorrectToolForDrops()));
 
@@ -137,7 +137,7 @@ public class ModBlocks {
         id -> new NihilityEnergyPrismBlock(blockProperties(id)
             .strength(4.0f, 12.0f)
             .sound(SoundType.AMETHYST)
-            .lightLevel(state -> 10)
+            .lightLevel(state -> VoidEnergyUiPolicy.lightLevelFor(true, state.getValue(NihilityEnergyPrismBlock.CHARGE_LEVEL)))
             .requiresCorrectToolForDrops()));
 
     // 虚无能量容器 - 世界内虚无能量缓冲

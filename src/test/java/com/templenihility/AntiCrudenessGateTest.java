@@ -357,6 +357,15 @@ class AntiCrudenessGateTest {
         String beSrc = Files.readString(JAVA_DIR.resolve("blockentity/NihilityEnergyPrismBlockEntity.java"));
         assertTrue(beSrc.contains("getUpdateTag") && beSrc.contains("getUpdatePacket"),
             "NihilityEnergyPrismBlockEntity must sync live energy state to client via getUpdateTag/getUpdatePacket");
+        String blocksSrc = Files.readString(JAVA_DIR.resolve("init/ModBlocks.java"));
+        int crystalIdx = blocksSrc.indexOf("NIHILITY_CRYSTAL_BLOCK");
+        int bricksIdx = blocksSrc.indexOf("NIHILITY_BRICKS");
+        assertFalse(blocksSrc.substring(crystalIdx, bricksIdx).contains("CHARGE_LEVEL"),
+            "NIHILITY_CRYSTAL_BLOCK is a plain Block and must never read CHARGE_LEVEL");
+        int prismIdx = blocksSrc.indexOf("NIHILITY_ENERGY_PRISM");
+        int cellIdx = blocksSrc.indexOf("NIHILITY_ENERGY_CELL");
+        assertTrue(blocksSrc.substring(prismIdx, cellIdx).contains("NihilityEnergyPrismBlock.CHARGE_LEVEL"),
+            "NIHILITY_ENERGY_PRISM must use NihilityEnergyPrismBlock.CHARGE_LEVEL for dynamic light");
     }
 
     @Test
