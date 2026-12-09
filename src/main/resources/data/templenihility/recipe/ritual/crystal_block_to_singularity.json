@@ -1,11 +1,11 @@
 {
   "type": "templenihility:nihility_ritual",
   "input": "templenihility:compressed_matter_matrix",
-  "input_count": 4,
+  "input_count": 1,
   "result": {
     "id": "templenihility:nihility_singularity",
     "count": 1
   },
   "min_tier": 3,
-  "energy_cost": 120
+  "energy_cost": 80
 }

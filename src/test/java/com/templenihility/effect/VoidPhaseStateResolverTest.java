@@ -5,6 +5,32 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
 class VoidPhaseStateResolverTest {
+    @org.junit.jupiter.api.Test
+    void phaseExitNeverTeleportsWhenDeflatedBoxIsClear() {
+        org.junit.jupiter.api.Assertions.assertFalse(
+            VoidPhaseStateResolver.shouldRelocateOnPhaseExit(false, false, true));
+        org.junit.jupiter.api.Assertions.assertFalse(
+            VoidPhaseStateResolver.shouldRelocateOnPhaseExit(true, false, false));
+        org.junit.jupiter.api.Assertions.assertFalse(
+            VoidPhaseStateResolver.shouldRelocateOnPhaseExit(false, true, false));
+        org.junit.jupiter.api.Assertions.assertTrue(
+            VoidPhaseStateResolver.shouldRelocateOnPhaseExit(false, false, false));
+    }
+
+    @org.junit.jupiter.api.Test
+    void abyssSlamDoesNotPrimeDuringFlightOrVoidPhase() {
+        org.junit.jupiter.api.Assertions.assertTrue(
+            VoidPhaseStateResolver.canPrimeAbyssSlam(false, false, false, false, false, false, true, -0.4));
+        org.junit.jupiter.api.Assertions.assertFalse(
+            VoidPhaseStateResolver.canPrimeAbyssSlam(false, true, false, false, false, false, true, -0.4));
+        org.junit.jupiter.api.Assertions.assertFalse(
+            VoidPhaseStateResolver.canPrimeAbyssSlam(false, false, true, false, false, false, true, -0.4));
+        org.junit.jupiter.api.Assertions.assertTrue(
+            VoidPhaseStateResolver.shouldCancelPrimedAbyssSlam(true, false, false, false, false));
+        org.junit.jupiter.api.Assertions.assertTrue(
+            VoidPhaseStateResolver.shouldCancelPrimedAbyssSlam(false, true, false, false, false));
+    }
+
     @Test
     void survivalRestoresOriginalAbilities() {
         var snapshot = new VoidPhaseStateResolver.Snapshot(false, false, false, false, false);

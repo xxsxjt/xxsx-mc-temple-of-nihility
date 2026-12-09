@@ -2,17 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "IGC",
+    "PIC",
     "OSO",
-    "LSL"
+    "QSQ"
   ],
   "key": {
-    "I": "minecraft:iron_block",
-    "G": "minecraft:gold_block",
-    "C": "minecraft:copper_block",
-    "O": "minecraft:obsidian",
+    "P": "minecraft:prismarine_shard",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "O": "minecraft:crying_obsidian",
     "S": "templenihility:nihility_shard",
-    "L": "minecraft:lapis_block"
+    "Q": "minecraft:quartz"
   },
   "result": {
     "id": "templenihility:void_forged_alloy",
