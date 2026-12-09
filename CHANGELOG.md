@@ -4,6 +4,28 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.8] - 2026-12-09
+
+### Fixed (Playtest Bugfixes: Explosion Crash, Stasis Projectile Rotation & Survival Stasis)
+- **Fixed Explosion Damage Server Crash (`LivingEntityDeadAccessor` + `EntityDamageSafety`)**:
+  - Root cause: vanilla `Creeper.explodeCreeper()` sets `this.dead = true` before invoking `ServerExplosion.hurtEntities()` while health is still positive (`isAlive() == true`); secondary damage reflection (`CuriosCompat` Abyss Mantle, `NihilityGrandEnvoy` shield reflect) or death-save AoE (`CuriosCompat.knockbackNearby` / Chaos Blood Ring splash) calling `hurtServer()` on that exploding Creeper tripped NeoForge's `LivingEntity.actuallyHurt` `Preconditions.checkArgument(!this.dead)` crash.
+  - Added `LivingEntityDeadAccessor` + `EntityDamageSafety` / `EntityDamageSafetyPolicy` guarding all reflection, splash, and AoE `hurtServer()` calls, blocking explosion/thorns reflection loops, and clamping Soul Shield remaining damage cleanly.
+- **Fixed Stasis Field Frozen Trident / Arrow Rotation Glitch (`AbstractArrowStasisMixin` + `ThrownTridentStasisMixin` + `VoidStasisManager`)**:
+  - Root cause: zeroing projectile velocity caused vanilla `AbstractArrow.tick()` to compute `Mth.atan2(0, 0) == 0` every tick on both server and client, visually rotating frozen tridents/arrows toward due South until thawing back to their original flight vector.
+  - Preserved exact `(yRot, xRot)` in `FrozenRecord` and paused frozen `AbstractArrow` / `ThrownTrident` ticking (including Loyalty pull) on both server (`VoidStasisManager.isEntityFrozen`) and client (`ClientStasisZoneState.isPointInStasis`) so frozen projectiles stay visually aligned with their true trajectory.
+- **Fixed Stasis Field Survival Player Immunity Loophole (`VoidStasisPolicy` + `VoidStasisManager`)**:
+  - Survival & Adventure players inside Void Stasis fields now experience unmistakable spatial stasis drag (reduced movement speed, jump strength, attack/mining speed, lowered timeless gravity, entry velocity damping, and ambient Slowness) without unfair soft-locking.
+  - Creative, Spectator, and Full Void Phase players remain exempt; Tier 3 4-piece Nihility Armor grants 50% spatial stasis adaptation.
+
+### Added (Sustainable Non-Structure Material Transmutation Loop — Zero Bloat Items)
+- **4 Renewable Zeroing Altar Transmutation Rituals** (`recipe/ritual/*.json`):
+  - Tier 0 (`6 VP`): `8 × Deepslate` → `8 × Nihility Stone` (renewable temple stone, bricks, pillars & smelted dust).
+  - Tier I (`10 VP`): `2 × Crying Obsidian` → `4 × Nihility Dust`.
+  - Tier II (`18 VP`): `8 × Amethyst Shard` → `2 × Nihility Shard`.
+  - Tier II (`24 VP`): `2 × Echo Shard` → `1 × Nihility Crystal`.
+  - Combined with repeatable `Envoy's Edict` (T4 Grand Envoy) and `Covenant of the Saint` (T5 Nihility Saint) summoning, discovering 1 temple now unlocks a complete sustainable progression loop.
+- **Code + JEI + Guidebook Triple-Sync**: Added `Nihility Altar` renewable transmutation JEI info card and synced Guidebook pages 3, 8, and 9 (`zh_cn.json` / `en_us.json`) with exact ritual ratios and transmutation paths.
+
 ## [0.5.0-beta.7] - 2026-12-08
 
 ### Added & Refined (Custom Achromatic Soundscape & JEI Layout Polish — Zero Content Bloat)

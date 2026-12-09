@@ -3,6 +3,7 @@ package com.templenihility.entity;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.GrandEnvoyActionPolicy;
 import com.templenihility.action.GrandEnvoyDomainService;
+import com.templenihility.effect.EntityDamageSafety;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
 import com.templenihility.world.NihilityVisualEffects;
@@ -312,13 +313,13 @@ public class NihilityGrandEnvoy extends NihilityCreature {
             long now = level.getGameTime();
             if (now >= nextShieldReflectGameTime
                 && source.getEntity() instanceof LivingEntity attacker
-                && attacker != this
                 && !(attacker instanceof NihilityCreature)
-                && attacker.isAlive()
                 && distanceToSqr(attacker) <= 6.5 * 6.5) {
-                nextShieldReflectGameTime = now + 20L;
                 float reflectBase = Math.min(9.0F, Math.max(6.0F, incoming * GrandEnvoyActionPolicy.SHIELD_REFLECT_MULTIPLIER));
-                dealVoidStrike(level, attacker, reflectBase, 0.0F, false);
+                if (EntityDamageSafety.canReflectDamage(source, this, attacker, reflectBase)) {
+                    nextShieldReflectGameTime = now + 20L;
+                    dealVoidStrike(level, attacker, reflectBase, 0.0F, false);
+                }
             }
         }
         return hurt;

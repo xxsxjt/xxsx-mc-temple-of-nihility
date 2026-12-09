@@ -4,6 +4,7 @@ import com.templenihility.TempleNihilityMod;
 import com.templenihility.blockentity.NihilityEnergyCellBlockEntity;
 import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.effect.EntityDamageSafety;
 import com.templenihility.effect.RelicBuildPolicy;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.energy.VoidPower;
@@ -364,7 +365,7 @@ public final class CuriosCompat {
                 player.getPersistentData().putLong(WARD_MEMBRANE_READY_AT, now + 240L);
                 event.setAmount(event.getAmount() * 0.50F);
                 VoidPower.add(player, 4);
-                Vec3 srcPos = event.getSource().getEntity() != null ? event.getSource().getEntity().position() : null;
+                Vec3 srcPos = event.getSource().getEntity() != null ? event.getSource().getEntity().position() : event.getSource().getSourcePosition();
                 NihilityVisualEffects.wardMembraneFlash(player, srcPos);
                 NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.WARD_MEMBRANE, 4, "");
             }
@@ -380,14 +381,15 @@ public final class CuriosCompat {
             NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.PHASE);
         }
 
-        // Abyss Mantle: reflect 45% of incoming damage and ignite an entity attacker.
+        // Abyss Mantle: reflect 45% of incoming non-explosion damage and ignite a live entity attacker.
         if (hasCurio(player, ModItems.NIHILITY_ABYSS_MANTLE.get())
             && event.getSource().getEntity() instanceof LivingEntity attackerEntity
-            && attackerEntity != player
             && player.level() instanceof ServerLevel serverLevel) {
             float reflect = event.getAmount() * 0.45F;
-            attackerEntity.igniteForSeconds(4.0F);
-            attackerEntity.hurtServer(serverLevel, player.damageSources().thorns(player), reflect);
+            if (EntityDamageSafety.canReflectDamage(event.getSource(), player, attackerEntity, reflect)) {
+                attackerEntity.igniteForSeconds(4.0F);
+                attackerEntity.hurtServer(serverLevel, player.damageSources().thorns(player), reflect);
+            }
         }
 
         // Nihility Aegis Charm: 16s CD, <=60% HP -> -65% damage, +35% HP shield, +25% HP heal, 2s phase
@@ -556,7 +558,8 @@ public final class CuriosCompat {
             float splashDamage = Math.max(2.0F, event.getHealthDamage() * 0.35F);
             for (Entity nearby : serverLevel.getEntities(target, target.getBoundingBox().inflate(3.0),
                     candidate -> candidate instanceof LivingEntity && candidate.isAlive() && !candidate.isSpectator())) {
-                if (nearby instanceof LivingEntity living && living != attacker && !attacker.isAlliedTo(living)) {
+                if (nearby instanceof LivingEntity living && living != attacker && !attacker.isAlliedTo(living)
+                    && EntityDamageSafety.canSafelyHurt(living)) {
                     living.hurtServer(serverLevel, attacker.damageSources().indirectMagic(attacker, attacker), splashDamage);
                 }
             }
@@ -664,7 +667,7 @@ public final class CuriosCompat {
             Vec3 dir = flat.lengthSqr() > 1.0E-4 ? flat.normalize() : new Vec3(1.0, 0.0, 0.0);
             living.setDeltaMovement(living.getDeltaMovement().add(dir.scale(force).add(0.0, 0.28, 0.0)));
             living.hurtMarked = true;
-            if (damage > 0.0F) {
+            if (damage > 0.0F && EntityDamageSafety.canSafelyHurt(living)) {
                 living.hurtServer(serverLevel, player.damageSources().indirectMagic(player, player), damage);
             }
             if (applySuppress) {

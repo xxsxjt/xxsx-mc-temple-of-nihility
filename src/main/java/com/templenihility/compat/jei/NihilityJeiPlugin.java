@@ -49,6 +49,10 @@ public final class NihilityJeiPlugin implements IModPlugin {
             Component.translatable("jei.templenihility.transport.1").withStyle(ChatFormatting.GRAY),
             Component.translatable("jei.templenihility.transport.2").withStyle(ChatFormatting.AQUA));
 
+        // Zeroing Altar renewable vanilla-to-nihility transmutation & progression loop
+        registration.addItemStackInfo(new ItemStack(ModBlocks.NIHILITY_ALTAR.get()),
+            Component.translatable("jei.templenihility.altar.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.altar.1").withStyle(ChatFormatting.GRAY));
         // 4-Stage Altar Stripping Ritual & Zero Pendulum
         registration.addItemStackInfo(new ItemStack(ModItems.ZERO_PENDULUM.get()),
             Component.translatable("jei.templenihility.zero_pendulum.0").withStyle(ChatFormatting.WHITE),
