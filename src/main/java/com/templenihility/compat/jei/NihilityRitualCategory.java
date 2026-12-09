@@ -20,6 +20,9 @@ public final class NihilityRitualCategory implements IRecipeCategory<RecipeHolde
     public static final Supplier<IRecipeHolderType<NihilityRitualRecipe>> TYPE =
         IRecipeHolderType.createDeferred(com.templenihility.init.ModRecipes.NIHILITY_RITUAL_TYPE);
 
+    private static final int WIDTH = 148;
+    private static final int HEIGHT = 56;
+
     private final IDrawable icon;
     private final IDrawable arrow;
 
@@ -40,12 +43,12 @@ public final class NihilityRitualCategory implements IRecipeCategory<RecipeHolde
 
     @Override
     public int getWidth() {
-        return 118;
+        return WIDTH;
     }
 
     @Override
     public int getHeight() {
-        return 54;
+        return HEIGHT;
     }
 
     @Override
@@ -57,10 +60,10 @@ public final class NihilityRitualCategory implements IRecipeCategory<RecipeHolde
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<NihilityRitualRecipe> holder,
                           IFocusGroup focuses) {
         NihilityRitualRecipe recipe = holder.value();
-        builder.addInputSlot(8, 17)
+        builder.addInputSlot(10, 16)
             .setStandardSlotBackground()
             .add(recipe.input());
-        builder.addOutputSlot(94, 17)
+        builder.addOutputSlot(118, 16)
             .setOutputSlotBackground()
             .add(recipe.result());
     }
@@ -69,15 +72,13 @@ public final class NihilityRitualCategory implements IRecipeCategory<RecipeHolde
     public void draw(RecipeHolder<NihilityRitualRecipe> holder, IRecipeSlotsView slots,
                      GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         NihilityRitualRecipe recipe = holder.value();
-        arrow.draw(graphics, 43, 18);
-        graphics.text(Minecraft.getInstance().font, Component.literal("x" + recipe.inputCount()),
-            27, 22, 0xFF60686A, false);
-        graphics.text(Minecraft.getInstance().font,
-            Component.translatable("jei.templenihility.ritual.tier", recipe.minTier()),
-            4, 42, 0xFF60686A, false);
-        graphics.text(Minecraft.getInstance().font,
-            Component.translatable("jei.templenihility.ritual.energy", recipe.energyCost()),
-            62, 42, 0xFF52777A, false);
-    }
+        var font = Minecraft.getInstance().font;
+        arrow.draw(graphics, 62, 17);
+        graphics.text(font, Component.literal("x" + recipe.inputCount()), 32, 21, 0xFF60686A, false);
 
+        Component tierComp = Component.translatable("jei.templenihility.ritual.tier", recipe.minTier());
+        Component energyComp = Component.translatable("jei.templenihility.ritual.energy", recipe.energyCost());
+        graphics.text(font, tierComp, 6, 42, 0xFF60686A, false);
+        graphics.text(font, energyComp, WIDTH - 6 - font.width(energyComp), 42, 0xFF52777A, false);
+    }
 }

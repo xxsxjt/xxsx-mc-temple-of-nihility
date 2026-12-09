@@ -20,6 +20,7 @@ import com.templenihility.init.ModItems;
 import com.templenihility.init.ModMenus;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModRecipes;
+import com.templenihility.init.ModSounds;
 import com.templenihility.init.ModStructures;
 import com.templenihility.effect.VoidPhaseEvents;
 import com.templenihility.effect.NihilityRelicEffects;
@@ -84,6 +85,7 @@ public class TempleNihilityMod {
         ModEffects.register(modEventBus);
         ModMenus.register(modEventBus);
         ModParticles.register(modEventBus);
+        ModSounds.register(modEventBus);
         ModRecipes.register(modEventBus);
         ModStructures.register(modEventBus);
         ModCreativeTab.register(modEventBus);

@@ -9,6 +9,7 @@ import com.templenihility.challenge.SaintChallengeService;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.init.ModItems;
 import com.templenihility.init.ModParticles;
+import com.templenihility.init.ModSounds;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
@@ -250,7 +251,7 @@ public class NihilitySaint extends NihilityCreature {
                 SaintPhase2Policy.COLLAPSE_STASIS_RADIUS, SaintPhase2Policy.COLLAPSE_STASIS_TICKS,
                 com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE);
             level.playSound(null, getX(), getY(), getZ(),
-                SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.25F, 0.48F);
+                ModSounds.BOSS_DOMAIN_SHIFT.get(), SoundSource.HOSTILE, 1.25F, 0.88F);
             for (int i = 0; i < 12; i++) {
                 double a = (Math.PI * 2.0 * i) / 12.0;
                 level.sendParticles(ModParticles.VOID_SLASH.get(),
@@ -286,7 +287,7 @@ public class NihilitySaint extends NihilityCreature {
                 SaintPhase2Policy.PHASE2_PULSE_RADIUS, SaintPhase2Policy.PHASE2_PULSE_TICKS,
                 com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE);
             level.playSound(null, getX(), getY(), getZ(),
-                SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.95F, 0.50F);
+                ModSounds.VOID_COLLAPSE.get(), SoundSource.HOSTILE, 0.95F, 0.90F);
             level.sendParticles(ModParticles.ZERO_SIGIL.get(),
                 getX(), getY() + 1.6, getZ(), 4, 1.2, 0.6, 1.2, 0.0);
         }
@@ -463,7 +464,7 @@ public class NihilitySaint extends NihilityCreature {
         entityData.set(DATA_SWORDS_DEPLOYED, true);
         swordsDeployedUntilGameTime = level.getGameTime() + 30L;
         level.playSound(null, getX(), getY(), getZ(),
-            SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.2F, 0.72F);
+            ModSounds.VOID_SLASH.get(), SoundSource.HOSTILE, 1.15F, 0.85F);
     }
 
     private List<LivingEntity> collectCombatTargets(ServerLevel level, Vec3 center, double radius) {
@@ -697,7 +698,7 @@ public class NihilitySaint extends NihilityCreature {
             com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE
         );
         level.playSound(null, terminusCenter.x, terminusCenter.y, terminusCenter.z,
-            SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.15F, 0.52F);
+            ModSounds.VOID_COLLAPSE.get(), SoundSource.HOSTILE, 1.18F, 0.86F);
         NihilityVisualEffects.saintVoidTerminusActivate(this, terminusCenter);
         Component terminusMsg = Component.translatable("message.templenihility.saint_void_terminus_start");
         for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(28.0))) {
@@ -855,7 +856,7 @@ public class NihilitySaint extends NihilityCreature {
             }
         }
         level.playSound(null, getX(), getY(), getZ(),
-            SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.0F, 1.15F);
+            ModSounds.VOID_SLASH.get(), SoundSource.HOSTILE, 1.05F, 1.12F);
         if (primary != null) {
             NihilityVisualEffects.zeroExecuteBurst(level, primary);
         }
