@@ -347,6 +347,27 @@ class AntiCrudenessGateTest {
             "NihilityAltarBlockEntity must sync display item state to client via getUpdateTag/getUpdatePacket");
     }
 
+    @Test
+    void energyPrismHasInWorld3dBlockEntityRenderer() throws IOException {
+        assertTrue(Files.isRegularFile(JAVA_DIR.resolve("client/renderer/NihilityEnergyPrismBlockEntityRenderer.java")),
+            "NihilityEnergyPrismBlockEntityRenderer must exist for 3D prism core rendering");
+        String clientSrc = Files.readString(JAVA_DIR.resolve("client/ModClientEvents.java"));
+        assertTrue(clientSrc.contains("registerBlockEntityRenderer(ModBlockEntities.NIHILITY_ENERGY_PRISM.get()"),
+            "ModClientEvents must register NihilityEnergyPrismBlockEntityRenderer");
+        String beSrc = Files.readString(JAVA_DIR.resolve("blockentity/NihilityEnergyPrismBlockEntity.java"));
+        assertTrue(beSrc.contains("getUpdateTag") && beSrc.contains("getUpdatePacket"),
+            "NihilityEnergyPrismBlockEntity must sync live energy state to client via getUpdateTag/getUpdatePacket");
+    }
+
+    @Test
+    void bossTier4AndTier5HaveDistinctSculptedRelicGeometry() throws IOException {
+        String modelSrc = Files.readString(JAVA_DIR.resolve("client/model/NihilityCreatureModel.java"));
+        assertTrue(modelSrc.contains("envoy_order_ring"),
+            "T4 Grand Envoy must have dedicated envoy_order_ring astrolabe silhouette");
+        assertTrue(modelSrc.contains("crown_spire") && modelSrc.contains("outer_collapse_ring"),
+            "T5 Living Saint must retain sculpted crown_spire and outer_collapse_ring");
+    }
+
     private static String extractResultId(String raw) {
         String objId = firstGroup(RESULT_OBJ_ID, raw);
         return objId != null ? objId : firstGroup(RESULT_STR, raw);

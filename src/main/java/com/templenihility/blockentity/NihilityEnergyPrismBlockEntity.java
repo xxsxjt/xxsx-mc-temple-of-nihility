@@ -9,6 +9,11 @@ import com.templenihility.init.ModBlockEntities;
 import com.templenihility.init.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -131,7 +136,7 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity implements VoidE
     @Override
     public void toggleAutoCharge() {
         autoCharge = !autoCharge;
-        setChanged();
+        syncToClient();
     }
 
     @Override
@@ -186,10 +191,27 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity implements VoidE
     }
 
     private void onEnergyMutated() {
-        setChanged();
         if (level != null && !level.isClientSide()) {
             syncBlockState(level, worldPosition, getBlockState());
         }
+        syncToClient();
+    }
+
+    private void syncToClient() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     private void syncBlockState(Level level, BlockPos pos, BlockState state) {

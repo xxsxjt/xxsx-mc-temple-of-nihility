@@ -56,6 +56,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
     protected final ModelPart haloBot;
     protected final ModelPart crownSpire;
     protected final ModelPart outerCollapseRing;
+    protected final ModelPart envoyOrderRing;
     protected final ModelPart swordLeft;
     protected final ModelPart swordRight;
 
@@ -94,6 +95,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.haloBot = this.haloGroup.getChild("halo_bot");
         this.crownSpire = this.haloGroup.getChild("crown_spire");
         this.outerCollapseRing = this.haloGroup.getChild("outer_collapse_ring");
+        this.envoyOrderRing = this.haloGroup.getChild("envoy_order_ring");
         this.swordLeft = root.getChild("sword_left");
         this.swordRight = root.getChild("sword_right");
     }
@@ -207,12 +209,14 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
                 .texOffs(88, 8).addBox(-1.1f, 1.5f, -0.75f, 2.2f, 3.8f, 1.5f, def),
             PartPose.offset(-8.0f, 4.0f, 1.5f));
 
-        // T4 Grand Envoy 4 orbiting sheared stasis slabs
+        // T4 Grand Envoy 4 orbiting sheared stasis obelisk slabs (upper crest + sheared body + anchor tip)
         for (int i = 0; i < 4; i++) {
             root.addOrReplaceChild("shield_" + i,
                 CubeListBuilder.create()
+                    .texOffs(88, 0).addBox(-1.1f, -6.7f, -0.55f, 2.2f, 1.0f, 1.1f, def)
                     .texOffs(88, 8).addBox(-1.6f, -5.0f, -0.8f, 3.2f, 6.2f, 1.6f, def)
-                    .texOffs(88, 8).addBox(-1.2f, 2.1f, -0.65f, 2.4f, 3.2f, 1.3f, def),
+                    .texOffs(88, 8).addBox(-1.2f, 2.1f, -0.65f, 2.4f, 3.2f, 1.3f, def)
+                    .texOffs(88, 0).addBox(-0.65f, 5.95f, -0.45f, 1.3f, 1.1f, 0.9f, def),
                 PartPose.offset(0.0f, 5.0f, 0.0f));
         }
 
@@ -279,10 +283,24 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             CubeListBuilder.create()
                 .texOffs(88, 0).addBox(-3.2f, -0.45f, -0.45f, 6.4f, 0.9f, 0.9f, def),
             PartPose.offsetAndRotation(-6.6f, 0.0f, 0.0f, 0.0f, 0.0f, Mth.HALF_PI));
+        // T5 Sovereign 3-tiered sheared void crown spire (central monolith + flanking prongs + floating apex)
         halo.addOrReplaceChild("crown_spire",
             CubeListBuilder.create()
-                .texOffs(88, 0).addBox(-0.55f, -12.2f, -0.45f, 1.1f, 3.8f, 0.9f, def),
+                .texOffs(88, 0).addBox(-0.55f, -12.4f, -0.45f, 1.1f, 4.0f, 0.9f, def)
+                .texOffs(88, 0).addBox(-2.25f, -10.8f, -0.4f, 0.75f, 2.6f, 0.8f, def)
+                .texOffs(88, 0).addBox(1.50f, -10.8f, -0.4f, 0.75f, 2.6f, 0.8f, def)
+                .texOffs(64, 24).addBox(-0.6f, -14.2f, -0.45f, 1.2f, 1.1f, 0.9f, def),
             PartPose.offset(0.0f, -0.4f, 0.0f));
+        // T4 Grand Envoy Order Astrolabe Command Ring (counter-tilted cardinal compass frame)
+        halo.addOrReplaceChild("envoy_order_ring",
+            CubeListBuilder.create()
+                .texOffs(88, 0).addBox(-3.6f, -9.2f, -0.4f, 7.2f, 0.7f, 0.8f, def)
+                .texOffs(88, 0).addBox(-9.2f, -3.2f, -0.4f, 0.7f, 6.4f, 0.8f, def)
+                .texOffs(88, 0).addBox(8.5f, -3.2f, -0.4f, 0.7f, 6.4f, 0.8f, def)
+                .texOffs(64, 24).addBox(-0.55f, -11.1f, -0.45f, 1.1f, 1.3f, 0.9f, def)
+                .texOffs(64, 24).addBox(-10.8f, -0.55f, -0.45f, 1.1f, 1.1f, 0.9f, def)
+                .texOffs(64, 24).addBox(9.7f, -0.55f, -0.45f, 1.1f, 1.1f, 0.9f, def),
+            PartPose.ZERO);
         // Phase 2 Spatial Collapse: counter-rotating outer colorless refraction ring
         halo.addOrReplaceChild("outer_collapse_ring",
             CubeListBuilder.create()
@@ -361,7 +379,8 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.haloGroup.visible = tier >= 4;
         this.haloBot.visible = isSaint;
         this.crownSpire.visible = isSaint;
-        this.outerCollapseRing.visible = isSaint && state.saintSwordLiberation;
+        this.envoyOrderRing.visible = tier == 4;
+        this.outerCollapseRing.visible = isSaint && (state.saintSwordLiberation || state.saintAstrolabeCharge >= 4);
 
         // Clean baseline reset
         float hover = isSaint
@@ -469,20 +488,29 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             shields[i].xRot = 0.1f * Mth.sin(age * 0.09f + i);
         }
 
-        // T4/T5 Celestial Astrolabe Halo — spin & overhead crown tilt reflect Astrolabe Charge (0..6) & Sword Liberation
+        // T4/T5 Celestial Astrolabe Halo — spin & overhead crown tilt reflect Domain/Shields (T4) & Astrolabe/Liberation (T5)
+        float envoyHaloRate = state.grandEnvoyDomainActive ? 0.135f : (state.ritualShieldCharges > 0 ? 0.085f : 0.036f);
         float saintHaloRate = 0.048f + state.saintAstrolabeCharge * 0.045f + (state.saintSwordLiberation ? 0.06f : 0.0f);
-        this.haloGroup.y = -8.4f + hover - (isSaint && state.saintSwordLiberation ? 1.8f : (isSaint ? state.saintAstrolabeCharge * 0.20f : 0.0f));
-        this.haloGroup.zRot = age * (isSaint ? saintHaloRate : 0.03f);
+        this.haloGroup.y = -8.4f + hover - (isSaint && state.saintSwordLiberation ? 1.8f : (isSaint ? state.saintAstrolabeCharge * 0.20f : (state.grandEnvoyDomainActive ? 0.9f : 0.0f)));
+        this.haloGroup.zRot = age * (isSaint ? saintHaloRate : envoyHaloRate);
         this.haloGroup.xRot = isSaint && state.saintSwordLiberation
             ? 0.48f + 0.08f * Mth.sin(age * 0.09f)
-            : (isSaint ? 0.10f + state.saintAstrolabeCharge * 0.04f + 0.06f * Mth.sin(age * 0.06f) : 0.08f * Mth.sin(age * 0.06f));
+            : (isSaint ? 0.10f + state.saintAstrolabeCharge * 0.04f + 0.06f * Mth.sin(age * 0.06f)
+                : (state.grandEnvoyDomainActive ? 0.26f : 0.08f) + 0.06f * Mth.sin(age * 0.06f));
         this.crownSpire.zRot = -this.haloGroup.zRot; // Keeps spire vertical!
         this.crownSpire.y = -1.0f + Mth.sin(age * 0.12f) * 0.45f;
+        if (this.envoyOrderRing.visible) {
+            // T4 Commander counter-rotating astrolabe compass frame
+            this.envoyOrderRing.zRot = -this.haloGroup.zRot * 1.55f;
+            this.envoyOrderRing.xRot = (state.grandEnvoyDomainActive ? 0.34f : 0.18f) + 0.07f * Mth.sin(age * 0.08f);
+            this.envoyOrderRing.yRot = 0.22f * Mth.cos(age * 0.06f);
+        }
         if (this.outerCollapseRing.visible) {
-            // Counter-rotate smoothly against inner octagonal ring for spatial-collapse gyroscope silhouette
-            this.outerCollapseRing.zRot = -this.haloGroup.zRot * 1.85f;
-            this.outerCollapseRing.xRot = 0.28f + 0.10f * Mth.sin(age * 0.08f);
-            this.outerCollapseRing.yRot = 0.18f * Mth.cos(age * 0.07f);
+            // Counter-rotate smoothly against inner octagonal ring; intensifies from Astrolabe >= 4 into Phase 2 Liberation
+            float ringMult = state.saintSwordLiberation ? 1.95f : 1.25f;
+            this.outerCollapseRing.zRot = -this.haloGroup.zRot * ringMult;
+            this.outerCollapseRing.xRot = (state.saintSwordLiberation ? 0.32f : 0.16f) + 0.10f * Mth.sin(age * 0.08f);
+            this.outerCollapseRing.yRot = (state.saintSwordLiberation ? 0.22f : 0.12f) * Mth.cos(age * 0.07f);
         }
 
         // T5 Saint 6 Seraphic Blade-Wings baseline
