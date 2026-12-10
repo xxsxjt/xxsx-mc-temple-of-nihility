@@ -133,4 +133,50 @@ class VoidStasisPolicyTest {
         assertEquals(0.0F, VoidStasisPolicy.sanitizeFrozenRotation(Float.NaN), 1e-6F);
         assertEquals(0.0F, VoidStasisPolicy.sanitizeFrozenRotation(Float.POSITIVE_INFINITY), 1e-6F);
     }
+
+    @Test
+    void multiTypeAndAuthorityTierHierarchySeparatesTimeStasisErasureAndOrder() {
+        assertEquals(VoidStasisPolicy.DomainType.TIME_STASIS, VoidStasisPolicy.domainTypeForKind((byte) 1));
+        assertEquals(VoidStasisPolicy.DomainType.TIME_STASIS, VoidStasisPolicy.domainTypeForKind((byte) 2));
+        assertEquals(VoidStasisPolicy.DomainType.EXISTENCE_ERASURE, VoidStasisPolicy.domainTypeForKind((byte) 3));
+        assertEquals(VoidStasisPolicy.DomainType.ORDER_VISCOSITY, VoidStasisPolicy.domainTypeForKind((byte) 4));
+
+        // T3 Anchor genuinely hard-freezes T0 vanilla mobs, T1 Believer, AND T2 Follower!
+        assertEquals(VoidStasisPolicy.AuthorityOutcome.HARD_FREEZE,
+            VoidStasisPolicy.evaluateLivingOutcome(VoidStasisPolicy.DomainType.TIME_STASIS, 3, 0));
+        assertEquals(VoidStasisPolicy.AuthorityOutcome.HARD_FREEZE,
+            VoidStasisPolicy.evaluateLivingOutcome(VoidStasisPolicy.DomainType.TIME_STASIS, 3, 1));
+        assertEquals(VoidStasisPolicy.AuthorityOutcome.HARD_FREEZE,
+            VoidStasisPolicy.evaluateLivingOutcome(VoidStasisPolicy.DomainType.TIME_STASIS, 3, 2));
+        // Same-tier (T3 Envoy in T3 Anchor) gets heavy viscosity; higher-tier (T4/T5) is immune!
+        assertEquals(VoidStasisPolicy.AuthorityOutcome.VISCOSITY,
+            VoidStasisPolicy.evaluateLivingOutcome(VoidStasisPolicy.DomainType.TIME_STASIS, 3, 3));
+        assertEquals(VoidStasisPolicy.AuthorityOutcome.IMMUNE,
+            VoidStasisPolicy.evaluateLivingOutcome(VoidStasisPolicy.DomainType.TIME_STASIS, 3, 4));
+        assertEquals(VoidStasisPolicy.AuthorityOutcome.IMMUNE,
+            VoidStasisPolicy.evaluateLivingOutcome(VoidStasisPolicy.DomainType.TIME_STASIS, 3, 5));
+
+        // Player authority tier scales with real gear/state (0..5)
+        assertEquals(0, VoidStasisPolicy.playerAuthorityTier(0, false, false, false, false));
+        assertTrue(VoidStasisPolicy.playerAuthorityTier(3, false, false, false, false) >= 2);
+        assertTrue(VoidStasisPolicy.playerAuthorityTier(3, true, false, false, false) >= 3);
+        assertEquals(5, VoidStasisPolicy.playerAuthorityTier(0, false, false, true, false));
+        assertEquals(5, VoidStasisPolicy.playerAuthorityTier(0, false, false, false, true));
+    }
+
+    @Test
+    void timeStasisBlocksEnvironmentalTickDamageAndBanksCombatDamage() {
+        // Zombies do not burn in sun, fire/lava/poison/wither/drown/suffocate are frozen inside TIME_STASIS
+        assertTrue(VoidStasisPolicy.shouldBlockEnvironmentalTimeDamage(true, true));
+        assertFalse(VoidStasisPolicy.shouldBlockEnvironmentalTimeDamage(false, true));
+        assertFalse(VoidStasisPolicy.shouldBlockEnvironmentalTimeDamage(true, false));
+
+        // Combat damage is banked inside TIME_STASIS and accumulates safely up to cap
+        assertTrue(VoidStasisPolicy.shouldBankCombatDamage(true, true, false));
+        assertFalse(VoidStasisPolicy.shouldBankCombatDamage(true, true, true));
+        assertFalse(VoidStasisPolicy.shouldBankCombatDamage(false, true, false));
+        assertEquals(25.0F, VoidStasisPolicy.accumulateBankedDamage(10.0F, 15.0F), 1e-4F);
+        assertEquals(VoidStasisPolicy.MAX_BANKED_STASIS_DAMAGE,
+            VoidStasisPolicy.accumulateBankedDamage(300.0F, 200.0F), 1e-4F);
+    }
 }
