@@ -1,5 +1,7 @@
 package com.templenihility.stasis;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
@@ -154,10 +156,9 @@ public final class StasisTransmutationEngine {
                     reaction.notifiedPrimed = true;
                     level.playSound(null, centroid.x, centroid.y, centroid.z,
                         ModSounds.ALTAR_RITUAL_CHIME.get(), SoundSource.BLOCKS, 0.85F, 1.38F);
-                    level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                        centroid.x, centroid.y, centroid.z, 3, 0.15, 0.15, 0.15, 0.0);
-                    level.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                        centroid.x, centroid.y, centroid.z, 6, 0.35, 0.25, 0.35, 0.0);
+                    NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_ZERO_EXECUTE,
+                        centroid.x, centroid.y + 0.15, centroid.z,
+                        centroid.x, centroid.y + 0.15, centroid.z, 1.35F, 24, (byte) 0);
                     notifyNearbyPlayers(level, centroid,
                         Component.translatable("message.templenihility.stasis_transmute_primed"));
                 }
@@ -263,10 +264,12 @@ public final class StasisTransmutationEngine {
         level.playSound(null, centroid.x, centroid.y, centroid.z,
             ModSounds.ALTAR_STRIPPING_COMPLETE.get(), SoundSource.BLOCKS,
             isThawSnap ? 1.0F : 0.78F, isThawSnap ? 1.18F : 1.05F);
-        level.sendParticles(ModParticles.ZERO_SIGIL.get(),
-            centroid.x, centroid.y + 0.15, centroid.z, isThawSnap ? 12 : 7, 0.38, 0.30, 0.38, 0.01);
-        level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            centroid.x, centroid.y + 0.15, centroid.z, isThawSnap ? 5 : 3, 0.25, 0.18, 0.25, 0.01);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
+            centroid.x, centroid.y + 0.2, centroid.z,
+            centroid.x, centroid.y + 0.2, centroid.z, isThawSnap ? 1.85F : 1.25F, 18, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+            centroid.x, centroid.y + 0.1, centroid.z,
+            centroid.x, centroid.y + 0.1, centroid.z, isThawSnap ? 2.1F : 1.4F, 16, (byte) 0);
 
         if (isThawSnap) {
             ItemStack display = new ItemStack(outItem, totalOut);
@@ -311,37 +314,27 @@ public final class StasisTransmutationEngine {
     private static void emitChargingVisuals(ServerLevel level, List<ItemEntity> participants,
                                             Vec3 centroid, float progress, boolean primed, long now) {
         if (primed) {
-            if (now % 8L == 0L) {
-                double ang = (now * 0.28) % (Math.PI * 2.0);
-                double r = 0.55;
-                level.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                    centroid.x + Math.cos(ang) * r, centroid.y, centroid.z + Math.sin(ang) * r,
-                    1, 0.0, 0.0, 0.0, 0.0);
-                level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                    centroid.x, centroid.y, centroid.z, 1, 0.08, 0.08, 0.08, 0.0);
+            if (now % 14L == 0L) {
+                NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                    centroid.x, centroid.y + 0.1, centroid.z,
+                    centroid.x, centroid.y + 0.1, centroid.z, 0.72F, 16, (byte) 0);
             }
             return;
         }
-        if (now % 4L == 0L) {
-            double ang = (now * 0.35) % (Math.PI * 2.0);
-            double orbitR = 0.45 * (1.0 - 0.5 * progress);
+        if (now % 10L == 0L) {
             for (ItemEntity item : participants) {
                 double ix = item.getX();
                 double iy = item.getY() + 0.25;
                 double iz = item.getZ();
-                level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                    ix + Math.cos(ang) * orbitR, iy, iz + Math.sin(ang) * orbitR,
-                    1, 0.0, 0.0, 0.0, 0.0);
-                // Multi-item silver refractive filament toward geometric centroid
                 if (participants.size() > 1) {
-                    double t = ((now / 4L) % 4L + 1.0) / 5.0;
-                    double fx = ix + (centroid.x - ix) * t;
-                    double fy = iy + (centroid.y - iy) * t;
-                    double fz = iz + (centroid.z - iz) * t;
-                    level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                        fx, fy, fz, 1, 0.0, 0.0, 0.0, 0.0);
+                    NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
+                        ix, iy, iz, centroid.x, centroid.y + 0.15, centroid.z,
+                        0.45F + 0.35F * progress, 12, (byte) 0);
                 }
             }
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                centroid.x, centroid.y + 0.15, centroid.z,
+                centroid.x, centroid.y + 0.15, centroid.z, 0.55F + 0.35F * progress, 12, (byte) 0);
         }
         if (now % 16L == 0L) {
             level.playSound(null, centroid.x, centroid.y, centroid.z,

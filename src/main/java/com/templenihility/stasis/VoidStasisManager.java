@@ -13,7 +13,9 @@ import com.templenihility.init.ModSounds;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.mixin.MobEffectInstanceDurationAccessor;
 import com.templenihility.network.LineVfxPayload;
+import com.templenihility.energy.VoidPower;
 import com.templenihility.network.NihilityNetwork;
+import com.templenihility.world.NihilityVisualEffects;
 import com.templenihility.network.StasisZoneSyncPayload;
 import com.templenihility.stasis.VoidStasisPolicy.AuthorityOutcome;
 import com.templenihility.stasis.VoidStasisPolicy.DomainType;
@@ -271,7 +273,7 @@ public final class VoidStasisManager {
             Vec3 hitCenter = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
             NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_CUT,
                 hitCenter.x, hitCenter.y, hitCenter.z, hitCenter.x, hitCenter.y, hitCenter.z,
-                Math.max(0.75F, target.getBbWidth() * 0.9F), 10, (byte) 0);
+                Math.max(0.85F, target.getBbWidth() * 1.05F), 90, (byte) (rec.bankedHits & 7));
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.52F,
                 Math.min(1.9F, 1.15F + rec.bankedHits * 0.12F));
@@ -433,7 +435,7 @@ public final class VoidStasisManager {
         return 0;
     }
 
-    private static int resolvePlayerAuthorityTier(Player player) {
+    public static int resolvePlayerAuthorityTier(Player player) {
         boolean creativeOrSpec = player.isCreative() || player.isSpectator();
         boolean fullPhase = VoidPhaseEvents.hasFullPhase(player);
         boolean weakPhase = VoidPhaseEvents.hasWeakPhase(player);
@@ -442,6 +444,78 @@ public final class VoidStasisManager {
             || player.getMainHandItem().is(ModItems.COLLAPSE_SIGIL.get())
             || player.getOffhandItem().is(ModItems.COLLAPSE_SIGIL.get());
         return VoidStasisPolicy.playerAuthorityTier(fourPc, endgameRelic, weakPhase, fullPhase, creativeOrSpec);
+    }
+
+    public static boolean isInsideDomainType(ServerLevel level, Vec3 pos, DomainType type) {
+        List<ActiveZone> zones = collectActiveZones(level.dimension(), level.getGameTime());
+        for (ActiveZone zone : zones) {
+            if (VoidStasisPolicy.domainTypeForKind(zone.kind) != type) {
+                continue;
+            }
+            if (VoidStasisPolicy.isInsideSphere(zone.center.x, zone.center.y, zone.center.z,
+                    pos.x, pos.y, pos.z, zone.radius)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Active Time-Stasis counterplay: swinging a Nihility weapon redirects frozen projectiles
+     * in front of the player along their look vector at 1.45x speed, flipping ownership so they
+     * fire back at enemies the instant stasis thaws.
+     */
+    public static int tryDeflectFrozenProjectiles(ServerLevel level, Player player) {
+        Map<UUID, FrozenRecord> frozenMap = FROZEN.get(level.dimension());
+        if (frozenMap == null || frozenMap.isEmpty()) {
+            return 0;
+        }
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        double maxDistSq = VoidStasisPolicy.DEFLECT_REACH_BLOCKS * VoidStasisPolicy.DEFLECT_REACH_BLOCKS;
+        int deflected = 0;
+
+        for (Map.Entry<UUID, FrozenRecord> entry : frozenMap.entrySet()) {
+            FrozenRecord rec = entry.getValue();
+            if (!rec.timeStasis) {
+                continue;
+            }
+            Entity entity = level.getEntity(entry.getKey());
+            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) {
+                continue;
+            }
+            Vec3 toProj = projectile.position().subtract(eye);
+            double distSq = toProj.lengthSqr();
+            if (distSq > maxDistSq) {
+                continue;
+            }
+            if (distSq > 2.25 && toProj.normalize().dot(look) < 0.25) {
+                continue;
+            }
+            double[] newVel = VoidStasisPolicy.computeDeflectedVelocity(
+                rec.savedVelocity.x, rec.savedVelocity.y, rec.savedVelocity.z,
+                look.x, look.y, look.z);
+            rec.savedVelocity = new Vec3(newVel[0], newVel[1], newVel[2]);
+            double horiz = Math.sqrt(newVel[0] * newVel[0] + newVel[2] * newVel[2]);
+            float newYaw = (float) (Math.atan2(newVel[0], newVel[2]) * (180.0 / Math.PI));
+            float newPitch = (float) (Math.atan2(newVel[1], Math.max(1e-5, horiz)) * (180.0 / Math.PI));
+            rec.savedYRot = VoidStasisPolicy.sanitizeFrozenRotation(newYaw);
+            rec.savedXRot = VoidStasisPolicy.sanitizeFrozenRotation(newPitch);
+            projectile.setOwner(player);
+            projectile.setYRot(rec.savedYRot);
+            projectile.setXRot(rec.savedXRot);
+            projectile.yRotO = rec.savedYRot;
+            projectile.xRotO = rec.savedXRot;
+            NihilityVisualEffects.stasisProjectileDeflect(level, projectile.position(), look);
+            deflected++;
+        }
+        if (deflected > 0) {
+            VoidPower.add(player, deflected * 3);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.78F, 1.65F);
+            player.sendOverlayMessage(Component.translatable("message.templenihility.stasis_projectile_deflected", deflected));
+        }
+        return deflected;
     }
 
     private static boolean isTimeDependentEnvironmental(DamageSource source) {
@@ -598,11 +672,7 @@ public final class VoidStasisManager {
                     player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 22, slowAmp, true, false, true));
                 }
             }
-            if (now % 16L == 0L) {
-                level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                    player.getX(), player.getY() + player.getBbHeight() * 0.5, player.getZ(),
-                    1, 0.20, 0.24, 0.20, 0.0);
-            }
+
         }
     }
 
@@ -750,10 +820,9 @@ public final class VoidStasisManager {
             mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 5, 10, true, false, false));
         }
 
-        if (now % 16L == 0L) {
-            level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
-                1, 0.10, 0.10, 0.10, 0.0);
+        if (rec.timeStasis && (entity instanceof Mob || entity instanceof PrimedTnt || entity instanceof Projectile)
+            && (now == rec.frozenAtTick || (now - rec.frozenAtTick) % 14L == 0L)) {
+            NihilityVisualEffects.stasisLockFrame(level, entity, 16);
         }
     }
 
@@ -791,9 +860,12 @@ public final class VoidStasisManager {
         entity.setDeltaMovement(restoredVel);
         entity.needsSync = true;
         entity.hurtMarked = true;
-        level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
-            1, 0.0, 0.0, 0.0, 0.0);
+        if (rec.bankedDamage <= 0.01F && (entity instanceof Mob || entity instanceof Projectile || entity instanceof PrimedTnt)) {
+            Vec3 c = entity.position().add(0.0, entity.getBbHeight() * 0.5, 0.0);
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                c.x, c.y, c.z, c.x, c.y, c.z,
+                Math.max(0.5F, entity.getBbWidth() * 0.85F), 6, (byte) 0);
+        }
     }
 
     private static DamageSource resolveDelayedDamageSource(ServerLevel level, UUID attackerUuid) {
@@ -810,16 +882,7 @@ public final class VoidStasisManager {
     }
 
     private static void emitRefractionBoundary(ServerLevel level, ActiveZone zone, long now) {
-        double phase = (now * 0.03) % (Math.PI * 2.0);
-        int points = 6;
-        for (int i = 0; i < points; i++) {
-            double[] off = VoidStasisPolicy.computeBoundaryRingOffset(i, points, zone.radius, phase);
-            level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                zone.center.x + off[0],
-                zone.center.y + 0.6 + off[1],
-                zone.center.z + off[2],
-                1, 0.0, 0.0, 0.0, 0.0);
-        }
+        // Rendered purely by client 3D SpatialDistortionRenderer (no legacy billboard particle clouds).
     }
 
     private static boolean hasDynamicTimedZone(ResourceKey<Level> dim) {
@@ -847,9 +910,9 @@ public final class VoidStasisManager {
     }
 
     private static final class FrozenRecord {
-        final Vec3 savedVelocity;
-        final float savedYRot;
-        final float savedXRot;
+        Vec3 savedVelocity;
+        float savedYRot;
+        float savedXRot;
         final boolean hadNoGravity;
         final int savedFireTicks;
         final int savedFallingTime;

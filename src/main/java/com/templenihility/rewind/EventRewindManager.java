@@ -1,5 +1,6 @@
 package com.templenihility.rewind;
 
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.client.SpatialDistortionPolicy;
 import com.templenihility.effect.CombatFeedbackPolicy;
@@ -85,14 +86,9 @@ public final class EventRewindManager {
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
             SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85F, 0.55F);
 
-        for (int i = 0; i < 10; i++) {
-            double angle = (Math.PI * 2.0 * i) / 10.0;
-            level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                player.getX() + Math.cos(angle) * 1.15,
-                player.getY() + 1.0,
-                player.getZ() + Math.sin(angle) * 1.15,
-                1, 0.0, 0.0, 0.0, 0.0);
-        }
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
+            player.getX(), player.getY() + 1.0, player.getZ(),
+            player.getX(), player.getY() + 1.0, player.getZ(), 1.8F, 18, (byte) 0);
         // Instant 3D Spatial Rewind Collapse Shell around the erased impact
         VoidStasisManager.addTimedZone(level, player.position().add(0.0, 1.0, 0.0),
             EventRewindPolicy.REWIND_SHELL_RADIUS, EventRewindPolicy.REWIND_SHELL_TICKS,
@@ -103,16 +99,14 @@ public final class EventRewindManager {
             double dy = player.getY() - win.anchorY;
             double dz = player.getZ() - win.anchorZ;
             if (EventRewindPolicy.shouldEmitAnchorEcho(dx * dx + dy * dy + dz * dz)) {
-                for (int s = 0; s <= 6; s++) {
-                    double t = s / 6.0;
-                    level.sendParticles(s == 0 ? ModParticles.ZERO_SIGIL.get() : ModParticles.NIHILITY_RIPPLE.get(),
-                        win.anchorX + dx * t, win.anchorY + 1.0 + dy * t, win.anchorZ + dz * t,
-                        1, 0.0, 0.0, 0.0, 0.0);
-                }
+                NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
+                    win.anchorX, win.anchorY + 1.0, win.anchorZ,
+                    player.getX(), player.getY() + 1.0, player.getZ(), 1.25F, 20, (byte) 0);
             }
         }
-        level.sendParticles(ModParticles.ZERO_SIGIL.get(),
-            player.getX(), player.getY() + 1.25, player.getZ(), 5, 0.45, 0.4, 0.45, 0.0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_ZERO_EXECUTE,
+            player.getX(), player.getY() + 1.15, player.getZ(),
+            player.getX(), player.getY() + 1.15, player.getZ(), 1.55F, 22, (byte) 1);
         NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.EVENT_REWIND, next - current, "");
         player.sendOverlayMessage(Component.translatable("message.templenihility.event_rewound", next));
         NihilityNetwork.syncHud(player);
@@ -128,10 +122,6 @@ public final class EventRewindManager {
             if (now > win.expiresAtTick) {
                 ARMED.remove(player.getUUID());
                 NihilityNetwork.syncHud(player);
-            } else if (now % 8L == 0L) {
-                level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                    player.getX(), player.getY() + 1.0, player.getZ(),
-                    2, 0.45, 0.45, 0.45, 0.0);
             }
         }
         // Passive Existential Reclamation nudges negative debt gently toward 0 when out of active rewind

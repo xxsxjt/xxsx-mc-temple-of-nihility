@@ -41,6 +41,10 @@ public final class VoidStasisPolicy {
     public static final double STASIS_IMPRINT_SEARCH_RADIUS = 10.0;
     public static final float MAX_BANKED_DAMAGE = 240.0F;
     public static final float MAX_BANKED_STASIS_DAMAGE = MAX_BANKED_DAMAGE;
+    public static final float EXISTENCE_ERASURE_COMBAT_BONUS = 1.15F;
+    public static final double DEFLECT_MIN_SPEED = 1.85;
+    public static final double DEFLECT_SPEED_MULTIPLIER = 1.45;
+    public static final double DEFLECT_REACH_BLOCKS = 4.2;
 
     public enum DomainType {
         TIME_STASIS,
@@ -355,5 +359,30 @@ public final class VoidStasisPolicy {
         double dz = Math.sin(angle) * radius;
         double dy = Math.sin(angle * 2.0 + phaseRadians) * Math.min(0.65, radius * 0.12);
         return new double[]{dx, dy, dz};
+    }
+
+    public static double[] computeDeflectedVelocity(double oldVx, double oldVy, double oldVz,
+                                                    double lookX, double lookY, double lookZ) {
+        double lookLenSq = lookX * lookX + lookY * lookY + lookZ * lookZ;
+        if (!Double.isFinite(lookLenSq) || lookLenSq < 1e-6) {
+            return new double[]{0.0, 0.0, DEFLECT_MIN_SPEED};
+        }
+        double invLook = 1.0 / Math.sqrt(lookLenSq);
+        double oldSpeed = (Double.isFinite(oldVx) && Double.isFinite(oldVy) && Double.isFinite(oldVz))
+            ? Math.sqrt(oldVx * oldVx + oldVy * oldVy + oldVz * oldVz)
+            : 0.0;
+        double speed = Math.max(DEFLECT_MIN_SPEED, Math.min(MAX_RESTORED_SPEED, oldSpeed * DEFLECT_SPEED_MULTIPLIER));
+        return new double[]{lookX * invLook * speed, lookY * invLook * speed, lookZ * invLook * speed};
+    }
+
+    public static String domainLawSubtitleKey(DomainType type) {
+        if (type == null) {
+            return "hud.templenihility.law.time_stasis";
+        }
+        return switch (type) {
+            case TIME_STASIS -> "hud.templenihility.law.time_stasis";
+            case EXISTENCE_ERASURE -> "hud.templenihility.law.existence_erasure";
+            case ORDER_VISCOSITY -> "hud.templenihility.law.order_viscosity";
+        };
     }
 }

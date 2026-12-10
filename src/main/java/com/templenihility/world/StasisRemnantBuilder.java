@@ -1,5 +1,7 @@
 package com.templenihility.world;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.block.StasisAnchorBlock;
 import com.templenihility.init.ModBlocks;
@@ -149,9 +151,9 @@ public final class StasisRemnantBuilder {
 
         if (level instanceof ServerLevel serverLevel) {
             VoidStasisManager.registerAnchor(serverLevel, anchorPos, VoidStasisPolicy.ANCHOR_RADIUS);
-            serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
+            NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_LOCK_BOX,
                 anchorPos.getX() + 0.5, anchorPos.getY() + 0.5, anchorPos.getZ() + 0.5,
-                6, 1.4, 1.2, 1.4, 0.01);
+                anchorPos.getX() + 0.5, anchorPos.getY() + 0.5, anchorPos.getZ() + 0.5, 2.2F, 24, (byte) 0);
         }
 
         return anchorPos;

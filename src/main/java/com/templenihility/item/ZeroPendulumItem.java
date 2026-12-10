@@ -1,5 +1,8 @@
 package com.templenihility.item;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
+import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
 import com.templenihility.rewind.EventRewindManager;
@@ -55,10 +58,9 @@ public class ZeroPendulumItem extends Item {
         player.getCooldowns().addCooldown(stack, EventRewindPolicy.COOLDOWN_TICKS);
         serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
             ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 0.80F, 1.12F);
-        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            player.getX(), player.getY() + 1.0, player.getZ(), 4, 0.35, 0.35, 0.35, 0.01);
-        serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-            player.getX(), player.getY() + 1.2, player.getZ(), 2, 0.25, 0.25, 0.25, 0.0);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+            player.getX(), player.getY() + 1.05, player.getZ(),
+            player.getX(), player.getY() + 1.05, player.getZ(), 1.45F, 20, (byte) 0);
         serverPlayer.sendOverlayMessage(Component.translatable("message.templenihility.zero_pendulum_armed"));
         return InteractionResult.SUCCESS;
     }
