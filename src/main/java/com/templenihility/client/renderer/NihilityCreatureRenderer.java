@@ -49,6 +49,10 @@ public class NihilityCreatureRenderer<T extends NihilityCreature>
         state.actionElapsed = Math.max(0.0F,
             entity.level().getGameTime() - entity.getCreatureActionStartGameTime() + partialTicks);
         state.attackSwing = entity.getAttackAnim(partialTicks);
+        float hurtRaw = entity.hurtTime > 0 ? Math.max(0.0F, (entity.hurtTime - partialTicks) / 10.0F) : 0.0F;
+        state.hurtProgress = Mth.clamp(hurtRaw, 0.0F, 1.0F);
+        state.deathProgress = entity.deathTime > 0 ? Mth.clamp((entity.deathTime + partialTicks) / 20.0F, 0.0F, 1.0F) : 0.0F;
+        state.hurtSign = ((entity.getId() & 1) == 0 ? 1.0F : -1.0F);
         state.alert = state.disposition.blocksTrading();
 
         // Reset archetype-specific states cleanly before populating
@@ -136,7 +140,7 @@ public class NihilityCreatureRenderer<T extends NihilityCreature>
             case 4 -> 0.065f;
             default -> 0.085f;
         };
-        float targetLift = lift;
+        float targetLift = lift * (1.0F - AnimationCurvePolicy.easeInOutCubic(state.deathProgress));
         float smoothedLift = targetLift;
         if (state.entityId != 0) {
             if (liftCache.size() > 256) {

@@ -16,6 +16,9 @@ public class NihilityRenderState extends LivingEntityRenderState {
     public Phase actionPhase = Phase.IDLE;
     public float actionElapsed;
     public float attackSwing;
+    public float hurtProgress;
+    public float deathProgress;
+    public float hurtSign;
     public boolean alert;
     public int ritualShieldCharges;
     public boolean projectileGuarding;

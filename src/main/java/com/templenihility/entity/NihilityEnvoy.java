@@ -1,5 +1,7 @@
 package com.templenihility.entity;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.CreatureActionPolicy.Phase;
 import com.templenihility.action.CreatureProjectileDefensePolicy;
@@ -137,8 +139,9 @@ public class NihilityEnvoy extends NihilityCreature {
             VoidStasisManager.addTimedZone(level, target.position().add(0.0, 0.9, 0.0),
                 VoidStasisPolicy.ENVOY_STASIS_RADIUS, VoidStasisPolicy.ENVOY_STASIS_DURATION_TICKS,
                 com.templenihility.client.SpatialDistortionPolicy.KIND_LENS);
-            level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                target.getX(), target.getY() + 0.9, target.getZ(), 3, 0.35, 0.25, 0.35, 0.01);
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                target.getX(), target.getY() + 0.9, target.getZ(),
+                target.getX(), target.getY() + 0.9, target.getZ(), 1.35F, 18, (byte) 0);
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.72F, 0.70F);
         }
@@ -163,8 +166,10 @@ public class NihilityEnvoy extends NihilityCreature {
         monolithSafetyTicks = 40;
         entityData.set(DATA_MONOLITHS_DEPLOYED, true);
 
-        level.sendParticles(ModParticles.NIHILITY_SHARD.get(), leftFlank.x, leftFlank.y, leftFlank.z, 8, 0.25, 0.6, 0.25, 0.06);
-        level.sendParticles(ModParticles.NIHILITY_SHARD.get(), rightFlank.x, rightFlank.y, rightFlank.z, 8, 0.25, 0.6, 0.25, 0.06);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
+            leftFlank.x, leftFlank.y, leftFlank.z, center.x, center.y, center.z, 0.85F, 14, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
+            rightFlank.x, rightFlank.y, rightFlank.z, center.x, center.y, center.z, 0.85F, 14, (byte) 0);
         level.playSound(null, center.x, center.y, center.z,
             SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 0.9F, 1.4F);
     }
@@ -192,7 +197,7 @@ public class NihilityEnvoy extends NihilityCreature {
             return false;
         }
         Vec3 from = position();
-        level.sendParticles(ModParticles.NIHILITY_SHARD.get(), from.x, from.y + 1.0, from.z, 12, 0.35, 0.6, 0.35, 0.08);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DAGGER_DASH, from.x, from.y + 1.0, from.z, dest.x, dest.y + 1.0, dest.z, 1.0F, 12, (byte) 0);
         teleportTo(dest.x, dest.y, dest.z);
         getLookControl().setLookAt(target, 90.0F, 90.0F);
         entityData.set(DATA_BACKSTAB_TICKS, 14);
@@ -206,7 +211,7 @@ public class NihilityEnvoy extends NihilityCreature {
         setDeltaMovement(evade.x, 0.16, evade.z);
         hurtMarked = true;
 
-        level.sendParticles(ModParticles.NIHILITY_SHARD.get(), dest.x, dest.y + 1.0, dest.z, 16, 0.4, 0.6, 0.4, 0.12);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DAGGER_BACKSTAB, target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(), dest.x, dest.y + 1.0, dest.z, 1.35F, 14, (byte) 0);
         level.playSound(null, dest.x, dest.y, dest.z,
             SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.95F, 1.3F);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),

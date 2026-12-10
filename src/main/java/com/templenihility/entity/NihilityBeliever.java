@@ -1,5 +1,7 @@
 package com.templenihility.entity;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.init.ModParticles;
 import java.util.EnumSet;
@@ -122,9 +124,7 @@ public class NihilityBeliever extends NihilityCreature {
             double rot = tickCount * 0.25;
             for (int i = 0; i < pts; i++) {
                 double a = rot + i * (Math.PI * 2.0 / pts);
-                serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                    sigilPos.x + Math.cos(a) * radius, sigilPos.y + 0.12, sigilPos.z + Math.sin(a) * radius,
-                    1, 0.0, 0.02, 0.0, 0.0);
+                NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE, sigilPos.x, sigilPos.y + 0.15, sigilPos.z, sigilPos.x, sigilPos.y + 0.15, sigilPos.z, 2.8F, 12, (byte) 0);
             }
             if (sigilDelayTicks == 0) {
                 detonateZeroSigil(serverLevel);
@@ -167,7 +167,7 @@ public class NihilityBeliever extends NihilityCreature {
         float dmg = (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.72F;
         VoidSpellEntity bolt = VoidSpellEntity.createCrystalBolt(level, this, target, spawn, vel, dmg);
         level.addFreshEntity(bolt);
-        level.sendParticles(ModParticles.NIHILITY_MOTE.get(), spawn.x, spawn.y, spawn.z, 5, 0.15, 0.15, 0.15, 0.03);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL, spawn.x, spawn.y, spawn.z, spawn.x + fwd.x * 1.4, spawn.y + fwd.y * 1.4, spawn.z + fwd.z * 1.4, 0.65F, 8, (byte) 0);
     }
 
     private void detonateZeroSigil(ServerLevel level) {
@@ -182,10 +182,10 @@ public class NihilityBeliever extends NihilityCreature {
                 victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0, false, false));
             }
         }
-        for (double y = 0.2; y <= 3.6; y += 0.5) {
-            level.sendParticles(ModParticles.NIHILITY_SHARD.get(),
-                sigilPos.x, sigilPos.y + y, sigilPos.z, 6, 0.9, 0.1, 0.9, 0.08);
-        }
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_ZERO_EXECUTE,
+            sigilPos.x, sigilPos.y + 0.2, sigilPos.z, sigilPos.x, sigilPos.y + 0.2, sigilPos.z, 3.3F, 16, (byte) 1);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_RESOLVE,
+            sigilPos.x, sigilPos.y + 0.1, sigilPos.z, sigilPos.x, sigilPos.y + 3.8, sigilPos.z, 1.35F, 14, (byte) 0);
         level.playSound(null, sigilPos.x, sigilPos.y, sigilPos.z,
             SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1.0F, 0.85F);
     }
@@ -211,12 +211,8 @@ public class NihilityBeliever extends NihilityCreature {
             }
             victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1, false, false));
         }
-        for (int i = 0; i < 16; i++) {
-            double a = i * (Math.PI * 2.0 / 16.0);
-            level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                getX() + Math.cos(a) * 2.4, getY() + 1.0, getZ() + Math.sin(a) * 2.4,
-                2, 0.1, 0.15, 0.1, 0.05);
-        }
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+            getX(), getY() + 0.85, getZ(), getX(), getY() + 0.85, getZ(), 2.8F, 14, (byte) 0);
         level.playSound(null, getX(), getY(), getZ(),
             SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 0.85F, 1.35F);
     }
