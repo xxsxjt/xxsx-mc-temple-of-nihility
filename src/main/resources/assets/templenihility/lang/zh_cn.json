@@ -792,5 +792,10 @@
   "message.templenihility.envoy_edict_duplicate": "附近已有存活的虚无大司使，无法重复宣诏",
   "message.templenihility.envoy_edict_missing_offering": "祭品不足：需要虚无结晶与虚无碎片（归零祭坛旁可减少碎片消耗）",
   "message.templenihility.saint_covenant_duplicate": "附近已有存活的虚无圣者，无法重复立契",
-  "message.templenihility.saint_covenant_missing_offering": "圣契祭品不足：需要虚无结晶、虚无碎片及 1 枚秩序星盘核/圣者之心/虚无核心"
+  "message.templenihility.saint_covenant_missing_offering": "圣契祭品不足：需要虚无结晶、虚无碎片及 1 枚秩序星盘核/圣者之心/虚无核心",
+  "hud.templenihility.law.time_stasis": "时间静止",
+  "hud.templenihility.law.existence_erasure": "存在擦除",
+  "hud.templenihility.law.order_viscosity": "秩序粘滞",
+  "hud.templenihility.authority_compare": "权能 T%s / 域阶 T%s",
+  "message.templenihility.stasis_projectile_deflected": "时停偏折：已转向 %s 枚弹射物，解冻后将反击原目标方向"
 }

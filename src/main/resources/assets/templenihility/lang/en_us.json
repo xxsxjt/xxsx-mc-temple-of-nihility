@@ -792,5 +792,10 @@
   "message.templenihility.envoy_edict_duplicate": "A Nihility Grand Envoy is already active nearby",
   "message.templenihility.envoy_edict_missing_offering": "Insufficient offerings: requires Nihility Crystal & Shards (discounted near Zeroing Altar)",
   "message.templenihility.saint_covenant_duplicate": "A Nihility Saint is already active nearby",
-  "message.templenihility.saint_covenant_missing_offering": "Insufficient offerings: requires Crystal, Shards & 1 Astrolabe Core / Saint Heart / Nihility Core"
+  "message.templenihility.saint_covenant_missing_offering": "Insufficient offerings: requires Crystal, Shards & 1 Astrolabe Core / Saint Heart / Nihility Core",
+  "hud.templenihility.law.time_stasis": "Time Stasis",
+  "hud.templenihility.law.existence_erasure": "Existence Erasure",
+  "hud.templenihility.law.order_viscosity": "Order Viscosity",
+  "hud.templenihility.authority_compare": "Auth T%s / Field T%s",
+  "message.templenihility.stasis_projectile_deflected": "Stasis Deflect: Redirected %s projectile(s) along your sightline"
 }
