@@ -179,4 +179,33 @@ class VoidStasisPolicyTest {
         assertEquals(VoidStasisPolicy.MAX_BANKED_STASIS_DAMAGE,
             VoidStasisPolicy.accumulateBankedDamage(300.0F, 200.0F), 1e-4F);
     }
+
+    @Test
+    void deflectedProjectileFollowsLookAndBoostsSpeed() {
+        double[] slowDeflect = VoidStasisPolicy.computeDeflectedVelocity(0.4, 0.0, 0.0, 0.0, 0.0, 2.0);
+        assertEquals(0.0, slowDeflect[0], 1e-6);
+        assertEquals(0.0, slowDeflect[1], 1e-6);
+        assertEquals(VoidStasisPolicy.DEFLECT_MIN_SPEED, slowDeflect[2], 1e-6);
+
+        double[] fastDeflect = VoidStasisPolicy.computeDeflectedVelocity(2.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+        assertEquals(0.0, fastDeflect[0], 1e-6);
+        assertEquals(2.9, fastDeflect[1], 1e-6);
+        assertEquals(0.0, fastDeflect[2], 1e-6);
+
+        double[] capped = VoidStasisPolicy.computeDeflectedVelocity(10.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+        assertEquals(VoidStasisPolicy.MAX_RESTORED_SPEED, capped[0], 1e-6);
+
+        double[] safe = VoidStasisPolicy.computeDeflectedVelocity(Double.NaN, 0.0, 0.0, 0.0, 0.0, 0.0);
+        assertTrue(Double.isFinite(safe[0]) && Double.isFinite(safe[1]) && Double.isFinite(safe[2]));
+    }
+
+    @Test
+    void domainLawSubtitleKeysCoverAllDomainTypes() {
+        assertEquals("hud.templenihility.law.time_stasis",
+            VoidStasisPolicy.domainLawSubtitleKey(VoidStasisPolicy.DomainType.TIME_STASIS));
+        assertEquals("hud.templenihility.law.existence_erasure",
+            VoidStasisPolicy.domainLawSubtitleKey(VoidStasisPolicy.DomainType.EXISTENCE_ERASURE));
+        assertEquals("hud.templenihility.law.order_viscosity",
+            VoidStasisPolicy.domainLawSubtitleKey(VoidStasisPolicy.DomainType.ORDER_VISCOSITY));
+    }
 }
