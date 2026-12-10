@@ -1,5 +1,6 @@
 package com.templenihility.blockentity;
 
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.init.ModBlockEntities;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.effect.CombatFeedbackPolicy;
@@ -210,12 +211,14 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         double cy = worldPosition.getY() + 1.05;
         double cz = worldPosition.getZ() + 0.5;
         if (info.tier() <= 0) {
-            serverLevel.sendParticles(ModParticles.NIHILITY_SHARD.get(), cx, cy, cz, 8, 0.25, 0.12, 0.25, 0.01);
+            NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                cx, cy, cz, cx, cy, cz, 0.75F, 12, (byte) 0);
             level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.35F, 0.65F);
             return;
         }
 
-        serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(), cx, cy, cz, 12 + info.tier() * 4, 0.35, 0.18, 0.35, 0.015);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+            cx, cy, cz, cx, cy, cz, 1.15F + info.tier() * 0.45F, 18, (byte) 0);
         spawnComponentPulses(serverLevel, info, false);
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.45F, 0.85F + info.tier() * 0.12F);
     }
@@ -228,10 +231,11 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         double cx = worldPosition.getX() + 0.5;
         double cy = worldPosition.getY() + 1.05;
         double cz = worldPosition.getZ() + 0.5;
-        serverLevel.sendParticles(ModParticles.NIHILITY_SHARD.get(), cx, cy, cz, 16, 0.35, 0.18, 0.35, 0.015);
-        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), cx, cy + 0.1, cz, 8, 0.22, 0.10, 0.22, 0.012);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_RIFT_SLASH,
+            cx, cy, cz, cx, cy, cz, 1.25F, 14, (byte) 0);
         if (info.tier() > 0) {
-            spawnRing(serverLevel, 1.15 + info.tier() * 0.45, ModParticles.NIHILITY_RIPPLE.get(), 18, 0.0);
+            NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+                cx, cy, cz, cx, cy, cz, (float) (1.15 + info.tier() * 0.45), 14, (byte) 1);
         }
         level.playSound(null, worldPosition, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS, 0.65F, 0.78F);
         level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.55F, 0.55F);
@@ -246,17 +250,12 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         double cy = worldPosition.getY() + 1.0;
         double cz = worldPosition.getZ() + 0.5;
         int tier = Math.max(0, info.tier());
-        serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(), cx, cy + 0.45, cz, 18 + tier * 8, 0.22, 0.35, 0.22, 0.04);
-        serverLevel.sendParticles(ModParticles.NIHILITY_SHARD.get(), cx, cy + 0.25, cz, 24 + tier * 12, 0.55 + tier * 0.15, 0.28, 0.55 + tier * 0.15, 0.018);
-        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), cx, cy + 0.65, cz, 18 + tier * 8, 0.65, 0.35, 0.65, 0.018);
-        spawnVerticalSpiral(serverLevel, tier);
-        spawnRing(serverLevel, 1.15, ModParticles.NIHILITY_MOTE.get(), 24, 0.022);
-        if (tier >= 2) {
-            spawnRing(serverLevel, 1.75, ModParticles.NIHILITY_RIPPLE.get(), 32, 0.018);
-        }
-        if (tier >= 3) {
-            spawnRing(serverLevel, 2.55, ModParticles.NIHILITY_SHARD.get(), 56, 0.035);
-        }
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+            cx, cy + 0.35, cz, cx, cy + 0.35, cz, 1.4F + tier * 0.35F, 26, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_BOSS_BEAM_RESOLVE,
+            cx, cy, cz, cx, cy + 2.8 + tier * 0.7, cz, 0.9F + tier * 0.25F, 22, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+            cx, cy + 0.08, cz, cx, cy + 0.08, cz, 1.25F + tier * 0.55F, 24, (byte) 0);
         spawnComponentPulses(serverLevel, info, true);
 
         level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.85F, 0.85F + tier * 0.08F);
@@ -266,35 +265,6 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         }
         if (tier >= 3) {
             level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.55F, 1.15F);
-        }
-    }
-
-    private void spawnVerticalSpiral(ServerLevel serverLevel, int tier) {
-        double cx = worldPosition.getX() + 0.5;
-        double cz = worldPosition.getZ() + 0.5;
-        int steps = 28 + Math.max(0, tier) * 10;
-        for (int i = 0; i < steps; i++) {
-            double angle = i * 0.45;
-            double radius = 0.22 + i * 0.018;
-            double x = cx + Math.cos(angle) * radius;
-            double y = worldPosition.getY() + 0.35 + i * 0.045;
-            double z = cz + Math.sin(angle) * radius;
-            serverLevel.sendParticles(i % 3 == 0 ? ModParticles.NIHILITY_MOTE.get() : ModParticles.NIHILITY_SHARD.get(),
-                x, y, z, 1, 0.015, 0.015, 0.015, 0.01);
-        }
-    }
-
-    private void spawnRing(ServerLevel serverLevel, double radius, ParticleOptions particle, int points, double speed) {
-        double cx = worldPosition.getX() + 0.5;
-        double cy = worldPosition.getY() + 1.02;
-        double cz = worldPosition.getZ() + 0.5;
-        for (int i = 0; i < points; i++) {
-            double angle = Math.PI * 2.0 * i / points;
-            double x = cx + Math.cos(angle) * radius;
-            double z = cz + Math.sin(angle) * radius;
-            double vx = Math.cos(angle) * 0.035;
-            double vz = Math.sin(angle) * 0.035;
-            serverLevel.sendParticles(particle, x, cy, z, 1, vx, 0.015, vz, speed);
         }
     }
 
@@ -337,25 +307,17 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
     }
 
     private void pulseBlock(ServerLevel serverLevel, BlockPos pos, ParticleOptions particle, int count) {
-        serverLevel.sendParticles(particle,
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_LOCK_BOX,
             pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5,
-            count, 0.22, 0.18, 0.22, 0.025);
+            pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5,
+            count >= 10 ? 0.95F : 0.68F, 16, (byte) 0);
     }
 
     private void drawParticleLine(ServerLevel serverLevel, BlockPos from, ParticleOptions particle) {
-        double ax = from.getX() + 0.5;
-        double ay = from.getY() + 1.08;
-        double az = from.getZ() + 0.5;
-        double bx = worldPosition.getX() + 0.5;
-        double by = worldPosition.getY() + 1.08;
-        double bz = worldPosition.getZ() + 0.5;
-        for (int i = 1; i <= 8; i++) {
-            double t = i / 9.0;
-            double x = ax + (bx - ax) * t;
-            double y = ay + (by - ay) * t + Math.sin(t * Math.PI) * 0.25;
-            double z = az + (bz - az) * t;
-            serverLevel.sendParticles(particle, x, y, z, 1, 0.01, 0.01, 0.01, 0.01);
-        }
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPELL_TRAIL,
+            from.getX() + 0.5, from.getY() + 1.08, from.getZ() + 0.5,
+            worldPosition.getX() + 0.5, worldPosition.getY() + 1.22, worldPosition.getZ() + 0.5,
+            0.85F, 18, (byte) 0);
     }
 
     @Override
@@ -468,13 +430,10 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         }
         switch (altar.strippingStage) {
             case DISORDER -> {
-                if (altar.strippingTicks % 4 == 0) {
-                    double angle = altar.strippingTicks * 0.45;
-                    serverLevel.sendParticles(ModParticles.VOID_SLASH.get(),
-                        center.x + Math.cos(angle) * 1.4, center.y + 0.3, center.z + Math.sin(angle) * 1.4,
-                        1, 0.0, 0.0, 0.0, 0.0);
-                    serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                        center.x, center.y + 0.4, center.z, 3, 0.8, 0.4, 0.8, 0.0);
+                if (altar.strippingTicks % 10 == 0) {
+                    NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_RIFT_SLASH,
+                        center.x, center.y + 0.35, center.z, center.x, center.y + 0.35, center.z,
+                        2.1F, 12, (byte) (altar.strippingTicks & 7));
                 }
             }
             case QUIESCENCE -> {
@@ -487,25 +446,24 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
                         }
                     }
                 }
-                if (altar.strippingTicks % 8 == 0) {
-                    serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                        center.x, center.y + 0.1, center.z, 2, 0.6, 0.2, 0.6, 0.01);
+                if (altar.strippingTicks % 14 == 0) {
+                    NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+                        center.x, center.y + 0.15, center.z, center.x, center.y + 0.15, center.z,
+                        2.8F, 16, (byte) 0);
                 }
             }
             case VOID_STASIS -> {
-                if (altar.strippingTicks % 6 == 0) {
-                    double angle = altar.strippingTicks * 0.22;
-                    serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                        center.x + Math.cos(angle) * 2.2, center.y + 0.7, center.z + Math.sin(angle) * 2.2,
-                        1, 0.0, 0.0, 0.0, 0.0);
+                if (altar.strippingTicks % 14 == 0) {
+                    NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                        center.x, center.y + 0.65, center.z, center.x, center.y + 0.65, center.z,
+                        1.55F, 16, (byte) 0);
                 }
             }
             case NIHILITY -> {
-                if (altar.strippingTicks % 5 == 0) {
-                    serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                        center.x, center.y + 0.8, center.z, 2, 0.35, 0.35, 0.35, 0.0);
-                    serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                        center.x, center.y + 0.6, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+                if (altar.strippingTicks % 12 == 0) {
+                    NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+                        center.x, center.y + 0.75, center.z, center.x, center.y + 0.75, center.z,
+                        1.65F, 16, (byte) 0);
                 }
             }
             case IDLE -> {}
@@ -545,8 +503,10 @@ public class NihilityAltarBlockEntity extends BlockEntity implements Container {
         forged.setNoGravity(true);
         serverLevel.addFreshEntity(forged);
         serverLevel.playSound(null, pos, ModSounds.ALTAR_STRIPPING_COMPLETE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(), spawn.x, spawn.y, spawn.z, 8, 0.5, 0.4, 0.5, 0.0);
-        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), spawn.x, spawn.y, spawn.z, 4, 0.4, 0.3, 0.4, 0.01);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_RELEASE,
+            spawn.x, spawn.y, spawn.z, spawn.x, spawn.y, spawn.z, 2.2F, 22, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+            spawn.x, spawn.y, spawn.z, spawn.x, spawn.y, spawn.z, 1.8F, 26, (byte) 1);
         Component doneMsg = Component.translatable(completedTarget == StrippingTarget.ZERO_STATE_IMPRINT ? "message.templenihility.stripping_imprint_complete" : "message.templenihility.stripping_complete");
         for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, new AABB(pos).inflate(18.0))) {
             player.sendOverlayMessage(doneMsg);

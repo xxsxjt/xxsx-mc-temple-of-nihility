@@ -1,5 +1,7 @@
 package com.templenihility.blockentity;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.block.NihilityEnergyPrismBlock;
 import com.templenihility.energy.VoidEnergyBlockHandler;
 import com.templenihility.energy.VoidEnergyStation;
@@ -66,9 +68,9 @@ public class NihilityEnergyPrismBlockEntity extends BlockEntity implements VoidE
             prism.syncBlockState(level, pos, state);
         }
         if (generation > 0 && level instanceof ServerLevel serverLevel && level.getGameTime() % 40 == 0) {
-            serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(),
+            NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_LOCK_BOX,
                 pos.getX() + 0.5, pos.getY() + 1.08, pos.getZ() + 0.5,
-                6, 0.26, 0.18, 0.26, 0.025);
+                pos.getX() + 0.5, pos.getY() + 1.08, pos.getZ() + 0.5, 0.72F, 18, (byte) 0);
             level.playSound(null, pos, ModSounds.PRISM_PULSE.get(), SoundSource.BLOCKS, 0.22F, 1.05F);
         }
     }

@@ -11,6 +11,13 @@ import com.templenihility.item.NihilityGreatsword;
 import com.templenihility.item.NihilitySword;
 import com.templenihility.item.RiftAxe;
 import com.templenihility.item.RiftBlade;
+import com.templenihility.item.BossSummonItem;
+import com.templenihility.item.CollapseSigilItem;
+import com.templenihility.item.LawVesselItem;
+import com.templenihility.item.NihilityEffectItem;
+import com.templenihility.item.NihilityZeroingSealItem;
+import com.templenihility.item.StasisLensItem;
+import com.templenihility.item.ZeroPendulumItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
@@ -36,7 +43,8 @@ public final class NihilityWeaponAnimation {
         BOUNDARY_BREAK,
         MISSING_STEP,
         AXE_SHATTER,
-        RIFT_CUT
+        RIFT_CUT,
+        ARTIFACT_CAST
     }
 
     private static ClientSkill activeSkill = ClientSkill.NONE;
@@ -72,18 +80,21 @@ public final class NihilityWeaponAnimation {
                 return null;
             }
             if (stack.getItem() instanceof NihilitySword && entity.isUsingItem() && entity.getUsedItemHand() == hand) {
-                return HumanoidModel.ArmPose.THROW_TRIDENT;
+                return HumanoidModel.ArmPose.CROSSBOW_HOLD;
             }
             float skillAge = getActiveSkillAge(mc, hand, 0.0F);
             if (skillAge >= 0.0F) {
                 if (activeSkill == ClientSkill.BOUNDARY_BREAK && skillAge < 16.0F) {
-                    return HumanoidModel.ArmPose.THROW_TRIDENT;
+                    return HumanoidModel.ArmPose.CROSSBOW_CHARGE;
                 }
                 if (activeSkill == ClientSkill.MISSING_STEP && skillAge < 3.5F) {
-                    return HumanoidModel.ArmPose.BOW_AND_ARROW;
+                    return HumanoidModel.ArmPose.ITEM;
                 }
                 if (activeSkill == ClientSkill.AXE_SHATTER && skillAge < 4.0F) {
-                    return HumanoidModel.ArmPose.THROW_TRIDENT;
+                    return HumanoidModel.ArmPose.CROSSBOW_CHARGE;
+                }
+                if (activeSkill == ClientSkill.ARTIFACT_CAST) {
+                    return HumanoidModel.ArmPose.BRUSH;
                 }
             }
             return null;
@@ -130,6 +141,7 @@ public final class NihilityWeaponAnimation {
             case "ZERO_SLASH_RELEASE" -> startSkill(ClientSkill.ZERO_SLASH_RELEASE, hand, 12, now);
             case "AXE_SHATTER" -> startSkill(ClientSkill.AXE_SHATTER, hand, 14, now);
             case "RIFT_CUT" -> startSkill(ClientSkill.RIFT_CUT, hand, 10, now);
+            case "ARTIFACT_CAST" -> startSkill(ClientSkill.ARTIFACT_CAST, hand, 11, now);
             default -> {}
         }
     }
@@ -171,17 +183,23 @@ public final class NihilityWeaponAnimation {
 
         if (mc.player.isUsingItem() && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND
                 && mainStack.getItem() instanceof NihilitySword) {
-            state.rightArmPose = HumanoidModel.ArmPose.THROW_TRIDENT;
+            state.rightArmPose = HumanoidModel.ArmPose.CROSSBOW_HOLD;
             return;
         }
 
         float t = getActiveSkillAge(mc, InteractionHand.MAIN_HAND, partialTick);
-        if (t < 0.0F) return;
+        if (t < 0.0F) {
+            // Two-handed greatsword poise in third-person idle/sprint
+            if (mainStack.getItem() instanceof NihilityGreatsword) {
+                state.rightArmPose = HumanoidModel.ArmPose.CROSSBOW_HOLD;
+            }
+            return;
+        }
 
         switch (activeSkill) {
             case BOUNDARY_BREAK -> {
                 if (t < 15.0F) {
-                    state.rightArmPose = HumanoidModel.ArmPose.THROW_TRIDENT;
+                    state.rightArmPose = HumanoidModel.ArmPose.CROSSBOW_CHARGE;
                     state.attackTime = 0.0F;
                 } else if (t < 21.0F) {
                     state.rightArmPose = HumanoidModel.ArmPose.ITEM;
@@ -195,24 +213,23 @@ public final class NihilityWeaponAnimation {
                 }
             }
             case ZERO_THRUST -> {
-                state.rightArmPose = HumanoidModel.ArmPose.THROW_TRIDENT;
-                state.attackTime = Mth.clamp(t / 7.0F, 0.12F, 0.98F);
+                // Crisp lunging rapier-thrust without trident arm lift
+                state.rightArmPose = HumanoidModel.ArmPose.ITEM;
+                state.attackTime = Mth.clamp(t / 7.0F, 0.14F, 0.98F);
             }
             case ZERO_SLASH_RELEASE -> {
                 state.rightArmPose = HumanoidModel.ArmPose.ITEM;
                 state.attackTime = Mth.clamp(t / 10.0F, 0.08F, 0.98F);
             }
             case MISSING_STEP -> {
-                if (t < 3.5F) {
-                    state.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
-                } else {
-                    state.rightArmPose = HumanoidModel.ArmPose.ITEM;
-                    state.attackTime = Mth.clamp((t - 3.5F) / 7.5F, 0.08F, 0.98F);
+                state.rightArmPose = HumanoidModel.ArmPose.ITEM;
+                if (t >= 3.0F) {
+                    state.attackTime = Mth.clamp((t - 3.0F) / 7.5F, 0.12F, 0.98F);
                 }
             }
             case AXE_SHATTER -> {
                 if (t < 4.0F) {
-                    state.rightArmPose = HumanoidModel.ArmPose.THROW_TRIDENT;
+                    state.rightArmPose = HumanoidModel.ArmPose.CROSSBOW_CHARGE;
                     state.attackTime = 0.0F;
                 } else if (t < 11.5F) {
                     state.rightArmPose = HumanoidModel.ArmPose.ITEM;
@@ -223,8 +240,16 @@ public final class NihilityWeaponAnimation {
                 state.rightArmPose = HumanoidModel.ArmPose.ITEM;
                 state.attackTime = Mth.clamp(t / 9.0F, 0.08F, 0.98F);
             }
+            case ARTIFACT_CAST -> {
+                state.rightArmPose = HumanoidModel.ArmPose.BRUSH;
+                state.attackTime = Mth.clamp(t / 11.0F, 0.04F, 0.72F);
+            }
             default -> {}
         }
+    }
+
+    public static boolean shouldRegisterClientExtension(Item item) {
+        return isAnimatedWeapon(item) || isAnimatedArtifact(item);
     }
 
     private static boolean isAnimatedWeapon(Item item) {
@@ -238,12 +263,23 @@ public final class NihilityWeaponAnimation {
             || item instanceof AshenAxe;
     }
 
+    private static boolean isAnimatedArtifact(Item item) {
+        return item instanceof StasisLensItem
+            || item instanceof ZeroPendulumItem
+            || item instanceof CollapseSigilItem
+            || item instanceof NihilityZeroingSealItem
+            || item instanceof NihilityEffectItem
+            || item instanceof LawVesselItem
+            || item instanceof BossSummonItem;
+    }
+
     /** Complete First-Person weapon grip, charge, skill & alternating melee swing choreography. */
     private static boolean applyFirstPersonTransform(PoseStack poseStack, LocalPlayer player, HumanoidArm arm,
                                                      ItemStack stack, float partialTick,
                                                      float equipProcess, float swingProcess) {
         Item item = stack.getItem();
-        if (!isAnimatedWeapon(item)) {
+        boolean artifact = isAnimatedArtifact(item);
+        if (!isAnimatedWeapon(item) && !artifact) {
             return false;
         }
 
@@ -298,6 +334,25 @@ public final class NihilityWeaponAnimation {
                 applyRiftCutFirstPerson(poseStack, side, skillAge);
                 return true;
             }
+            if (activeSkill == ClientSkill.ARTIFACT_CAST && artifact) {
+                applyArtifactCastFirstPerson(poseStack, side, skillAge);
+                return true;
+            }
+        }
+
+        // 1b) Active Artifact Levitating Focus Idle (subtle floating poise & cast pulse)
+        if (artifact) {
+            float age = player.tickCount + partialTick;
+            float hover = Mth.sin(age * 0.11F) * 0.022F;
+            poseStack.translate(side * -0.06F, 0.03F + hover, -0.04F);
+            poseStack.mulPose(Axis.YP.rotationDegrees(side * (10.0F + Mth.cos(age * 0.07F) * 4.5F)));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(side * (Mth.sin(age * 0.09F) * 3.5F)));
+            if (swingProcess > 0.001F) {
+                float env = AnimationCurvePolicy.combatSwingEnvelope(swingProcess);
+                poseStack.translate(side * (-0.12F * env), 0.10F * env, -0.22F * env);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-32.0F * env));
+            }
+            return true;
         }
 
         // 2) Blade of Zero Charge Stance (progressive tension draw with resonant micro-tremor)
@@ -396,9 +451,13 @@ public final class NihilityWeaponAnimation {
             bob[1] + breathY + airLagPos + swayPitchPos * 0.0038F,
             Math.abs(swayYawPos) * -0.0018F
         );
-        ps.mulPose(Axis.XP.rotationDegrees(swayPitchPos * 0.72F + airLagPos * 55.0F));
-        ps.mulPose(Axis.YP.rotationDegrees(swayYawPos * 0.85F));
-        ps.mulPose(Axis.ZP.rotationDegrees(side * (bob[2] + breathRoll + swayYawPos * 0.45F)));
+        float sprintCant = player.isSprinting() && player.onGround() ? Mth.clamp(walkBobAmp, 0.0F, 1.0F) : 0.0F;
+        if (sprintCant > 0.01F) {
+            ps.translate(side * (-0.08F * sprintCant), -0.04F * sprintCant, -0.05F * sprintCant);
+        }
+        ps.mulPose(Axis.XP.rotationDegrees(swayPitchPos * 0.72F + airLagPos * 55.0F - 14.0F * sprintCant));
+        ps.mulPose(Axis.YP.rotationDegrees(swayYawPos * 0.85F + side * (16.0F * sprintCant)));
+        ps.mulPose(Axis.ZP.rotationDegrees(side * (bob[2] + breathRoll + swayYawPos * 0.45F + 10.0F * sprintCant)));
     }
 
     /** Blade of Zero Quick-Tap: lightning-fast 3D forward rapier-lance thrust with crisp recoil settle. */
@@ -668,6 +727,35 @@ public final class NihilityWeaponAnimation {
             ps.mulPose(Axis.XP.rotationDegrees(-96.0F * Math.max(0.0F, env)));
             ps.mulPose(Axis.YP.rotationDegrees(side * (10.0F * env)));
             ps.mulPose(Axis.ZP.rotationDegrees(side * (168.0F * Math.max(0.0F, env))));
+        }
+    }
+
+    /** Active Artifacts (Stasis Lens, Pendulum, Collapse Sigil, Zeroing Seal): crisp ritual focal lift & snap release. */
+    private static void applyArtifactCastFirstPerson(PoseStack ps, float side, float t) {
+        if (t < 3.5F) {
+            float p = AnimationCurvePolicy.easeOutExpo(t / 3.5F);
+            ps.translate(side * (-0.16F * p), 0.14F * p, -0.18F * p);
+            ps.mulPose(Axis.XP.rotationDegrees(-24.0F * p));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (22.0F * p)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (-14.0F * p)));
+        } else if (t < 6.5F) {
+            float p = AnimationCurvePolicy.easeOutExpo((t - 3.5F) / 3.0F);
+            ps.translate(
+                side * Mth.lerp(p, -0.16F, -0.22F),
+                Mth.lerp(p, 0.14F, 0.06F),
+                Mth.lerp(p, -0.18F, -0.34F));
+            ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, -24.0F, -48.0F)));
+            ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, 22.0F, 8.0F)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, -14.0F, 18.0F)));
+        } else {
+            float p = AnimationCurvePolicy.easeInOutCubic(Mth.clamp((t - 6.5F) / 4.5F, 0.0F, 1.0F));
+            ps.translate(
+                side * Mth.lerp(p, -0.22F, 0.0F),
+                Mth.lerp(p, 0.06F, 0.0F),
+                Mth.lerp(p, -0.34F, 0.0F));
+            ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, -48.0F, 0.0F)));
+            ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, 8.0F, 0.0F)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, 18.0F, 0.0F)));
         }
     }
 

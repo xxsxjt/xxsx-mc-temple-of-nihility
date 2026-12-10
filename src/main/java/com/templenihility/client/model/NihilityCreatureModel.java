@@ -406,6 +406,9 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.body.zRot = 0.0f;
         this.cape.xRot = 0.18f + speed * 0.35f + Mth.sin(age * 0.11f) * 0.08f;
         this.robeSkirt.xRot = speed * 0.18f + Mth.sin(age * 0.08f) * 0.04f;
+        this.halberd.xRot = 0.0f;
+        this.halberd.yRot = 0.0f;
+        this.halberd.zRot = 0.0f;
 
         if (tier >= 3) {
             // Tiers 3..5 (Envoy / Grand Envoy / Saint): True aerial levitation — tucked drifting legs, flowing cape, zero villager walking!
@@ -808,6 +811,8 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
                 this.rightArm.zRot = 0.95f;
                 this.leftArm.xRot = -0.95f;
                 this.leftArm.yRot = 0.55f;
+                this.halberd.xRot = -0.32f;
+                this.halberd.zRot = 0.24f;
             } else if (state.followerHalberdStance == NihilityFollower.STANCE_SWEEP_ACTIVE) {
                 // Controlled forward-across horizontal pole-blade sweep (keeps shaft locked cleanly in front!)
                 this.body.yRot = 0.52f;
@@ -817,6 +822,8 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
                 this.rightArm.zRot = -0.36f;
                 this.leftArm.xRot = -0.88f;
                 this.leftArm.yRot = -0.45f;
+                this.halberd.xRot = 0.42f;
+                this.halberd.zRot = -0.35f;
             } else if (state.followerHalberdStance == NihilityFollower.STANCE_GUARD_PARRY) {
                 // Brace halberd horizontally across chest in armored parry stance!
                 this.body.xRot = -0.06f;
@@ -826,6 +833,8 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
                 this.leftArm.xRot = -1.08f;
                 this.leftArm.yRot = -0.58f;
                 this.leftArm.zRot = 0.35f;
+                this.halberd.xRot = -0.18f;
+                this.halberd.zRot = 0.42f;
             } else if (state.followerHalberdStance == NihilityFollower.STANCE_COUNTER_SLAM) {
                 // Crushing overhead vertical halberd counter-cleave!
                 this.body.xRot = 0.38f;
@@ -834,6 +843,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
                 this.rightArm.zRot = 0.12f;
                 this.leftArm.xRot = -1.25f;
                 this.leftArm.zRot = -0.45f;
+                this.halberd.xRot = 0.58f;
             }
         }
 
@@ -966,6 +976,58 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.cape.zRot = bankRoll * 1.45f;
         this.robeSkirt.zRot = bankRoll * 0.65f;
 
+        // Articulated shoulder pauldrons track breathing & arm elevation cleanly
+        float breathLift = Mth.sin(age * 0.09f + tier) * 0.045f;
+        this.leftPauldron.zRot = -0.10f + this.leftArm.zRot * 0.28f - breathLift;
+        this.rightPauldron.zRot = 0.10f + this.rightArm.zRot * 0.28f + breathLift;
+        this.leftPauldron.xRot = this.leftArm.xRot * 0.18f;
+        this.rightPauldron.xRot = this.rightArm.xRot * 0.18f;
+
+        // Articulated halberd wrist whip during normal Follower melee swings
+        if (tier == 2 && state.attackSwing > 0.001f && state.followerHalberdStance == NihilityFollower.STANCE_IDLE) {
+            float whip = AnimationCurvePolicy.combatSwingEnvelope(state.attackSwing);
+            this.halberd.xRot += whip * 0.55f;
+            this.halberd.zRot += whip * 0.22f;
+        }
+
+        // Expressive Hit-Recoil Choreography: sharp snap-back torso/head flinch + wing/arm flare on damage!
+        if (state.hurtProgress > 0.01f) {
+            float recoil = (float) Math.sin(state.hurtProgress * Math.PI);
+            float dir = state.hurtSign == 0.0f ? 1.0f : state.hurtSign;
+            this.body.xRot -= recoil * 0.24f;
+            this.body.zRot += recoil * 0.14f * dir;
+            this.head.xRot -= recoil * 0.30f;
+            this.head.zRot -= recoil * 0.18f * dir;
+            this.rightArm.zRot += recoil * 0.26f;
+            this.leftArm.zRot -= recoil * 0.26f;
+            this.cape.xRot += recoil * 0.34f;
+            if (isSaint) {
+                this.wingUL.zRot += recoil * 0.22f;
+                this.wingUR.zRot -= recoil * 0.22f;
+                this.wingML.zRot += recoil * 0.18f;
+                this.wingMR.zRot -= recoil * 0.18f;
+            }
+        }
+
+        // Graceful Death Collapse Choreography: wings fold inward, head bows, arms slacken
+        if (state.deathProgress > 0.01f) {
+            float d = AnimationCurvePolicy.easeInOutCubic(state.deathProgress);
+            this.head.xRot = Mth.lerp(d, this.head.xRot, 0.62f);
+            this.body.xRot = Mth.lerp(d, this.body.xRot, 0.42f);
+            this.rightArm.xRot = Mth.lerp(d, this.rightArm.xRot, 0.25f);
+            this.leftArm.xRot = Mth.lerp(d, this.leftArm.xRot, 0.25f);
+            this.rightArm.zRot = Mth.lerp(d, this.rightArm.zRot, 0.08f);
+            this.leftArm.zRot = Mth.lerp(d, this.leftArm.zRot, -0.08f);
+            if (isSaint) {
+                this.wingUL.zRot = Mth.lerp(d, this.wingUL.zRot, 0.25f);
+                this.wingUR.zRot = Mth.lerp(d, this.wingUR.zRot, -0.25f);
+                this.wingML.zRot = Mth.lerp(d, this.wingML.zRot, 0.20f);
+                this.wingMR.zRot = Mth.lerp(d, this.wingMR.zRot, -0.20f);
+                this.wingLL.zRot = Mth.lerp(d, this.wingLL.zRot, 0.18f);
+                this.wingLR.zRot = Mth.lerp(d, this.wingLR.zRot, -0.18f);
+            }
+        }
+
         // Per-entity exponential pose blending: eliminates ALL frame-snapping across stances, guards, wings, and attacks!
         applySmoothedPose(state, shields);
     }
@@ -983,7 +1045,8 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             this.focusOrb, this.orbitLeft, this.orbitRight,
             shields[0], shields[1], shields[2], shields[3],
             this.swordLeft, this.swordRight,
-            this.wingUL, this.wingUR, this.wingML, this.wingMR, this.wingLL, this.wingLR
+            this.wingUL, this.wingUR, this.wingML, this.wingMR, this.wingLL, this.wingLR,
+            this.halberd, this.leftPauldron, this.rightPauldron
         };
         SmoothedPose cached = poseCache.get(state.entityId);
         float age = state.ageInTicks;
@@ -999,6 +1062,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             return;
         }
         boolean fastCombat = state.attackSwing > 0.001f
+            || state.hurtProgress > 0.05f
             || state.action != ActionType.NONE
             || state.envoyBackstabTicks > 0
             || state.saintSwordsGuardTicks > 0;

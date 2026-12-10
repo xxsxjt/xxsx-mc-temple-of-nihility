@@ -82,17 +82,11 @@ public class ModClientEvents {
     }
 
     private static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(
-            NihilityWeaponAnimation.WEAPON_EXTENSIONS,
-            ModItems.ASHEN_SWORD.get(),
-            ModItems.ASHEN_AXE.get(),
-            ModItems.RIFT_BLADE.get(),
-            ModItems.RIFT_AXE.get(),
-            ModItems.NIHILITY_SWORD.get(),
-            ModItems.NIHILITY_GREATSWORD.get(),
-            ModItems.NIHILITY_DAGGER.get(),
-            ModItems.NIHILITY_AXE.get()
-        );
+        var animated = ModItems.ITEMS.getEntries().stream()
+            .map(entry -> entry.get())
+            .filter(NihilityWeaponAnimation::shouldRegisterClientExtension)
+            .toArray(net.minecraft.world.item.Item[]::new);
+        event.registerItem(NihilityWeaponAnimation.WEAPON_EXTENSIONS, animated);
     }
 
     private static void registerGuiLayers(RegisterGuiLayersEvent event) {

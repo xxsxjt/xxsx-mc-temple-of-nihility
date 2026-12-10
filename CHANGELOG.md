@@ -4,6 +4,20 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.12] - 2026-12-10
+### Release-Baseline Whole-Mod Overhaul (VFX, Stasis Counterplay, Choreography & Equipment Polish)
+- **Universal Pure-Nihility 3D Geometric VFX**: Migrated ALL 60 methods in `NihilityVisualEffects`, all `VoidSpellEntity` trails/impacts/orbital beams, all active artifacts/rituals/altars/prisms, and all T1–T5 creature abilities onto the crisp achromatic 3D `NihilityLineVfxRenderer` (18 distinct pure-Nihility geometric motifs in bleached paper-white, cold silver-ash, and negative-space ink; zero legacy feather/particle clouds).
+- **Visual Stasis, Stacked Banked Cuts, Active Deflection & Authority Tier HUD**:
+  - Entities frozen in `TIME_STASIS` now render crisp 3D bleached corner-bracket **Stasis Lock Boxes** and persistent stacked 3D **Banked Fracture Cuts** suspended across targets until explosive thaw release.
+  - **Active Time-Stasis Deflection**: Swinging any Nihility melee weapon or axe skill near frozen enemy projectiles redirects them along your 3D sightline at `1.45×` speed, flips ownership, restores Void Power, and fires them back the instant stasis thaws.
+  - **Existence Erasure Resonance**: Striking targets inside `EXISTENCE_ERASURE` fields grants `+15%` conceptual damage and stacks Existence Reduction.
+  - **Domain Law & Authority Tier HUD**: Top-left monochrome domain banner now displays both the active Domain Law (`时间静止 / 存在擦除 / 秩序粘滞`) and live `权能 T# / 域阶 T#` comparison, alongside a compact `T#` Authority badge on the Existence Scale bar.
+- **Articulated Creature Choreography & Unified 1st/3rd-Person Player Poses**:
+  - Added expressive **hit-recoil torso/head/wing flinch**, **graceful death collapse**, **breathing/arm-following pauldrons**, and **articulated Follower halberd wrist rotation** to `NihilityCreatureModel`, all exponentially damped with zero frame snapping.
+  - Replaced jarring third-person `THROW_TRIDENT` / `BOW_AND_ARROW` weapon poses with authentic two-handed sword/greatsword/axe/dagger/artifact martial stances, added sprint forward-cant inertia, and added custom levitating idle + ritual cast animations for all active Nihility artifacts.
+- **Full Weapon & Active Artifact Line Polish**:
+  - Upgraded `NihilityAxe` & `RiftAxe` with dedicated 3D vertical shatter + ground fissure spokes (`axeShatter`) and stasis projectile deflection; verified zero server-side player velocity yank bugs across all 30 Curios.
+
 ## [0.5.0-beta.11] - 2026-12-10
 
 ### Fixed

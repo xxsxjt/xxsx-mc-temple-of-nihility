@@ -2,6 +2,8 @@ package com.templenihility.client;
 
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.NegativeEntropyPolicy;
+import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.stasis.VoidStasisPolicy;
 import com.templenihility.effect.CombatFeedbackPolicy.ToastEntry;
 import java.util.List;
 import net.minecraft.client.AttackIndicatorStatus;
@@ -77,22 +79,34 @@ public final class NihilityHudOverlay {
                 graphics.fill(inset, midY, inset + tickW, midY + 1, lineCol);
                 graphics.fill(w - inset - tickW, midY, w - inset, midY + 1, lineCol);
 
-                // Minimal top-left achromatic vacuum-domain indicator (zero overlap with bossbars, toasts, or status effect icons)
+                // Minimal top-left achromatic vacuum-domain indicator with Law Rule & Authority Tier comparison
                 if (intensity >= 0.35F) {
                     byte dominantKind = SpatialDistortionPolicy.dominantZoneKind(eye.x, eye.y, eye.z, zones);
                     if (dominantKind >= 0) {
                         Font domeFont = mc.font;
+                        VoidStasisPolicy.DomainType lawType = VoidStasisPolicy.domainTypeForKind(dominantKind);
+                        int domainTier = VoidStasisPolicy.defaultDomainTierForKind(dominantKind, false);
+                        int playerTier = VoidStasisManager.resolvePlayerAuthorityTier(player);
                         String tag = Component.translatable(SpatialDistortionPolicy.domainTagKey(dominantKind)).getString();
-                        int tw = domeFont.width(tag);
+                        String lawSub = Component.translatable(VoidStasisPolicy.domainLawSubtitleKey(lawType)).getString()
+                            + "  |  " + Component.translatable("hud.templenihility.authority_compare", playerTier, domainTier).getString();
+                        int tw = Math.max(domeFont.width(tag), domeFont.width(lawSub));
                         int tx = 14;
                         int ty = 10;
-                        float tagAlpha = Math.max(0.52F, Math.min(1.0F, (intensity - 0.25F) / 0.35F));
-                        graphics.fill(tx - 5, ty - 2, tx + tw + 5, ty + 11,
-                            withAlpha(collapse ? 0x05070B : 0x080B10, (int) (tagAlpha * 198.0F)));
-                        graphics.fill(tx - 5, ty + 11, tx + tw + 5, ty + 12,
-                            withAlpha(collapse ? 0xFFFFFF : 0xE2E8F0, (int) (tagAlpha * 232.0F)));
+                        float tagAlpha = Math.max(0.56F, Math.min(1.0F, (intensity - 0.25F) / 0.35F));
+                        graphics.fill(tx - 5, ty - 2, tx + tw + 6, ty + 21,
+                            withAlpha(collapse ? 0x05070B : 0x080B10, (int) (tagAlpha * 206.0F)));
+                        graphics.fill(tx - 5, ty - 2, tx - 3, ty + 21,
+                            withAlpha(lawType == VoidStasisPolicy.DomainType.EXISTENCE_ERASURE ? 0xFFFFFF
+                                : (lawType == VoidStasisPolicy.DomainType.TIME_STASIS ? 0xE2E8F0 : 0x94A3B8),
+                                (int) (tagAlpha * 245.0F)));
+                        graphics.fill(tx - 5, ty + 21, tx + tw + 6, ty + 22,
+                            withAlpha(collapse ? 0xFFFFFF : 0xCBD5E1, (int) (tagAlpha * 225.0F)));
                         graphics.text(domeFont, tag, tx, ty + 1,
-                            withAlpha(0xF8FAFC, (int) (tagAlpha * 250.0F)), false);
+                            withAlpha(0xF8FAFC, (int) (tagAlpha * 252.0F)), false);
+                        int subCol = playerTier >= domainTier ? 0xE2E8F0 : 0x94A3B8;
+                        graphics.text(domeFont, lawSub, tx, ty + 11,
+                            withAlpha(subCol, (int) (tagAlpha * 230.0F)), false);
                     }
                 }
             }
@@ -124,8 +138,12 @@ public final class NihilityHudOverlay {
             graphics.fill(x + 1, y + 1, x + BAR_WIDTH - 1, y + 2, withAlpha(0xFFFFFF, (int) (alpha * 215.0F)));
         }
 
-        // Existence Scale numeric readout (achromatic monochrome)
+        // Existence Scale numeric readout + compact Authority Tier pill (achromatic monochrome)
+        int authTier = VoidStasisManager.resolvePlayerAuthorityTier(player);
         String energyText = negativeDomain ? power + " / 0" : power + "/" + maxPower;
+        if (authTier > 0 && !negativeDomain) {
+            energyText = energyText + " T" + authTier;
+        }
         int labelCol = withAlpha(flashing || negativeDomain ? 0xFFFFFF : (lowEnergy ? 0xCBD5E1 : 0xE2E8F0), (int) (alpha * 248.0F));
         graphics.text(font, energyText, x + 5, y + 4, labelCol, false);
 

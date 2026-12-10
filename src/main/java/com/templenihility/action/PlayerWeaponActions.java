@@ -21,6 +21,8 @@ import com.templenihility.item.RiftBlade;
 import com.templenihility.item.NihilityDagger;
 import com.templenihility.item.NihilityGreatsword;
 import com.templenihility.item.NihilitySword;
+import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.stasis.VoidStasisPolicy;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -156,6 +158,10 @@ public final class PlayerWeaponActions {
             return;
         }
 
+        if (player.swinging && player.swingTime == 0 && isNihilityWeapon(player.getMainHandItem())) {
+            VoidStasisManager.tryDeflectFrozenProjectiles(level, player);
+        }
+
         ActiveAction action = ACTIVE.get(player.getUUID());
         if (action == null) {
             return;
@@ -226,9 +232,7 @@ public final class PlayerWeaponActions {
             event.addReductionModifier(DamageContainer.Reduction.ARMOR,
                 (container, reduction) -> reduction * armorScale);
             if (target.level() instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                    target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
-                    1, 0.12, 0.12, 0.12, 0.0);
+                NihilityVisualEffects.zeroExecuteBurst(serverLevel, target);
             }
             long nextEqToast = attacker.getPersistentData().getLongOr(ZERO_EQ_TOAST_NEXT, 0L);
             if (gameTime >= nextEqToast) {
@@ -269,6 +273,13 @@ public final class PlayerWeaponActions {
             if (getExistenceStacks(target, gameTime) < 1) {
                 applyExistenceReductionStacks(target, gameTime, 1);
             }
+        }
+
+        // Existence Erasure Domain Resonance: +15% conceptual damage & extra existence stack inside erasure fields
+        if (target.level() instanceof ServerLevel serverLevel
+            && VoidStasisManager.isInsideDomainType(serverLevel, target.position(), VoidStasisPolicy.DomainType.EXISTENCE_ERASURE)) {
+            event.setAmount(event.getAmount() * VoidStasisPolicy.EXISTENCE_ERASURE_COMBAT_BONUS);
+            applyExistenceReductionStacks(target, gameTime, 1);
         }
 
         // Existential Erasure: Zeroed or >=3 Existence stacks strips absorption shields & compresses i-frames
@@ -345,12 +356,7 @@ public final class PlayerWeaponActions {
             event.setAmount(0.0F);
             event.setCanceled(true);
             if (entity.level() instanceof ServerLevel serverLevel && event.getAmount() <= 0.0F) {
-                serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                    entity.getX(), entity.getY() + entity.getBbHeight() * 0.65, entity.getZ(),
-                    1, 0.0, 0.0, 0.0, 0.0);
-                serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                    entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(),
-                    2, 0.22, 0.22, 0.22, 0.01);
+                NihilityVisualEffects.stasisLockFrame(serverLevel, entity, 10);
             }
             return;
         }
