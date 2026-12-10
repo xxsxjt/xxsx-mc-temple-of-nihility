@@ -1,5 +1,7 @@
 package com.templenihility.entity;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.CreatureProjectileDefensePolicy;
 import com.templenihility.init.ModParticles;
@@ -167,13 +169,9 @@ public class NihilityFollower extends NihilityCreature {
         }
 
         // Wide monochrome alabaster-obsidian crescent slash arc particles!
-        double baseYaw = Math.atan2(fwd.z, fwd.x);
-        for (int i = -6; i <= 6; i++) {
-            double angle = baseYaw + i * 0.21;
-            double rx = getX() + Math.cos(angle) * 3.1;
-            double rz = getZ() + Math.sin(angle) * 3.1;
-            level.sendParticles(ModParticles.NIHILITY_SHARD.get(), rx, getY() + 1.15, rz, 2, 0.08, 0.08, 0.08, 0.03);
-        }
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_GREATSWORD_CLEAVE,
+            getX(), getY() + 1.15, getZ(), getX() + fwd.x * 3.4, getY() + 1.15, getZ() + fwd.z * 3.4,
+            3.3F, 12, (byte) 0);
         level.playSound(null, getX(), getY(), getZ(),
             SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.1F, 0.78F);
     }
@@ -192,8 +190,9 @@ public class NihilityFollower extends NihilityCreature {
             }
             attacker.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1, false, false));
         }
-        level.sendParticles(ModParticles.CHAOS_GLINT.get(),
-            attacker.getX(), attacker.getY() + 1.0, attacker.getZ(), 14, 0.45, 0.45, 0.45, 0.08);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_AXE_SHATTER,
+            attacker.getX(), attacker.getY() + 0.2, attacker.getZ(),
+            attacker.getX(), attacker.getY() + 1.4, attacker.getZ(), 2.4F, 14, (byte) 0);
         level.playSound(null, getX(), getY(), getZ(),
             SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.9F, 1.15F);
     }
@@ -249,10 +248,7 @@ public class NihilityFollower extends NihilityCreature {
         entityData.set(DATA_GUARD_UNTIL,
             gameTime + CreatureProjectileDefensePolicy.FOLLOWER_GUARD_REACTION_TICKS);
         NihilityVisualEffects.followerProjectileGuard(this, protectedAlly, projectile.position());
-        if (level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                projectile.getX(), projectile.getY(), projectile.getZ(), 2, 0.12, 0.12, 0.12, 0.01);
-        }
+
         projectile.discard();
         return true;
     }

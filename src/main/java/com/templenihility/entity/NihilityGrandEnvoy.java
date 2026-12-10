@@ -1,5 +1,7 @@
 package com.templenihility.entity;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.GrandEnvoyActionPolicy;
 import com.templenihility.action.GrandEnvoyDomainService;
@@ -159,7 +161,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
             Vec3 spawn = getEyePosition().add(side.scale(sign * 1.35)).add(fwd.scale(0.6));
             VoidSpellEntity shield = VoidSpellEntity.createAegisShield(level, this, target, spawn, sign, dmg);
             level.addFreshEntity(shield);
-            level.sendParticles(ModParticles.CHAOS_GLINT.get(), spawn.x, spawn.y, spawn.z, 8, 0.25, 0.35, 0.25, 0.06);
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DEFLECT_PLANE, spawn.x, spawn.y, spawn.z, spawn.x + fwd.x, spawn.y + fwd.y, spawn.z + fwd.z, 1.0F, 12, (byte) 0);
         }
         level.playSound(null, getX(), getY(), getZ(),
             SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.05F, 0.72F);

@@ -1,5 +1,7 @@
 package com.templenihility.item;
 
+import com.templenihility.world.NihilityVisualEffects;
+import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.client.SpatialDistortionPolicy;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.VoidPower;
@@ -54,6 +56,7 @@ public class CollapseSigilItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
+            PlayerWeaponActions.notifyClientSkillStart(player, hand, "ARTIFACT_CAST");
             return InteractionResult.SUCCESS;
         }
 
@@ -108,10 +111,7 @@ public class CollapseSigilItem extends Item {
             hitCount++;
         }
 
-        serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-            center.x, center.y + 0.5, center.z, 6, 0.7, 0.4, 0.7, 0.0);
-        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            center.x, center.y + 0.2, center.z, 5, 0.9, 0.3, 0.9, 0.01);
+        NihilityVisualEffects.saintCollapse(serverLevel, center, BossProgressionPolicy.COLLAPSE_SIGIL_START_RADIUS);
         serverLevel.playSound(null, center.x, center.y, center.z,
             ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 1.0F, overdraft ? 0.82F : 0.98F);
 

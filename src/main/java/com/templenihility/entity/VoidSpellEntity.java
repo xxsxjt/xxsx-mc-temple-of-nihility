@@ -2,6 +2,9 @@ package com.templenihility.entity;
 
 import com.templenihility.init.ModEntities;
 import com.templenihility.init.ModParticles;
+import com.templenihility.network.LineVfxPayload;
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.world.NihilityVisualEffects;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -338,14 +341,11 @@ public class VoidSpellEntity extends Entity {
                 if (owner instanceof NihilitySaint saint) {
                     saint.onSpellHitTarget(victim, 1);
                 }
-                level.sendParticles(ModParticles.NIHILITY_SHARD.get(),
-                    victim.getX(), victim.getY() + victim.getBbHeight() * 0.5, victim.getZ(),
-                    10, 0.35, 0.35, 0.35, 0.09);
+                NihilityVisualEffects.spellImpact(level, victim.position().add(0.0, victim.getBbHeight() * 0.5, 0.0), 1.15F);
             }
         }
         if (tickCount % 2 == 0) {
-            level.sendParticles(ModParticles.NIHILITY_MOTE.get(), next.x, next.y, next.z,
-                3, 0.14, 0.14, 0.14, 0.02);
+            NihilityVisualEffects.spellTrail(level, pos, next, 0.55F, (byte) 0);
         }
     }
 
@@ -377,16 +377,14 @@ public class VoidSpellEntity extends Entity {
                     saint.onSpellHitTarget(victim, 1);
                 }
             }
-            level.sendParticles(ModParticles.NIHILITY_SHARD.get(),
-                next.x, next.y, next.z, 8, 0.22, 0.22, 0.22, 0.08);
+            NihilityVisualEffects.spellImpact(level, next, 0.72F);
             level.playSound(null, next.x, next.y, next.z,
                 SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 0.65F, 1.45F);
             discard();
             return;
         }
         if (tickCount % 2 == 0) {
-            level.sendParticles(ModParticles.NIHILITY_MOTE.get(), next.x, next.y, next.z,
-                2, 0.06, 0.06, 0.06, 0.01);
+            NihilityVisualEffects.spellTrail(level, pos, next, 0.32F, (byte) 1);
         }
     }
 
@@ -415,16 +413,14 @@ public class VoidSpellEntity extends Entity {
             if (owner.dealVoidStrike(level, victim, baseDamage, erosionMultiplier, true)) {
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 0, false, false));
             }
-            level.sendParticles(ModParticles.NIHILITY_SHARD.get(),
-                next.x, next.y, next.z, 10, 0.25, 0.25, 0.25, 0.09);
+            NihilityVisualEffects.spellImpact(level, next, 0.85F);
             level.playSound(null, next.x, next.y, next.z,
                 SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 0.7F, 1.25F);
             discard();
             return;
         }
         if (tickCount % 2 == 0) {
-            level.sendParticles(ModParticles.NIHILITY_MOTE.get(), next.x, next.y, next.z,
-                2, 0.08, 0.08, 0.08, 0.02);
+            NihilityVisualEffects.spellTrail(level, pos, next, 0.38F, (byte) 0);
         }
     }
 
@@ -434,10 +430,8 @@ public class VoidSpellEntity extends Entity {
             // Telegraph phase: hovering runic monolith hums & draws cyan lock-on beam to clamp center!
             if (tickCount % 2 == 0) {
                 Vec3 beam = groundTarget.subtract(pos);
-                for (int i = 1; i <= 4; i++) {
-                    Vec3 p = pos.add(beam.scale(i / 4.0));
-                    level.sendParticles(ModParticles.NIHILITY_MOTE.get(), p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.0);
-                }
+                NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_TELEGRAPH,
+                    pos.x, pos.y, pos.z, pos.x + beam.x, pos.y + beam.y, pos.z + beam.z, 0.45F, 6, (byte) 0);
             }
             return;
         }
@@ -463,15 +457,14 @@ public class VoidSpellEntity extends Entity {
                 hitEntityIds.add(victim.getId());
                 if (owner.dealVoidStrike(level, victim, baseDamage, erosionMultiplier, true)) {
                     victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1, false, false));
-                    level.sendParticles(ModParticles.NIHILITY_SHARD.get(),
-                        victim.getX(), victim.getY() + victim.getBbHeight() * 0.5, victim.getZ(),
-                        12, 0.35, 0.45, 0.35, 0.12);
+                    NihilityVisualEffects.spellImpact(level, victim.position().add(0.0, victim.getBbHeight() * 0.5, 0.0), 1.05F);
                     level.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
                         SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.55F, 1.55F);
                 }
             }
-            level.sendParticles(ModParticles.NIHILITY_MOTE.get(), next.x, next.y, next.z,
-                4, 0.15, 0.28, 0.15, 0.03);
+            if (tickCount % 2 == 0) {
+                NihilityVisualEffects.spellTrail(level, pos, next, 0.65F, (byte) 2);
+            }
         } else {
             // Return smoothly back to Envoy's flanks
             if (!isReturning()) {
@@ -533,14 +526,13 @@ public class VoidSpellEntity extends Entity {
                         victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1, false, false));
                     }
                 }
-                level.sendParticles(ModParticles.CHAOS_GLINT.get(), next.x, next.y, next.z, 14, 0.65, 0.45, 0.65, 0.08);
-                level.sendParticles(ModParticles.NIHILITY_SHARD.get(), next.x, next.y, next.z, 12, 0.55, 0.45, 0.55, 0.1);
+                NihilityVisualEffects.spellImpact(level, next, 1.45F);
                 level.playSound(null, next.x, next.y, next.z,
                     SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 1.1F, 0.72F);
                 entityData.set(DATA_RETURNING, true);
             }
             if (tickCount % 2 == 0) {
-                level.sendParticles(ModParticles.CHAOS_GLINT.get(), next.x, next.y, next.z, 2, 0.14, 0.22, 0.14, 0.02);
+                NihilityVisualEffects.spellTrail(level, pos, next, 0.52F, (byte) 0);
             }
         } else {
             if (!isReturning()) {
@@ -558,26 +550,17 @@ public class VoidSpellEntity extends Entity {
             setDeltaMovement(retVel);
             updateRotationFromMotion(retVel);
             if (tickCount % 3 == 0) {
-                level.sendParticles(ModParticles.NIHILITY_MOTE.get(), getX(), getY(), getZ(), 2, 0.1, 0.15, 0.1, 0.01);
+                NihilityVisualEffects.spellTrail(level, pos, pos.add(retVel), 0.40F, (byte) 0);
             }
         }
     }
 
     private void tickJudgmentLance(ServerLevel level, NihilityCreature owner) {
         if (tickCount < 14) {
-            double radius = 3.1;
-            int pts = 14;
-            double rot = tickCount * 0.22;
-            for (int i = 0; i < pts; i++) {
-                double a = rot + (i * Math.PI * 2.0 / pts);
-                double rx = groundTarget.x + Math.cos(a) * radius;
-                double rz = groundTarget.z + Math.sin(a) * radius;
-                level.sendParticles(i % 2 == 0 ? ModParticles.CHAOS_GLINT.get() : ModParticles.NIHILITY_MOTE.get(),
-                    rx, groundTarget.y + 0.14, rz, 1, 0.0, 0.02, 0.0, 0.0);
-            }
-            for (double y = 0.5; y <= 13.0; y += 2.2) {
-                level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-                    groundTarget.x, groundTarget.y + y, groundTarget.z, 1, 0.05, 0.0, 0.05, 0.0);
+            if (tickCount % 6 == 0) {
+                NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_TELEGRAPH,
+                    groundTarget.x, groundTarget.y + 0.15, groundTarget.z,
+                    groundTarget.x, groundTarget.y + 14.0, groundTarget.z, 3.1F, 9, (byte) 0);
             }
             return;
         }
@@ -595,8 +578,8 @@ public class VoidSpellEntity extends Entity {
                 detonateJudgmentLance(level, owner);
             } else {
                 setPos(groundTarget.x, nextY, groundTarget.z);
-                level.sendParticles(ModParticles.CHAOS_GLINT.get(),
-                    groundTarget.x, nextY, groundTarget.z, 5, 0.15, 0.4, 0.15, 0.04);
+                NihilityVisualEffects.spellTrail(level, new Vec3(groundTarget.x, nextY + 1.8, groundTarget.z),
+                    new Vec3(groundTarget.x, nextY, groundTarget.z), 0.75F, (byte) 1);
             }
         }
     }
@@ -616,12 +599,12 @@ public class VoidSpellEntity extends Entity {
             }
             victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 55, 1, false, false));
         }
-        for (double y = 0.2; y <= 11.0; y += 0.65) {
-            level.sendParticles(ModParticles.CHAOS_GLINT.get(),
-                groundTarget.x, groundTarget.y + y, groundTarget.z, 3, 0.28, 0.12, 0.28, 0.03);
-            level.sendParticles(ModParticles.NIHILITY_SHARD.get(),
-                groundTarget.x, groundTarget.y + y, groundTarget.z, 2, 0.35, 0.12, 0.35, 0.05);
-        }
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_RESOLVE,
+            groundTarget.x, groundTarget.y + 12.0, groundTarget.z,
+            groundTarget.x, groundTarget.y + 0.1, groundTarget.z, 1.45F, 18, (byte) 1);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
+            groundTarget.x, groundTarget.y + 0.2, groundTarget.z,
+            groundTarget.x, groundTarget.y + 0.2, groundTarget.z, 2.6F, 16, (byte) 0);
         level.playSound(null, groundTarget.x, groundTarget.y, groundTarget.z,
             SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.95F, 1.25F);
     }

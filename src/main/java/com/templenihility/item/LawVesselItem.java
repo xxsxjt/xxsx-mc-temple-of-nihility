@@ -1,5 +1,8 @@
 package com.templenihility.item;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
+import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.init.ModItems;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
@@ -29,6 +32,7 @@ public class LawVesselItem extends NihilityTooltipItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide()) {
+            PlayerWeaponActions.notifyClientSkillStart(player, hand, "ARTIFACT_CAST");
             return InteractionResult.SUCCESS;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
@@ -47,10 +51,12 @@ public class LawVesselItem extends NihilityTooltipItem {
                 player.getCooldowns().addCooldown(stack, 20);
                 serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
                     ModSounds.ALTAR_STRIPPING_COMPLETE.get(), SoundSource.PLAYERS, 0.85F, 1.25F);
-                serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                    player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.45, 0.45, 0.45, 0.01);
-                serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                    player.getX(), player.getY() + 1.0, player.getZ(), 4, 0.3, 0.2, 0.3, 0.01);
+                NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+                    player.getX(), player.getY() + 1.0, player.getZ(),
+                    player.getX(), player.getY() + 1.0, player.getZ(), 1.65F, 22, (byte) 0);
+                NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_RELEASE,
+                    player.getX(), player.getY() + 1.0, player.getZ(),
+                    player.getX(), player.getY() + 1.0, player.getZ(), 1.35F, 16, (byte) 0);
                 player.sendOverlayMessage(Component.translatable("message.templenihility.stasis_imprint_success"));
                 return InteractionResult.SUCCESS;
             }

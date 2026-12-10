@@ -1,5 +1,6 @@
 package com.templenihility.entity;
 
+import com.templenihility.network.LineVfxPayload;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.CreatureActionPolicy.Phase;
 import com.templenihility.action.SaintActionPolicy;
@@ -252,14 +253,7 @@ public class NihilitySaint extends NihilityCreature {
                 com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE);
             level.playSound(null, getX(), getY(), getZ(),
                 ModSounds.BOSS_DOMAIN_SHIFT.get(), SoundSource.HOSTILE, 1.25F, 0.88F);
-            for (int i = 0; i < 12; i++) {
-                double a = (Math.PI * 2.0 * i) / 12.0;
-                level.sendParticles(ModParticles.VOID_SLASH.get(),
-                    getX() + Math.cos(a) * 3.2, getY() + 1.4, getZ() + Math.sin(a) * 3.2,
-                    1, 0.0, 0.0, 0.0, 0.0);
-            }
-            level.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                getX(), getY() + 1.8, getZ(), 6, 1.4, 0.8, 1.4, 0.0);
+            NihilityVisualEffects.saintCollapse(level, position().add(0.0, 1.4, 0.0), SaintPhase2Policy.COLLAPSE_STASIS_RADIUS);
             Component collapseMsg = Component.translatable("message.templenihility.saint_phase2_collapse");
             for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(28.0))) {
                 nearby.sendOverlayMessage(collapseMsg);
@@ -271,16 +265,9 @@ public class NihilitySaint extends NihilityCreature {
         }
         if (isSwordLiberation() && tickCount % SaintPhase2Policy.SPATIAL_SHEAR_INTERVAL_TICKS == 0) {
             // Colorless orthogonal spatial-shear plane markers around the collapsed Saint
-            double shearAngle = (tickCount * 0.17) % (Math.PI * 2.0);
-            for (int k = -1; k <= 1; k += 2) {
-                level.sendParticles(ModParticles.VOID_SLASH.get(),
-                    getX() + Math.cos(shearAngle) * 2.6 * k,
-                    getY() + 1.5 + 0.5 * k,
-                    getZ() + Math.sin(shearAngle) * 2.6 * k,
-                    1, 0.0, 0.0, 0.0, 0.0);
-            }
-            level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                getX(), getY() + 1.7, getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_RIFT_SLASH,
+                getX(), getY() + 1.6, getZ(), getX(), getY() + 1.6, getZ(),
+                3.0F, 14, (byte) (tickCount & 7));
         }
         if (SaintPhase2Policy.shouldPulsePhase2Collapse(tickCount, isSwordLiberation(), combatActive)) {
             VoidStasisManager.addTimedZone(level, position().add(0.0, 1.0, 0.0),
@@ -288,8 +275,9 @@ public class NihilitySaint extends NihilityCreature {
                 com.templenihility.client.SpatialDistortionPolicy.KIND_COLLAPSE);
             level.playSound(null, getX(), getY(), getZ(),
                 ModSounds.VOID_COLLAPSE.get(), SoundSource.HOSTILE, 0.95F, 0.90F);
-            level.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                getX(), getY() + 1.6, getZ(), 4, 1.2, 0.6, 1.2, 0.0);
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+                getX(), getY() + 1.4, getZ(), getX(), getY() + 1.4, getZ(),
+                (float) SaintPhase2Policy.PHASE2_PULSE_RADIUS, 18, (byte) 1);
         }
 
         // Sync Twin Swords physical recall timer
@@ -308,9 +296,9 @@ public class NihilitySaint extends NihilityCreature {
         if (shield > 0) {
             int nextShield = shield - 1;
             entityData.set(DATA_WING_SHIELD_TICKS, nextShield);
-            if (tickCount % 3 == 0) {
-                level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-                    getX(), getY() + 1.3, getZ(), 2, 0.55, 0.55, 0.55, 0.02);
+            if (tickCount % 8 == 0) {
+                NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                    getX(), getY() + 1.4, getZ(), getX(), getY() + 1.4, getZ(), 1.55F, 10, (byte) 0);
             }
             if (nextShield == 0) {
                 releaseRefractedWingCounter(level);
@@ -401,8 +389,10 @@ public class NihilitySaint extends NihilityCreature {
         VoidSpellEntity feather = VoidSpellEntity.createWingFeather(
             level, this, target, spawnPos, fanVelocity, baseDmg);
         level.addFreshEntity(feather);
-        level.sendParticles(ModParticles.NIHILITY_MOTE.get(),
-            spawnPos.x, spawnPos.y, spawnPos.z, 4, 0.12, 0.12, 0.12, 0.03);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
+            spawnPos.x, spawnPos.y, spawnPos.z,
+            spawnPos.x + fanVelocity.x * 1.4, spawnPos.y + fanVelocity.y * 1.4, spawnPos.z + fanVelocity.z * 1.4,
+            0.75F, 8, (byte) 0);
         level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
             SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 0.45F, 1.55F + tierSlot * 0.12F);
     }
@@ -414,8 +404,8 @@ public class NihilitySaint extends NihilityCreature {
         nextWingShieldGameTime = gameTime + 240L;
         level.playSound(null, getX(), getY(), getZ(),
             SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 1.1F, 0.72F);
-        level.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            getX(), getY() + 1.3, getZ(), 14, 0.65, 0.65, 0.65, 0.04);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+            getX(), getY() + 1.4, getZ(), getX(), getY() + 1.4, getZ(), 1.85F, 16, (byte) 0);
     }
 
     private void releaseRefractedWingCounter(ServerLevel level) {

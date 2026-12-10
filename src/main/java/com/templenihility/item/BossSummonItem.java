@@ -1,5 +1,6 @@
 package com.templenihility.item;
 
+import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.blockentity.NihilityAltarBlockEntity;
 import com.templenihility.client.SpatialDistortionPolicy;
 import com.templenihility.effect.CombatFeedbackPolicy;
@@ -95,6 +96,7 @@ public class BossSummonItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
+            PlayerWeaponActions.notifyClientSkillStart(player, hand, "ARTIFACT_CAST");
             return InteractionResult.SUCCESS;
         }
         double checkRadius = BossProgressionPolicy.duplicateCheckRadius(targetBoss.saint);
@@ -173,8 +175,7 @@ public class BossSummonItem extends Item {
             domeKind
         );
         NihilityVisualEffects.bossSummonRitual(serverLevel, spawnCenter, targetBoss.saint);
-        serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-            spawnCenter.x, spawnCenter.y + 1.4, spawnCenter.z, 4, 0.6, 0.4, 0.6, 0.0);
+
         serverLevel.playSound(null, spawnCenter.x, spawnCenter.y, spawnCenter.z,
             ModSounds.BOSS_DOMAIN_SHIFT.get(),
             SoundSource.HOSTILE, 1.15F, targetBoss.saint ? 0.85F : 1.05F);
