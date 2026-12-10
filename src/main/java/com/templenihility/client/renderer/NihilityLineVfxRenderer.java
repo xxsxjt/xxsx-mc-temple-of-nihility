@@ -6,21 +6,22 @@ import com.templenihility.client.ClientLineVfxState;
 import com.templenihility.client.ClientLineVfxState.ActiveBurst;
 import com.templenihility.network.LineVfxPayload;
 import java.util.List;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
- * Renders pure-Nihility 3D geometric erasure lines (bleached silver-white, pale ash, and hairline dark shadow)
- * for weapon skills, backstab vectors, thrust lances, crescent arcs, stasis damage banking, and boss summons.
+ * Unified pure-Nihility 3D geometric erasure renderer (strictly achromatic: bleached paper-white,
+ * cold graphite-ash, negative-space ink). Every weapon skill, boss attack, spell vector, stasis
+ * lock frame, stacked banked cut, deflect plane, and artifact pulse shares one cohesive visual language.
  */
 public final class NihilityLineVfxRenderer {
-    // Strictly achromatic "Nihility" palette (bleached pale paper-white, cold ash, hairline erasure ink)
-    private static final int PALE_R = 238, PALE_G = 241, PALE_B = 245;
-    private static final int ASH_R = 186, ASH_G = 192, ASH_B = 200;
-    private static final int INK_R = 28, INK_G = 31, INK_B = 36;
+    // Pure Nihility achromatic palette: bleached white, cold silver-ash, sharp negative-space ink
+    private static final int PALE_R = 242, PALE_G = 245, PALE_B = 249;
+    private static final int ASH_R  = 188, ASH_G  = 194, ASH_B  = 202;
+    private static final int INK_R  =  24, INK_G  =  27, INK_B  =  32;
 
     private NihilityLineVfxRenderer() {
     }
@@ -47,340 +48,466 @@ public final class NihilityLineVfxRenderer {
             double midX = (b.x0() + b.x1()) * 0.5 - camPos.x;
             double midY = (b.y0() + b.y1()) * 0.5 - camPos.y;
             double midZ = (b.z0() + b.z1()) * 0.5 - camPos.z;
-            if (midX * midX + midY * midY + midZ * midZ > 84.0 * 84.0) {
+            if (midX * midX + midY * midY + midZ * midZ > 92.0 * 92.0) {
                 continue;
             }
 
-            // Crisp fast-appear, clean linear-quartic fade out ("erasure into silence")
-            float alphaFactor = (1.0F - progress) * (1.0F - progress * 0.45F);
-            int primaryA = Math.max(12, Math.min(245, Math.round(240.0F * alphaFactor)));
-            int secondaryA = Math.max(8, Math.min(200, Math.round(175.0F * alphaFactor)));
-            int inkA = Math.max(8, Math.min(180, Math.round(150.0F * alphaFactor)));
+            // Sharp instant onset, clean erasure fade
+            float alphaFactor = b.kind() == LineVfxPayload.KIND_STASIS_CUT || b.kind() == LineVfxPayload.KIND_STASIS_LOCK_BOX
+                ? (1.0F - progress * progress * 0.65F)
+                : (1.0F - progress) * (1.0F - progress * 0.42F);
+            int pA = clampAlpha(244.0F * alphaFactor);
+            int sA = clampAlpha(178.0F * alphaFactor);
+            int iA = clampAlpha(156.0F * alphaFactor);
 
             Vec3 p0 = new Vec3(b.x0() - camPos.x, b.y0() - camPos.y, b.z0() - camPos.z);
             Vec3 p1 = new Vec3(b.x1() - camPos.x, b.y1() - camPos.y, b.z1() - camPos.z);
 
-            collector.order(4).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
+            collector.order(4).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, c) -> {
                 switch (b.kind()) {
                     case LineVfxPayload.KIND_DAGGER_BACKSTAB ->
-                        renderDaggerBackstab(pose, consumer, p0, p1, b.radius(), progress, primaryA, secondaryA, inkA);
+                        renderDaggerBackstab(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
                     case LineVfxPayload.KIND_DAGGER_DASH ->
-                        renderDaggerDash(pose, consumer, p0, p1, b.radius(), progress, primaryA, secondaryA, inkA);
+                        renderDaggerDash(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
                     case LineVfxPayload.KIND_SWORD_THRUST ->
-                        renderSwordThrust(pose, consumer, p0, p1, b.radius(), progress, primaryA, secondaryA, inkA);
+                        renderSwordThrust(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
                     case LineVfxPayload.KIND_SWORD_CRESCENT ->
-                        renderSwordCrescent(pose, consumer, p0, p1, b.radius(), b.variant(), progress, primaryA, secondaryA, inkA);
+                        renderSwordCrescent(pose, c, p0, p1, b.radius(), progress, b.variant(), pA, sA, iA);
                     case LineVfxPayload.KIND_GREATSWORD_CLEAVE ->
-                        renderGreatswordCleave(pose, consumer, p0, p1, b.radius(), b.variant(), progress, primaryA, secondaryA, inkA);
+                        renderGreatswordCleave(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
                     case LineVfxPayload.KIND_RIFT_SLASH ->
-                        renderRiftSlash(pose, consumer, p0, p1, b.radius(), b.variant(), progress, primaryA, secondaryA, inkA);
+                        renderRiftSlash(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
                     case LineVfxPayload.KIND_STASIS_CUT ->
-                        renderStasisCut(pose, consumer, p0, b.radius(), progress, primaryA, secondaryA, inkA);
+                        renderStasisCut(pose, c, p0, b.radius(), progress, b.variant(), pA, sA, iA);
                     case LineVfxPayload.KIND_STASIS_RELEASE ->
-                        renderStasisRelease(pose, consumer, p0, b.radius(), progress, primaryA, secondaryA, inkA);
+                        renderStasisRelease(pose, c, p0, b.radius(), progress, pA, sA, iA);
                     case LineVfxPayload.KIND_SUMMON_RITUAL ->
-                        renderSummonRitual(pose, consumer, p0, b.radius(), b.variant(), progress, primaryA, secondaryA, inkA);
-                    default ->
-                        renderStasisCut(pose, consumer, p0, b.radius(), progress, primaryA, secondaryA, inkA);
+                        renderSummonRitual(pose, c, p0, p1, b.radius(), progress, b.variant(), pA, sA, iA);
+                    case LineVfxPayload.KIND_AXE_SHATTER ->
+                        renderAxeShatter(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
+                    case LineVfxPayload.KIND_ZERO_EXECUTE ->
+                        renderZeroExecute(pose, c, p0, b.radius(), progress, pA, sA, iA);
+                    case LineVfxPayload.KIND_BOSS_BEAM_TELEGRAPH ->
+                        renderBossBeamTelegraph(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
+                    case LineVfxPayload.KIND_BOSS_BEAM_RESOLVE ->
+                        renderBossBeamResolve(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
+                    case LineVfxPayload.KIND_SPATIAL_SEAL_RING ->
+                        renderSpatialSealRing(pose, c, p0, b.radius(), progress, b.variant(), pA, sA, iA);
+                    case LineVfxPayload.KIND_DEFLECT_PLANE ->
+                        renderDeflectPlane(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
+                    case LineVfxPayload.KIND_STASIS_LOCK_BOX ->
+                        renderStasisLockBox(pose, c, p0, p1, b.radius(), progress, pA, sA, iA);
+                    case LineVfxPayload.KIND_SPELL_TRAIL ->
+                        renderSpellTrail(pose, c, p0, p1, b.radius(), progress, b.variant(), pA, sA, iA);
+                    case LineVfxPayload.KIND_ARTIFACT_PULSE ->
+                        renderArtifactPulse(pose, c, p0, p1, b.radius(), progress, b.variant(), pA, sA, iA);
+                    default -> {}
                 }
             });
         }
     }
 
-    /** Dagger Auto-Lock Backstab: dashed shadow-warp line + sharp X laceration + vanishing zero-ring at target back. */
     private static void renderDaggerBackstab(PoseStack.Pose pose, VertexConsumer c,
-                                             Vec3 start, Vec3 targetBack, float radius, float t,
-                                             int a1, int a2, int aInk) {
-        Vec3 delta = targetBack.subtract(start);
-        double len = delta.length();
-        Vec3 dir = len > 1e-4 ? delta.scale(1.0 / len) : new Vec3(0, 0, 1);
-        Vec3 right = perpRight(dir);
-        Vec3 up = right.cross(dir).normalize();
-
-        // 1) Broken vanishing dash trace from origin to behind target
-        int dashes = Math.max(4, Math.min(12, (int) Math.ceil(len * 1.6)));
-        for (int i = 0; i < dashes; i++) {
-            double f0 = (i + t * 0.25) / dashes;
-            double f1 = Math.min(1.0, f0 + 0.45 / dashes);
-            if (f0 >= 1.0) continue;
-            Vec3 s0 = start.add(delta.scale(f0));
-            Vec3 s1 = start.add(delta.scale(f1));
-            emitLine(pose, c, s0, s1, ASH_R, ASH_G, ASH_B, a2, 1.4F);
-            // Offset hairline dark shadow ribbon
-            Vec3 off = up.scale(0.08);
-            emitLine(pose, c, s0.add(off), s1.add(off), INK_R, INK_G, INK_B, aInk, 1.0F);
-        }
-
-        // 2) Sharp expanding X cross-cut right across the backstabbed target
-        double cutLen = radius * (0.85 + 0.55 * easeOutExpo(t));
-        Vec3 d1 = right.scale(cutLen).add(up.scale(cutLen * 0.72));
-        Vec3 d2 = right.scale(cutLen).subtract(up.scale(cutLen * 0.72));
-        emitLine(pose, c, targetBack.subtract(d1), targetBack.add(d1), PALE_R, PALE_G, PALE_B, a1, 2.8F);
-        emitLine(pose, c, targetBack.subtract(d2), targetBack.add(d2), PALE_R, PALE_G, PALE_B, a1, 2.4F);
-        // Hairline dark counter-edge right beside the pale cut for unmistakable Nihility contrast
-        Vec3 micro = dir.scale(0.05);
-        emitLine(pose, c, targetBack.subtract(d1).add(micro), targetBack.add(d1).add(micro), INK_R, INK_G, INK_B, aInk, 1.4F);
-
-        // 3) Crisp hollow zero-ring (∅) + erasure square frame around the wound
-        double ringR = radius * (0.55 + 0.35 * t);
-        emitOrientedRing(pose, c, targetBack, right, up, ringR, 20, PALE_R, PALE_G, PALE_B, a2, 1.5F);
-        emitDiamondFrame(pose, c, targetBack, right, up, ringR * 1.18, ASH_R, ASH_G, ASH_B, a2, 1.1F);
+                                             Vec3 from, Vec3 target, float radius, float progress,
+                                             int pA, int sA, int iA) {
+        Vec3 dir = safeNorm(target.subtract(from));
+        Vec3 right = safePerp(dir);
+        Vec3 up = dir.cross(right).normalize();
+        double s = radius * (0.90 + progress * 0.45);
+        // Bleached precision X-excision carved across target's spine
+        seg(pose, c, target.add(right.scale(-s)).add(up.scale(-s * 0.72)),
+            target.add(right.scale(s)).add(up.scale(s * 0.72)), PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, target.add(right.scale(-s)).add(up.scale(s * 0.72)),
+            target.add(right.scale(s)).add(up.scale(-s * 0.72)), PALE_R, PALE_G, PALE_B, pA);
+        // Parallel negative-space shadow cut offset slightly behind
+        Vec3 off = dir.scale(-0.08);
+        seg(pose, c, target.add(off).add(right.scale(-s * 0.85)).add(up.scale(-s * 0.62)),
+            target.add(off).add(right.scale(s * 0.85)).add(up.scale(s * 0.62)), INK_R, INK_G, INK_B, iA);
+        // Thrust vector & caliper diamond around strike point
+        seg(pose, c, from, target.add(dir.scale(0.55)), ASH_R, ASH_G, ASH_B, sA);
+        diamond(pose, c, target, right, up, s * 0.48, ASH_R, ASH_G, ASH_B, sA);
     }
 
-    /** Free 3D Dagger Blink Dash: thin vector trajectory + 2 vanishing gate frames. */
     private static void renderDaggerDash(PoseStack.Pose pose, VertexConsumer c,
-                                         Vec3 start, Vec3 end, float radius, float t,
-                                         int a1, int a2, int aInk) {
-        Vec3 delta = end.subtract(start);
-        double len = delta.length();
-        Vec3 dir = len > 1e-4 ? delta.scale(1.0 / len) : new Vec3(0, 0, 1);
-        Vec3 right = perpRight(dir);
-        Vec3 up = right.cross(dir).normalize();
-
-        emitLine(pose, c, start, end, PALE_R, PALE_G, PALE_B, a1, 1.9F);
-        emitLine(pose, c, start.add(up.scale(0.14)), end.add(up.scale(0.14)), ASH_R, ASH_G, ASH_B, a2, 1.1F);
-        emitLine(pose, c, start.subtract(up.scale(0.14)), end.subtract(up.scale(0.14)), INK_R, INK_G, INK_B, aInk, 1.1F);
-
-        double gateR = radius * (0.65 - 0.25 * t);
-        emitDiamondFrame(pose, c, start.add(delta.scale(0.15)), right, up, gateR, ASH_R, ASH_G, ASH_B, a2, 1.3F);
-        emitDiamondFrame(pose, c, start.add(delta.scale(0.85)), right, up, gateR * 0.78, PALE_R, PALE_G, PALE_B, a1, 1.6F);
+                                         Vec3 p0, Vec3 p1, float radius, float progress,
+                                         int pA, int sA, int iA) {
+        Vec3 delta = p1.subtract(p0);
+        Vec3 dir = safeNorm(delta);
+        Vec3 right = safePerp(dir);
+        Vec3 up = dir.cross(right).normalize();
+        double w = Math.max(0.22, radius * 0.42) * (1.0 - progress * 0.55);
+        // Cropped space-fold triple hairline ribbon
+        seg(pose, c, p0, p1, PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, p0.add(right.scale(w)), p1.add(right.scale(w * 0.4)), ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, p0.add(right.scale(-w)), p1.add(right.scale(-w * 0.4)), INK_R, INK_G, INK_B, iA);
+        // Start/end coordinate ticks (pure Nihility excision markers)
+        double tick = w * 1.1;
+        seg(pose, c, p0.add(up.scale(-tick)), p0.add(up.scale(tick)), ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, p1.add(up.scale(-tick)), p1.add(up.scale(tick)), PALE_R, PALE_G, PALE_B, pA);
     }
 
-    /** Blade of Zero 3D Piercing Thrust: multi-strand lance beam + 3 shrinking spatial cut-plane diamonds. */
     private static void renderSwordThrust(PoseStack.Pose pose, VertexConsumer c,
-                                          Vec3 start, Vec3 end, float radius, float t,
-                                          int a1, int a2, int aInk) {
-        Vec3 delta = end.subtract(start);
-        double len = delta.length();
-        Vec3 dir = len > 1e-4 ? delta.scale(1.0 / len) : new Vec3(0, 0, 1);
-        Vec3 right = perpRight(dir);
-        Vec3 up = right.cross(dir).normalize();
-
-        // Central bleached piercing needle + 4 converging shear rails
-        emitLine(pose, c, start, end.add(dir.scale(0.6)), PALE_R, PALE_G, PALE_B, a1, 3.0F);
-        double baseSpread = radius * (0.48 + 0.16 * t);
-        for (int i = 0; i < 4; i++) {
-            double ang = (Math.PI * 0.5 * i) + t * 0.85;
-            Vec3 radial = right.scale(Math.cos(ang)).add(up.scale(Math.sin(ang)));
-            Vec3 r0 = start.add(radial.scale(baseSpread));
-            Vec3 r1 = end.add(radial.scale(baseSpread * 0.16));
-            emitLine(pose, c, r0, r1, i % 2 == 0 ? PALE_R : ASH_R, i % 2 == 0 ? PALE_G : ASH_G, i % 2 == 0 ? PALE_B : ASH_B, a2, 1.5F);
-        }
-        // Dark ink counter-needle slightly offset for crisp readability in daylight
-        emitLine(pose, c, start.subtract(up.scale(0.06)), end.subtract(up.scale(0.06)), INK_R, INK_G, INK_B, aInk, 1.3F);
-
-        // 3 progressive spatial cut-plane diamond rings along the thrust corridor
-        double[] fracs = { 0.22, 0.56, 0.88 };
-        for (int i = 0; i < fracs.length; i++) {
-            Vec3 center = start.add(delta.scale(fracs[i]));
-            double frameR = radius * (0.95 - i * 0.20) * (0.75 + 0.35 * easeOutExpo(t));
-            emitDiamondFrame(pose, c, center, right, up, frameR, PALE_R, PALE_G, PALE_B, a1, 1.9F - i * 0.25F);
-            emitOrientedRing(pose, c, center, right, up, frameR * 0.62, 16, ASH_R, ASH_G, ASH_B, a2, 1.1F);
+                                          Vec3 p0, Vec3 p1, float radius, float progress,
+                                          int pA, int sA, int iA) {
+        Vec3 delta = p1.subtract(p0);
+        Vec3 dir = safeNorm(delta);
+        Vec3 right = safePerp(dir);
+        Vec3 up = dir.cross(right).normalize();
+        // Razor central axis lance + flanking erasure filaments
+        seg(pose, c, p0, p1.add(dir.scale(0.85)), PALE_R, PALE_G, PALE_B, pA);
+        double spread = 0.24 * (1.0 - progress * 0.45);
+        seg(pose, c, p0.add(right.scale(spread)), p1.add(dir.scale(0.55)), ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, p0.add(right.scale(-spread)), p1.add(dir.scale(0.55)), ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, p0.add(up.scale(spread)), p1.add(dir.scale(0.55)), INK_R, INK_G, INK_B, iA);
+        // 3 expanding caliper rings along the thrust vector
+        for (int k = 1; k <= 3; k++) {
+            double t = k * 0.28;
+            Vec3 center = p0.add(delta.scale(t));
+            double r = radius * (0.28 + k * 0.14 + progress * 0.35);
+            ringOnPlane(pose, c, center, right, up, r, 12,
+                k == 3 ? PALE_R : ASH_R, k == 3 ? PALE_G : ASH_G, k == 3 ? PALE_B : ASH_B, sA);
         }
     }
 
-    /** Blade of Zero Charged Crescent Wave: razor-sharp double-chord 3D geometric slash arc. */
     private static void renderSwordCrescent(PoseStack.Pose pose, VertexConsumer c,
-                                            Vec3 center, Vec3 dirPoint, float radius, byte variant, float t,
-                                            int a1, int a2, int aInk) {
-        Vec3 dir = dirPoint.subtract(center);
-        Vec3 fwd = dir.lengthSqr() > 1e-5 ? dir.normalize() : new Vec3(0, 0, 1);
-        Vec3 right = perpRight(fwd);
+                                            Vec3 center, Vec3 tip, float radius, float progress, byte variant,
+                                            int pA, int sA, int iA) {
+        Vec3 fwd = safeNorm(tip.subtract(center));
+        Vec3 right = safePerp(fwd);
         Vec3 up = right.cross(fwd).normalize();
-
-        double tilt = (variant % 2 == 0) ? 0.30 : -0.28;
+        double tilt = (variant % 2 == 0) ? 0.34 : -0.34;
+        double r = radius * (0.95 + progress * 0.25);
         int segs = 16;
         Vec3 prevOuter = null;
         Vec3 prevInner = null;
-        double outerR = radius * (1.0 + 0.14 * t);
-        double innerR = outerR * 0.72;
         for (int i = 0; i <= segs; i++) {
             double u = (i / (double) segs) * 2.0 - 1.0;
-            double ang = u * 1.18;
-            double cosA = Math.cos(ang);
-            double sinA = Math.sin(ang);
-            Vec3 outer = center.add(fwd.scale(cosA * outerR * 0.62))
-                .add(right.scale(sinA * outerR))
-                .add(up.scale(sinA * outerR * tilt));
-            Vec3 inner = center.add(fwd.scale((cosA * innerR * 0.62) - 0.28))
-                .add(right.scale(sinA * innerR * 0.92))
-                .add(up.scale(sinA * innerR * tilt * 0.92));
+            double ang = u * 1.24;
+            double bulge = Math.cos(ang) * r * 0.68;
+            double lat = Math.sin(ang) * r;
+            double vert = lat * tilt;
+            Vec3 outer = center.add(fwd.scale(bulge)).add(right.scale(lat)).add(up.scale(vert));
+            Vec3 inner = center.add(fwd.scale(bulge * 0.56)).add(right.scale(lat * 0.84)).add(up.scale(vert * 0.84));
             if (prevOuter != null) {
-                emitLine(pose, c, prevOuter, outer, PALE_R, PALE_G, PALE_B, a1, 2.6F);
-                emitLine(pose, c, prevInner, inner, ASH_R, ASH_G, ASH_B, a2, 1.4F);
-                if (i % 4 == 0) {
-                    emitLine(pose, c, inner, outer, INK_R, INK_G, INK_B, aInk, 1.1F);
-                }
+                seg(pose, c, prevOuter, outer, PALE_R, PALE_G, PALE_B, pA);
+                seg(pose, c, prevInner, inner, INK_R, INK_G, INK_B, iA);
+            }
+            if (i % 4 == 0) {
+                seg(pose, c, inner, outer, ASH_R, ASH_G, ASH_B, sA);
             }
             prevOuter = outer;
             prevInner = inner;
         }
     }
 
-    /** Greatsword Boundary Break: fan-shaped ground/air spatial fracture lattice + vertical erasure shear walls. */
     private static void renderGreatswordCleave(PoseStack.Pose pose, VertexConsumer c,
-                                               Vec3 origin, Vec3 dirPoint, float radius, byte wave, float t,
-                                               int a1, int a2, int aInk) {
-        Vec3 dir = dirPoint.subtract(origin);
-        Vec3 fwd = new Vec3(dir.x, 0.0, dir.z);
-        fwd = fwd.lengthSqr() > 1e-5 ? fwd.normalize() : new Vec3(0, 0, 1);
+                                               Vec3 center, Vec3 tip, float radius, float progress,
+                                               int pA, int sA, int iA) {
+        Vec3 fwd = safeNorm(new Vec3(tip.x - center.x, 0.0, tip.z - center.z));
         Vec3 right = new Vec3(-fwd.z, 0.0, fwd.x);
-
-        double dist = 2.3 + wave * 2.55;
-        double halfW = radius;
-        int ribs = 7 + wave * 2;
-        Vec3 prevBase = null;
-        Vec3 prevTop = null;
-        double shearH = (1.35 + wave * 0.48) * (1.0 - t * 0.35);
-        for (int i = 0; i <= ribs; i++) {
-            double u = (i / (double) ribs) * 2.0 - 1.0;
-            double fwdOff = dist - (u * u) * (1.05 + wave * 0.25);
-            Vec3 base = origin.add(fwd.scale(fwdOff)).add(right.scale(u * halfW)).add(0.0, 0.12, 0.0);
-            double colH = shearH * (1.0 - Math.abs(u) * 0.45);
-            Vec3 top = base.add(0.0, colH, 0.0);
-            emitLine(pose, c, base, top, PALE_R, PALE_G, PALE_B, a1, 2.1F);
-            emitLine(pose, c, base.add(fwd.scale(0.08)), top.add(fwd.scale(0.08)), INK_R, INK_G, INK_B, aInk, 1.2F);
-            if (prevBase != null) {
-                emitLine(pose, c, prevBase, base, ASH_R, ASH_G, ASH_B, a2, 1.8F);
-                emitLine(pose, c, prevTop, top, PALE_R, PALE_G, PALE_B, a1, 2.2F);
-            }
-            prevBase = base;
-            prevTop = top;
+        double halfW = radius * (0.95 + progress * 0.20);
+        double h = 1.65 * (1.0 - progress * 0.45);
+        // Ground-cleaving negative-space planar frame + fractured ribs
+        Vec3 leftPt = center.add(right.scale(-halfW)).add(fwd.scale(-0.65));
+        Vec3 rightPt = center.add(right.scale(halfW)).add(fwd.scale(-0.65));
+        Vec3 crest = center.add(fwd.scale(1.15));
+        seg(pose, c, leftPt, crest, PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, crest, rightPt, PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, leftPt.add(0, h * 0.6, 0), crest.add(0, h, 0), ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, crest.add(0, h, 0), rightPt.add(0, h * 0.6, 0), ASH_R, ASH_G, ASH_B, sA);
+        for (int k = -2; k <= 2; k++) {
+            double frac = k * 0.42;
+            Vec3 base = center.add(right.scale(frac * halfW)).add(fwd.scale((1.0 - Math.abs(frac)) * 1.1));
+            double ribH = h * (1.0 - Math.abs(frac) * 0.45);
+            seg(pose, c, base, base.add(0, ribH, 0), k == 0 ? PALE_R : INK_R, k == 0 ? PALE_G : INK_G, k == 0 ? PALE_B : INK_B, k == 0 ? pA : iA);
         }
     }
 
-    /** Rift Blade / Axe clean twin-rail horizontal/diagonal geometric cut arc. */
     private static void renderRiftSlash(PoseStack.Pose pose, VertexConsumer c,
-                                        Vec3 origin, Vec3 dirPoint, float radius, byte variant, float t,
-                                        int a1, int a2, int aInk) {
-        Vec3 dir = dirPoint.subtract(origin);
-        Vec3 fwd = dir.lengthSqr() > 1e-5 ? dir.normalize() : new Vec3(0, 0, 1);
-        Vec3 right = perpRight(fwd);
+                                        Vec3 origin, Vec3 tip, float radius, float progress,
+                                        int pA, int sA, int iA) {
+        Vec3 fwd = safeNorm(tip.subtract(origin));
+        Vec3 right = safePerp(fwd);
         Vec3 up = right.cross(fwd).normalize();
-        double tilt = variant == 0 ? 0.22 : -0.35;
-        int segs = 12;
-        Vec3 prevA = null, prevB = null;
+        double r = Math.min(4.2, radius) * (0.85 + progress * 0.25);
+        int segs = 14;
+        Vec3 prev = null;
         for (int i = 0; i <= segs; i++) {
-            double u = (i / (double) segs) * 2.0 - 1.0;
-            double ang = u * 1.15;
-            Vec3 ptA = origin.add(fwd.scale(Math.cos(ang) * radius))
-                .add(right.scale(Math.sin(ang) * radius))
-                .add(up.scale(Math.sin(ang) * radius * tilt));
-            Vec3 ptB = origin.add(fwd.scale(Math.cos(ang) * radius * 0.80))
-                .add(right.scale(Math.sin(ang) * radius * 0.80))
-                .add(up.scale(Math.sin(ang) * radius * tilt * 0.80 + 0.08));
-            if (prevA != null) {
-                emitLine(pose, c, prevA, ptA, PALE_R, PALE_G, PALE_B, a1, 2.3F);
-                emitLine(pose, c, prevB, ptB, ASH_R, ASH_G, ASH_B, a2, 1.3F);
-                if (i == segs / 2) {
-                    emitLine(pose, c, ptB, ptA, INK_R, INK_G, INK_B, aInk, 1.2F);
-                }
+            double ang = ((i / (double) segs) * 2.0 - 1.0) * 1.18;
+            Vec3 pt = origin.add(fwd.scale(Math.cos(ang) * r)).add(right.scale(Math.sin(ang) * r)).add(up.scale(Math.sin(ang) * 0.22));
+            if (prev != null) {
+                seg(pose, c, prev, pt, PALE_R, PALE_G, PALE_B, pA);
+                seg(pose, c, prev.add(0, -0.14, 0), pt.add(0, -0.14, 0), INK_R, INK_G, INK_B, iA);
             }
-            prevA = ptA;
-            prevB = ptB;
+            prev = pt;
         }
+        seg(pose, c, origin, origin.add(fwd.scale(r)), ASH_R, ASH_G, ASH_B, sA);
     }
 
-    /** Crisp vanishing cross-cut & hollow erasure square for hits & banked stasis damage. */
+    /** Persistent 3D fracture slash hovering across a frozen target (or crisp hit cross-cut). */
     private static void renderStasisCut(PoseStack.Pose pose, VertexConsumer c,
-                                        Vec3 center, float radius, float t,
-                                        int a1, int a2, int aInk) {
-        double r = radius * (0.65 + 0.55 * easeOutExpo(t));
-        Vec3 xAxis = new Vec3(1, 0, 0);
-        Vec3 yAxis = new Vec3(0, 1, 0);
-        Vec3 zAxis = new Vec3(0, 0, 1);
-        emitLine(pose, c, center.add(-r, -r * 0.65, 0), center.add(r, r * 0.65, 0), PALE_R, PALE_G, PALE_B, a1, 2.2F);
-        emitLine(pose, c, center.add(0, -r * 0.65, -r), center.add(0, r * 0.65, r), PALE_R, PALE_G, PALE_B, a1, 2.0F);
-        emitLine(pose, c, center.add(-r * 0.85, 0, 0), center.add(r * 0.85, 0, 0), INK_R, INK_G, INK_B, aInk, 1.2F);
-        emitDiamondFrame(pose, c, center, xAxis, zAxis, r * 0.78, ASH_R, ASH_G, ASH_B, a2, 1.4F);
-        emitDiamondFrame(pose, c, center, xAxis, yAxis, r * 0.58, ASH_R, ASH_G, ASH_B, a2, 1.1F);
+                                        Vec3 center, float radius, float progress, byte variant,
+                                        int pA, int sA, int iA) {
+        double angle = (variant & 7) * 0.68 + 0.35;
+        double pitch = ((variant & 3) - 1.5) * 0.42;
+        Vec3 cutDir = new Vec3(Math.cos(angle) * Math.cos(pitch), Math.sin(pitch), Math.sin(angle) * Math.cos(pitch)).normalize();
+        Vec3 perp = safePerp(cutDir);
+        double len = radius * (1.15 + Math.min(0.35, progress * 0.25));
+        // Primary bleached fracture line + micro coordinate ticks at both endpoints
+        Vec3 a = center.add(cutDir.scale(-len));
+        Vec3 b = center.add(cutDir.scale(len));
+        seg(pose, c, a, b, PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, a.add(perp.scale(0.06)), b.add(perp.scale(0.06)), INK_R, INK_G, INK_B, iA);
+        seg(pose, c, a.add(perp.scale(-0.14)), a.add(perp.scale(0.14)), ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, b.add(perp.scale(-0.14)), b.add(perp.scale(0.14)), ASH_R, ASH_G, ASH_B, sA);
     }
 
-    /** Explosive delayed-damage shatter when a Time Stasis entity thaws and receives banked hits at once! */
     private static void renderStasisRelease(PoseStack.Pose pose, VertexConsumer c,
-                                            Vec3 center, float radius, float t,
-                                            int a1, int a2, int aInk) {
-        double r = radius * (0.45 + 1.15 * easeOutExpo(t));
-        emitOrientedRing(pose, c, center, new Vec3(1, 0, 0), new Vec3(0, 0, 1), r, 24, PALE_R, PALE_G, PALE_B, a1, 2.6F);
-        emitOrientedRing(pose, c, center, new Vec3(0.707, 0.707, 0), new Vec3(0, 0, 1), r * 0.82, 20, ASH_R, ASH_G, ASH_B, a2, 1.8F);
-        for (int i = 0; i < 8; i++) {
-            double ang = (Math.PI * 2.0 * i) / 8.0;
-            Vec3 dir = new Vec3(Math.cos(ang), (i % 2 == 0 ? 0.35 : -0.35), Math.sin(ang)).normalize();
-            emitLine(pose, c, center.add(dir.scale(r * 0.35)), center.add(dir.scale(r * 1.25)),
-                i % 2 == 0 ? PALE_R : INK_R, i % 2 == 0 ? PALE_G : INK_G, i % 2 == 0 ? PALE_B : INK_B,
-                i % 2 == 0 ? a1 : aInk, 2.0F);
+                                            Vec3 center, float radius, float progress,
+                                            int pA, int sA, int iA) {
+        double r = radius * (0.45 + progress * 1.45);
+        Vec3 rx = new Vec3(1, 0, 0), ry = new Vec3(0, 1, 0), rz = new Vec3(0, 0, 1);
+        ringOnPlane(pose, c, center, rx, rz, r, 20, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, center, rx, ry, r * 0.78, 16, ASH_R, ASH_G, ASH_B, sA);
+        // Shattered orthogonal erasure crossbars
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3.0 + progress * 0.35;
+            Vec3 d = new Vec3(Math.cos(a), (i % 2 == 0 ? 0.45 : -0.45), Math.sin(a)).normalize();
+            seg(pose, c, center.add(d.scale(r * 0.32)), center.add(d.scale(r * 1.25)),
+                i % 2 == 0 ? PALE_R : INK_R, i % 2 == 0 ? PALE_G : INK_G, i % 2 == 0 ? PALE_B : INK_B, i % 2 == 0 ? pA : iA);
         }
     }
 
-    /** Boss Summon Ritual: rising bleached vertical erasure needles + expanding hollow octagon rings. */
     private static void renderSummonRitual(PoseStack.Pose pose, VertexConsumer c,
-                                           Vec3 base, float radius, byte saintFlag, float t,
-                                           int a1, int a2, int aInk) {
-        double r = radius * (0.35 + 0.80 * easeOutExpo(t));
-        double pillarH = (saintFlag != 0 ? 9.5 : 6.5) * (0.5 + 0.5 * easeOutExpo(t));
-        int sides = 8;
-        for (int i = 0; i < sides; i++) {
-            double a0 = (Math.PI * 2.0 * i) / sides + t * 0.6;
-            double a1Ang = (Math.PI * 2.0 * (i + 1)) / sides + t * 0.6;
-            Vec3 v0 = base.add(Math.cos(a0) * r, 0.15, Math.sin(a0) * r);
-            Vec3 v1 = base.add(Math.cos(a1Ang) * r, 0.15, Math.sin(a1Ang) * r);
-            emitLine(pose, c, v0, v1, PALE_R, PALE_G, PALE_B, a1, 2.4F);
-            emitLine(pose, c, v0, v0.add(0.0, pillarH, 0.0), ASH_R, ASH_G, ASH_B, a2, 1.6F);
-            if (i % 2 == 0) {
-                emitLine(pose, c, v0.add(0.0, pillarH * 0.5, 0.0), base.add(0.0, pillarH * 0.85, 0.0),
-                    INK_R, INK_G, INK_B, aInk, 1.3F);
+                                           Vec3 base, Vec3 top, float radius, float progress, byte variant,
+                                           int pA, int sA, int iA) {
+        Vec3 rx = new Vec3(1, 0, 0), rz = new Vec3(0, 0, 1);
+        double r = radius * (0.85 + Math.sin(progress * Math.PI) * 0.25);
+        ringOnPlane(pose, c, base.add(0, 0.14, 0), rx, rz, r, 24, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, base.add(0, 0.16, 0), rx, rz, r * 0.65, 16, ASH_R, ASH_G, ASH_B, sA);
+        double h = Math.max(2.5, top.y - base.y);
+        double curY = base.y + h * (1.0 - progress * 0.35);
+        ringOnPlane(pose, c, new Vec3(base.x, curY, base.z), rx, rz, r * (1.0 - progress * 0.45), 16, PALE_R, PALE_G, PALE_B, sA);
+        // 4 cardinal excision pillars + inner empty-set slash
+        for (int i = 0; i < 4; i++) {
+            double a = i * Math.PI * 0.5 + progress * (variant > 0 ? 0.9 : 0.45);
+            Vec3 foot = base.add(Math.cos(a) * r, 0.12, Math.sin(a) * r);
+            seg(pose, c, foot, foot.add(0, h * (1.0 - progress * 0.3), 0),
+                i % 2 == 0 ? PALE_R : INK_R, i % 2 == 0 ? PALE_G : INK_G, i % 2 == 0 ? PALE_B : INK_B, i % 2 == 0 ? pA : iA);
+        }
+        seg(pose, c, base.add(-r, 0.18, -r), base.add(r, 0.18, r), PALE_R, PALE_G, PALE_B, pA);
+    }
+
+    private static void renderAxeShatter(PoseStack.Pose pose, VertexConsumer c,
+                                         Vec3 origin, Vec3 tip, float radius, float progress,
+                                         int pA, int sA, int iA) {
+        Vec3 fwd = safeNorm(new Vec3(tip.x - origin.x, 0.0, tip.z - origin.z));
+        Vec3 right = new Vec3(-fwd.z, 0.0, fwd.x);
+        double reach = Math.max(2.4, radius) * (0.75 + progress * 0.35);
+        // Vertical splitting plane + radiating ground fault spokes
+        seg(pose, c, origin.add(0, 1.8 * (1.0 - progress * 0.6), 0), origin.add(fwd.scale(reach)), PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, origin, origin.add(fwd.scale(reach)), INK_R, INK_G, INK_B, iA);
+        for (int i = -2; i <= 2; i++) {
+            double ang = i * 0.34;
+            Vec3 spoke = fwd.scale(Math.cos(ang)).add(right.scale(Math.sin(ang))).normalize();
+            seg(pose, c, origin.add(spoke.scale(0.5)), origin.add(spoke.scale(reach * (1.0 - Math.abs(i) * 0.14))),
+                i == 0 ? PALE_R : ASH_R, i == 0 ? PALE_G : ASH_G, i == 0 ? PALE_B : ASH_B, sA);
+        }
+        ringOnPlane(pose, c, origin.add(fwd.scale(reach * 0.55)), right, fwd, reach * 0.45, 14, ASH_R, ASH_G, ASH_B, sA);
+    }
+
+    private static void renderZeroExecute(PoseStack.Pose pose, VertexConsumer c,
+                                          Vec3 center, float radius, float progress,
+                                          int pA, int sA, int iA) {
+        double r = radius * (0.75 + progress * 0.55);
+        Vec3 rx = new Vec3(1, 0, 0), ry = new Vec3(0, 1, 0), rz = new Vec3(0, 0, 1);
+        // Iconic empty-set (∅) erasure rings + diagonal excision slash
+        ringOnPlane(pose, c, center, rx, rz, r, 20, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, center, rx, ry, r * 0.85, 16, ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, center.add(-r * 1.25, -r * 1.15, -r * 0.6), center.add(r * 1.25, r * 1.15, r * 0.6), PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, center.add(-r * 1.25, r * 1.15, -r * 0.6), center.add(r * 1.25, -r * 1.15, r * 0.6), INK_R, INK_G, INK_B, iA);
+    }
+
+    private static void renderBossBeamTelegraph(PoseStack.Pose pose, VertexConsumer c,
+                                                Vec3 p0, Vec3 p1, float radius, float progress,
+                                                int pA, int sA, int iA) {
+        Vec3 delta = p1.subtract(p0);
+        double len = delta.length();
+        if (len < 1.0E-4) return;
+        Vec3 dir = delta.scale(1.0 / len);
+        Vec3 right = safePerp(dir);
+        Vec3 up = dir.cross(right).normalize();
+        // Crisp dashed caliper sightline warning before beam excision
+        int dashes = Math.max(4, Math.min(20, (int) (len / 1.1)));
+        for (int i = 0; i < dashes; i++) {
+            double t0 = i / (double) dashes;
+            double t1 = Math.min(1.0, (i + 0.58) / (double) dashes);
+            seg(pose, c, p0.add(delta.scale(t0)), p0.add(delta.scale(t1)), PALE_R, PALE_G, PALE_B, pA);
+        }
+        // Converging side rail lines showing exact beam width
+        double w = Math.max(0.4, radius) * (1.25 - progress * 0.55);
+        seg(pose, c, p0.add(right.scale(w)), p1.add(right.scale(w)), ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, p0.add(right.scale(-w)), p1.add(right.scale(-w)), ASH_R, ASH_G, ASH_B, sA);
+        ringOnPlane(pose, c, p0.add(delta.scale(progress)), right, up, w * 0.9, 12, INK_R, INK_G, INK_B, iA);
+    }
+
+    private static void renderBossBeamResolve(PoseStack.Pose pose, VertexConsumer c,
+                                              Vec3 p0, Vec3 p1, float radius, float progress,
+                                              int pA, int sA, int iA) {
+        Vec3 delta = p1.subtract(p0);
+        Vec3 dir = safeNorm(delta);
+        Vec3 right = safePerp(dir);
+        Vec3 up = dir.cross(right).normalize();
+        double w = Math.max(0.55, radius) * (1.0 - progress * 0.45);
+        // Core whiteout axis + 4 box-corridor rails + cross-excision rings
+        seg(pose, c, p0, p1, PALE_R, PALE_G, PALE_B, pA);
+        Vec3[] corners = {
+            right.scale(w).add(up.scale(w)),
+            right.scale(-w).add(up.scale(w)),
+            right.scale(-w).add(up.scale(-w)),
+            right.scale(w).add(up.scale(-w))
+        };
+        for (int i = 0; i < 4; i++) {
+            seg(pose, c, p0.add(corners[i]), p1.add(corners[i]),
+                i % 2 == 0 ? PALE_R : INK_R, i % 2 == 0 ? PALE_G : INK_G, i % 2 == 0 ? PALE_B : INK_B, i % 2 == 0 ? pA : iA);
+        }
+        for (int k = 1; k <= 5; k++) {
+            Vec3 mid = p0.add(delta.scale(k / 6.0));
+            ringOnPlane(pose, c, mid, right, up, w * (1.1 + progress * 0.35), 12, ASH_R, ASH_G, ASH_B, sA);
+        }
+    }
+
+    private static void renderSpatialSealRing(PoseStack.Pose pose, VertexConsumer c,
+                                              Vec3 center, float radius, float progress, byte variant,
+                                              int pA, int sA, int iA) {
+        Vec3 rx = new Vec3(1, 0, 0), rz = new Vec3(0, 0, 1);
+        double expand = (variant & 1) == 0 ? (0.78 + progress * 0.42) : (1.15 - progress * 0.35);
+        double r = radius * expand;
+        ringOnPlane(pose, c, center, rx, rz, r, 24, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, center.add(0, 0.08, 0), rx, rz, r * 0.78, 16, INK_R, INK_G, INK_B, iA);
+        // 8 compass ruler ticks around ring perimeter
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI * 0.25 + progress * 0.25;
+            Vec3 dir = new Vec3(Math.cos(a), 0.0, Math.sin(a));
+            seg(pose, c, center.add(dir.scale(r * 0.88)), center.add(dir.scale(r * 1.12)), ASH_R, ASH_G, ASH_B, sA);
+        }
+    }
+
+    private static void renderDeflectPlane(PoseStack.Pose pose, VertexConsumer c,
+                                           Vec3 center, Vec3 reflectedTip, float radius, float progress,
+                                           int pA, int sA, int iA) {
+        Vec3 normal = safeNorm(reflectedTip.subtract(center));
+        Vec3 right = safePerp(normal);
+        Vec3 up = normal.cross(right).normalize();
+        double s = radius * (0.85 + progress * 0.35);
+        // Angled geometric diamond barrier plane + crisp rebound vector line
+        diamond(pose, c, center, right, up, s, PALE_R, PALE_G, PALE_B, pA);
+        diamond(pose, c, center.add(normal.scale(0.06)), right, up, s * 0.65, INK_R, INK_G, INK_B, iA);
+        seg(pose, c, center, center.add(normal.scale(s * 1.85)), ASH_R, ASH_G, ASH_B, sA);
+    }
+
+    /** Visual Time Stasis lock frame: crisp white corner brackets + stillness ruler ticks around frozen target. */
+    private static void renderStasisLockBox(PoseStack.Pose pose, VertexConsumer c,
+                                            Vec3 baseCenter, Vec3 topCenter, float halfWidth, float progress,
+                                            int pA, int sA, int iA) {
+        double hw = Math.max(0.32, halfWidth) * 1.12;
+        double y0 = baseCenter.y;
+        double y1 = Math.max(baseCenter.y + 0.55, topCenter.y);
+        double cornerLen = Math.min(hw * 0.58, (y1 - y0) * 0.28);
+        double[][] signs = { {1, 1}, {1, -1}, {-1, 1}, {-1, -1} };
+        for (double[] sg : signs) {
+            double sx = sg[0], sz = sg[1];
+            Vec3 bCorner = new Vec3(baseCenter.x + sx * hw, y0, baseCenter.z + sz * hw);
+            Vec3 tCorner = new Vec3(baseCenter.x + sx * hw, y1, baseCenter.z + sz * hw);
+            // Bottom L-brackets
+            seg(pose, c, bCorner, bCorner.add(-sx * cornerLen, 0, 0), PALE_R, PALE_G, PALE_B, pA);
+            seg(pose, c, bCorner, bCorner.add(0, 0, -sz * cornerLen), PALE_R, PALE_G, PALE_B, pA);
+            seg(pose, c, bCorner, bCorner.add(0, cornerLen, 0), ASH_R, ASH_G, ASH_B, sA);
+            // Top L-brackets
+            seg(pose, c, tCorner, tCorner.add(-sx * cornerLen, 0, 0), PALE_R, PALE_G, PALE_B, pA);
+            seg(pose, c, tCorner, tCorner.add(0, 0, -sz * cornerLen), PALE_R, PALE_G, PALE_B, pA);
+            seg(pose, c, tCorner, tCorner.add(0, -cornerLen, 0), ASH_R, ASH_G, ASH_B, sA);
+        }
+        // Horizontal stillness meridian ring at mid-height
+        Vec3 mid = new Vec3(baseCenter.x, (y0 + y1) * 0.5, baseCenter.z);
+        ringOnPlane(pose, c, mid, new Vec3(1, 0, 0), new Vec3(0, 0, 1), hw * 1.18, 12, INK_R, INK_G, INK_B, iA);
+    }
+
+    private static void renderSpellTrail(PoseStack.Pose pose, VertexConsumer c,
+                                         Vec3 p0, Vec3 p1, float radius, float progress, byte variant,
+                                         int pA, int sA, int iA) {
+        Vec3 dir = safeNorm(p1.subtract(p0));
+        Vec3 right = safePerp(dir);
+        double w = Math.max(0.10, radius * 0.30) * (1.0 - progress * 0.5);
+        seg(pose, c, p0, p1, PALE_R, PALE_G, PALE_B, pA);
+        seg(pose, c, p0.add(right.scale(w)), p1, ASH_R, ASH_G, ASH_B, sA);
+        seg(pose, c, p0.add(right.scale(-w)), p1, INK_R, INK_G, INK_B, iA);
+    }
+
+    private static void renderArtifactPulse(PoseStack.Pose pose, VertexConsumer c,
+                                            Vec3 p0, Vec3 p1, float radius, float progress, byte variant,
+                                            int pA, int sA, int iA) {
+        double r = radius * (0.55 + progress * 0.85);
+        Vec3 rx = new Vec3(1, 0, 0), ry = new Vec3(0, 1, 0), rz = new Vec3(0, 0, 1);
+        ringOnPlane(pose, c, p0, rx, rz, r, 16, PALE_R, PALE_G, PALE_B, pA);
+        diamond(pose, c, p0, rx, ry, r * 0.72, ASH_R, ASH_G, ASH_B, sA);
+        if (p1.distanceToSqr(p0) > 0.04) {
+            seg(pose, c, p0, p1, PALE_R, PALE_G, PALE_B, pA);
+        } else {
+            diamond(pose, c, p0, rz, ry, r * 0.52, INK_R, INK_G, INK_B, iA);
+        }
+    }
+
+    private static void diamond(PoseStack.Pose pose, VertexConsumer c, Vec3 center,
+                                Vec3 u, Vec3 v, double r, int cr, int cg, int cb, int ca) {
+        Vec3 a = center.add(u.scale(r));
+        Vec3 b = center.add(v.scale(r));
+        Vec3 d = center.add(u.scale(-r));
+        Vec3 e = center.add(v.scale(-r));
+        seg(pose, c, a, b, cr, cg, cb, ca);
+        seg(pose, c, b, d, cr, cg, cb, ca);
+        seg(pose, c, d, e, cr, cg, cb, ca);
+        seg(pose, c, e, a, cr, cg, cb, ca);
+    }
+
+    private static void ringOnPlane(PoseStack.Pose pose, VertexConsumer c, Vec3 center,
+                                    Vec3 u, Vec3 v, double r, int segs,
+                                    int cr, int cg, int cb, int ca) {
+        Vec3 prev = null;
+        for (int i = 0; i <= segs; i++) {
+            double a = (Math.PI * 2.0 * i) / segs;
+            Vec3 pt = center.add(u.scale(Math.cos(a) * r)).add(v.scale(Math.sin(a) * r));
+            if (prev != null) {
+                seg(pose, c, prev, pt, cr, cg, cb, ca);
             }
-        }
-        emitOrientedRing(pose, c, base.add(0.0, pillarH * 0.35, 0.0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
-            r * 0.72, 24, PALE_R, PALE_G, PALE_B, a2, 1.8F);
-    }
-
-    private static Vec3 perpRight(Vec3 dir) {
-        Vec3 upRef = Math.abs(dir.y) > 0.92 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-        Vec3 r = dir.cross(upRef);
-        return r.lengthSqr() > 1e-6 ? r.normalize() : new Vec3(1, 0, 0);
-    }
-
-    private static void emitDiamondFrame(PoseStack.Pose pose, VertexConsumer c, Vec3 center,
-                                         Vec3 axisA, Vec3 axisB, double r,
-                                         int cr, int cg, int cb, int a, float lw) {
-        Vec3 top = center.add(axisB.scale(r));
-        Vec3 bot = center.subtract(axisB.scale(r));
-        Vec3 lft = center.subtract(axisA.scale(r));
-        Vec3 rgt = center.add(axisA.scale(r));
-        emitLine(pose, c, top, rgt, cr, cg, cb, a, lw);
-        emitLine(pose, c, rgt, bot, cr, cg, cb, a, lw);
-        emitLine(pose, c, bot, lft, cr, cg, cb, a, lw);
-        emitLine(pose, c, lft, top, cr, cg, cb, a, lw);
-    }
-
-    private static void emitOrientedRing(PoseStack.Pose pose, VertexConsumer c, Vec3 center,
-                                         Vec3 axisA, Vec3 axisB, double r, int segs,
-                                         int cr, int cg, int cb, int a, float lw) {
-        for (int i = 0; i < segs; i++) {
-            double ang0 = (Math.PI * 2.0 * i) / segs;
-            double ang1 = (Math.PI * 2.0 * (i + 1)) / segs;
-            Vec3 q0 = center.add(axisA.scale(Math.cos(ang0) * r)).add(axisB.scale(Math.sin(ang0) * r));
-            Vec3 q1 = center.add(axisA.scale(Math.cos(ang1) * r)).add(axisB.scale(Math.sin(ang1) * r));
-            emitLine(pose, c, q0, q1, cr, cg, cb, a, lw);
+            prev = pt;
         }
     }
 
-    private static void emitLine(PoseStack.Pose pose, VertexConsumer consumer,
-                                 Vec3 p0, Vec3 p1, int r, int g, int b, int a, float lineWidth) {
-        float x0 = (float) p0.x, y0 = (float) p0.y, z0 = (float) p0.z;
-        float x1 = (float) p1.x, y1 = (float) p1.y, z1 = (float) p1.z;
-        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
-        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        float nx = len > 1e-5F ? dx / len : 0.0F;
-        float ny = len > 1e-5F ? dy / len : 1.0F;
-        float nz = len > 1e-5F ? dz / len : 0.0F;
-        consumer.addVertex(pose, x0, y0, z0).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(lineWidth);
-        consumer.addVertex(pose, x1, y1, z1).setColor(r, g, b, a).setNormal(pose, nx, ny, nz).setLineWidth(lineWidth);
+    private static void seg(PoseStack.Pose pose, VertexConsumer c, Vec3 a, Vec3 b,
+                            int r, int g, int bl, int alpha) {
+        Vec3 d = b.subtract(a);
+        double len = d.length();
+        float nx = len > 1.0E-5 ? (float) (d.x / len) : 0.0F;
+        float ny = len > 1.0E-5 ? (float) (d.y / len) : 1.0F;
+        float nz = len > 1.0E-5 ? (float) (d.z / len) : 0.0F;
+        c.addVertex(pose, (float) a.x, (float) a.y, (float) a.z)
+            .setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz);
+        c.addVertex(pose, (float) b.x, (float) b.y, (float) b.z)
+            .setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz);
     }
 
-    private static float easeOutExpo(float x) {
-        float clamped = Math.max(0.0F, Math.min(1.0F, x));
-        return clamped >= 1.0F ? 1.0F : 1.0F - (float) Math.pow(2.0, -8.0 * clamped);
+    private static Vec3 safeNorm(Vec3 v) {
+        double len = v.length();
+        return len > 1.0E-5 ? v.scale(1.0 / len) : new Vec3(0.0, 0.0, 1.0);
+    }
+
+    private static Vec3 safePerp(Vec3 dir) {
+        Vec3 up = Math.abs(dir.y) > 0.92 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+        return safeNorm(dir.cross(up));
+    }
+
+    private static int clampAlpha(float v) {
+        return Math.max(10, Math.min(248, Math.round(v)));
     }
 }
