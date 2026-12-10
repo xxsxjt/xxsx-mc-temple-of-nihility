@@ -159,29 +159,29 @@ public final class SpatialDistortionPolicy {
      */
     public static int[] shellRgbForKind(byte kind) {
         return switch (kind) {
-            case KIND_COLLAPSE -> new int[] { 16, 18, 24 };       // Jet-obsidian eclipse horizon
-            case KIND_RITUAL -> new int[] { 204, 206, 214 };      // Warm alabaster stripping spire
-            case KIND_LENS -> new int[] { 186, 196, 208 };        // Frosted optical aperture slate
-            case KIND_DOMAIN -> new int[] { 194, 186, 166 };      // Warm ivory-gold armillary orrery
-            case KIND_BARRIER -> new int[] { 214, 224, 236 };     // Diamond geodesic facet shield
-            case KIND_MISSING_CUBE -> new int[] { 10, 12, 16 };  // Pitch-void missing-chunk cutout cube
-            case KIND_TERMINUS_RING -> new int[] { 216, 222, 232 }; // Shrinking sky-pillar terminus curtain
-            default -> new int[] { 170, 186, 198 };               // Ice-quartz clockwork prism cage
+            case KIND_COLLAPSE -> new int[] { 198, 201, 206 };      // Bleached erasure-ash veil (pure Nihility, not dark Void)
+            case KIND_RITUAL -> new int[] { 224, 226, 230 };        // Pale paper-white sanctum veil
+            case KIND_LENS -> new int[] { 214, 218, 224 };          // Bleached optical stasis aperture
+            case KIND_DOMAIN -> new int[] { 194, 197, 202 };        // Cold pewter order viscosity lattice
+            case KIND_BARRIER -> new int[] { 228, 231, 236 };       // Frosted alabaster facet shield
+            case KIND_MISSING_CUBE -> new int[] { 184, 188, 194 };  // Faded negative-space cutout cube
+            case KIND_TERMINUS_RING -> new int[] { 232, 235, 240 }; // Pale vanishing sky-pillar curtain
+            default -> new int[] { 210, 214, 220 };                 // Bleached silver-ash clockwork stasis field
         };
     }
 
     /**
-     * Returns strictly achromatic RGB triple {r, g, b} (0..255) for the sharp shear rings.
+     * Returns strictly achromatic RGB triple {r, g, b} (0..255) for crisp Nihility erasure lines.
      */
     public static int[] ringRgbForKind(byte kind) {
         return switch (kind) {
-            case KIND_COLLAPSE -> new int[] { 240, 244, 250 };     // Stark fracture crack white
-            case KIND_RITUAL -> new int[] { 234, 236, 244 };       // Sanctuary spire silver
-            case KIND_DOMAIN -> new int[] { 242, 234, 214 };       // Ivory-gold armillary rings
-            case KIND_BARRIER -> new int[] { 244, 248, 254 };      // Facet lattice edge
-            case KIND_MISSING_CUBE -> new int[] { 236, 242, 250 }; // Cutout wireframe white
-            case KIND_TERMINUS_RING -> new int[] { 246, 248, 255 };// Sky-pillar beam white
-            default -> new int[] { 220, 232, 244 };                // Clockwork dial silver
+            case KIND_COLLAPSE -> new int[] { 244, 246, 250 };      // Stark bleached-white fracture lines
+            case KIND_RITUAL -> new int[] { 238, 240, 244 };        // Pale silver sanctuary spire
+            case KIND_DOMAIN -> new int[] { 216, 220, 226 };        // Cold pewter armillary rings
+            case KIND_BARRIER -> new int[] { 244, 246, 250 };       // Crisp alabaster facet lattice
+            case KIND_MISSING_CUBE -> new int[] { 240, 242, 246 };  // Negative-space wireframe white
+            case KIND_TERMINUS_RING -> new int[] { 246, 248, 252 }; // Pure bleached terminus beam
+            default -> new int[] { 234, 238, 244 };                 // Silent clockwork dial silver
         };
     }
 

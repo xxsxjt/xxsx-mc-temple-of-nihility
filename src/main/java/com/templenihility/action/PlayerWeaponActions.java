@@ -35,6 +35,8 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -60,9 +62,12 @@ public final class PlayerWeaponActions {
     private static final int MISSING_STEP_COOLDOWN = 30;
     private static final int ZERO_SLASH_COOLDOWN = 40;
     private static final int BOUNDARY_BREAK_COST = 28;
+    private static final int ZERO_THRUST_COST = 8;
+    private static final int ZERO_THRUST_COOLDOWN = 22;
     private static final int BOUNDARY_BREAK_COOLDOWN = 70;
     private static final int MAX_ACTION_TARGETS = 32;
     public static final int MISSING_STEP_DURATION = 12;
+    public static final int ZERO_THRUST_DURATION = 7;
     public static final int BOUNDARY_BREAK_DURATION = 39;
 
     private static final String MARK_UNTIL = TempleNihilityMod.MOD_ID + ".MissingMarkUntil";
@@ -106,6 +111,10 @@ public final class PlayerWeaponActions {
 
     public static boolean startMissingStep(Player player, InteractionHand hand) {
         return start(player, hand, ActionType.MISSING_STEP, MISSING_STEP_COST, MISSING_STEP_COOLDOWN, 0);
+    }
+
+    public static boolean startZeroThrust(Player player, InteractionHand hand) {
+        return start(player, hand, ActionType.ZERO_THRUST, ZERO_THRUST_COST, ZERO_THRUST_COOLDOWN, 0);
     }
 
     public static boolean startZeroSlash(Player player, InteractionHand hand, int chargeTicks) {
@@ -160,6 +169,7 @@ public final class PlayerWeaponActions {
         long elapsed = level.getGameTime() - action.startTick;
         switch (action.type) {
             case MISSING_STEP -> tickMissingStep(player, level, action, elapsed);
+            case ZERO_THRUST -> tickZeroThrust(player, level, action, elapsed);
             case ZERO_SLASH -> tickZeroSlash(player, level, action, elapsed);
             case BOUNDARY_BREAK -> tickBoundaryBreak(player, level, action, elapsed);
         }
@@ -376,18 +386,18 @@ public final class PlayerWeaponActions {
             return false;
         }
 
-        Vec3 direction = (type == ActionType.BOUNDARY_BREAK || type == ActionType.MISSING_STEP)
+        Vec3 direction = (type == ActionType.BOUNDARY_BREAK)
             ? horizontalLook(player)
             : player.getLookAngle().normalize();
         Vec3 origin = player.position().add(0.0, player.getBbHeight() * 0.56, 0.0);
         ActiveAction active = new ActiveAction(
             type, hand, stack.getItem(), level.dimension(), level.getGameTime(), origin, direction, energyCost, chargeTier);
         ACTIVE.put(player.getUUID(), active);
-        if (type != ActionType.ZERO_SLASH) {
+        if (type != ActionType.ZERO_SLASH && type != ActionType.ZERO_THRUST) {
             player.startUsingItem(hand);
         }
         player.getCooldowns().addCooldown(stack, cooldownTicks);
-        if (type != ActionType.ZERO_SLASH) {
+        if (type != ActionType.ZERO_SLASH && type != ActionType.ZERO_THRUST) {
             NihilityVisualEffects.weaponWindup(player, type.visual);
         }
         return true;
@@ -422,6 +432,13 @@ public final class PlayerWeaponActions {
         }
     }
 
+    private static void tickZeroThrust(Player player, ServerLevel level, ActiveAction action, long elapsed) {
+        if (!action.activated && elapsed >= action.type.firstActiveTick) {
+            action.activated = true;
+            executeZeroThrust(player, level, action);
+        }
+    }
+
     private static void tickZeroSlash(Player player, ServerLevel level, ActiveAction action, long elapsed) {
         int step = (int) Math.min(9L, Math.max(0L, elapsed));
         if (step >= action.zeroSlashStep && action.zeroSlashStep < 10) {
@@ -447,43 +464,114 @@ public final class PlayerWeaponActions {
 
     private static void executeMissingStep(Player player, ServerLevel level, ActiveAction action) {
         Vec3 origin = player.position();
-        Vec3 destination = findSafeDashDestination(player, level, action.direction, 5.5);
+        Vec3 lookDir = player.getLookAngle().normalize();
+        LivingEntity locked = findBackstabLockTarget(level, player, lookDir);
+
+        if (locked != null) {
+            Vec3 rearDestination = findSafeRearDestination(player, level, locked);
+            if (rearDestination != null) {
+                Vec3 spinePoint = locked.position().add(0.0, locked.getBbHeight() * 0.58, 0.0);
+                float[] aim = WeaponMovementPolicy.computeYawPitchToward(
+                    rearDestination.x, rearDestination.y + player.getEyeHeight(), rearDestination.z,
+                    spinePoint.x, spinePoint.y, spinePoint.z);
+                teleportWithCamera(player, level, rearDestination, aim[0], aim[1]);
+                player.setDeltaMovement(Vec3.ZERO);
+                player.hurtMarked = true;
+                player.resetFallDistance();
+                player.swing(action.hand, true);
+
+                float damage = WeaponMovementPolicy.computeBackstabStrikeDamage(
+                    player.getAttributeValue(Attributes.ATTACK_DAMAGE));
+                if (locked.hurtServer(level, player.damageSources().playerAttack(player), damage)) {
+                    applyMissingMark(locked, player, level.getGameTime());
+                    NihilityVisualEffects.weaponHitBurst(level, locked, action.type.visual);
+                    Vec3 strikeDir = locked.position().subtract(rearDestination);
+                    Vec3 flatStrike = new Vec3(strikeDir.x, 0.0, strikeDir.z);
+                    Vec3 push = (flatStrike.lengthSqr() > 1.0E-4 ? flatStrike.normalize() : lookDir)
+                        .scale(0.26).add(0.0, 0.10, 0.0);
+                    locked.setDeltaMovement(locked.getDeltaMovement().add(push));
+                    locked.hurtMarked = true;
+                    player.sendOverlayMessage(Component.translatable("message.templenihility.dagger_backstab_strike"));
+                }
+                damageActionItem(player, action);
+                NihilityVisualEffects.daggerBackstab(level, origin, rearDestination, locked);
+                return;
+            }
+        }
+
+        // No lock target in cone (or rear completely sealed): true 3D look-direction shadow blink
+        Vec3 destination = findSafe3DDashDestination(player, level, lookDir, WeaponMovementPolicy.DAGGER_FREE_DASH_RANGE);
         if (destination.distanceToSqr(origin) < 0.25) {
             VoidPower.add(player, action.energyCost);
             player.sendOverlayMessage(Component.translatable("message.templenihility.missing_step_blocked"));
             return;
         }
 
-        LivingEntity target = nearestLivingAlongLine(level, player,
+        LivingEntity clipped = nearestLivingAlongLine(level, player,
             origin.add(0.0, player.getBoundingBox().getYsize() * 0.5, 0.0),
-            destination.add(0.0, player.getBoundingBox().getYsize() * 0.5, 0.0), 0.9);
-        if (target != null) {
-            double distToTarget = origin.distanceTo(target.position());
-            double desiredDist = Math.min(5.5, Math.max(1.8, distToTarget + 1.9));
-            Vec3 tuned = findSafeDashDestination(player, level, action.direction, desiredDist);
-            if (tuned.distanceToSqr(origin) >= 0.25) {
-                destination = tuned;
-            }
-        }
+            destination.add(0.0, player.getBoundingBox().getYsize() * 0.5, 0.0), 0.95);
         player.teleportTo(destination.x, destination.y, destination.z);
-        player.setDeltaMovement(Vec3.ZERO);
+        player.setDeltaMovement(lookDir.scale(0.18));
         player.hurtMarked = true;
         player.resetFallDistance();
         player.swing(action.hand, true);
 
-        if (target != null) {
-            float damage = (float) Math.max(6.0, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.95);
-            if (target.hurtServer(level, player.damageSources().playerAttack(player), damage)) {
-                applyMissingMark(target, player, level.getGameTime());
-                NihilityVisualEffects.weaponHitBurst(level, target, action.type.visual);
-                Vec3 push = action.direction.scale(0.28).add(0.0, 0.12, 0.0);
-                target.setDeltaMovement(target.getDeltaMovement().add(push));
-                target.hurtMarked = true;
+        if (clipped != null) {
+            float damage = (float) Math.max(6.5, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.05);
+            if (clipped.hurtServer(level, player.damageSources().playerAttack(player), damage)) {
+                applyMissingMark(clipped, player, level.getGameTime());
+                NihilityVisualEffects.weaponHitBurst(level, clipped, action.type.visual);
                 player.sendOverlayMessage(Component.translatable("message.templenihility.missing_mark_applied"));
             }
         }
         damageActionItem(player, action);
         NihilityVisualEffects.missingStep(level, origin, destination);
+    }
+
+    /**
+     * Blade of Zero quick-tap skill: 3D look-direction piercing sword thrust (supports vertical pitch),
+     * skewering every enemy along the lance vector and stacking Existence Reduction.
+     */
+    private static void executeZeroThrust(Player player, ServerLevel level, ActiveAction action) {
+        Vec3 origin = player.position();
+        Vec3 dir = player.getLookAngle().normalize();
+        Vec3 destination = findSafe3DDashDestination(player, level, dir, WeaponMovementPolicy.SWORD_THRUST_RANGE);
+        if (destination.distanceToSqr(origin) < 0.30) {
+            VoidPower.add(player, action.energyCost);
+            player.sendOverlayMessage(Component.translatable("message.templenihility.missing_step_blocked"));
+            return;
+        }
+
+        Vec3 lineStart = origin.add(0.0, player.getBbHeight() * 0.52, 0.0);
+        Vec3 lineEnd = destination.add(0.0, player.getBbHeight() * 0.52, 0.0);
+        List<Entity> pierced = entitiesAlongLine(level, player, lineStart, lineEnd, 1.15);
+
+        player.teleportTo(destination.x, destination.y, destination.z);
+        player.setDeltaMovement(dir.scale(0.32));
+        player.hurtMarked = true;
+        player.resetFallDistance();
+        player.swing(action.hand, true);
+
+        float damage = WeaponMovementPolicy.computeSwordThrustDamage(player.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        long now = level.getGameTime();
+        int hits = 0;
+        for (Entity entity : pierced) {
+            if (hits >= MAX_ACTION_TARGETS) {
+                break;
+            }
+            if (!(entity instanceof LivingEntity living) || !canHit(player, living)) {
+                continue;
+            }
+            if (living.hurtServer(level, player.damageSources().playerAttack(player), damage)) {
+                applyExistenceReductionStacks(living, now, 2);
+                NihilityVisualEffects.weaponHitBurst(level, living, ActionType.ZERO_THRUST.visual);
+                living.setDeltaMovement(living.getDeltaMovement().add(dir.scale(0.34).add(0.0, 0.14, 0.0)));
+                living.hurtMarked = true;
+                hits++;
+            }
+        }
+        damageActionItem(player, action);
+        NihilityVisualEffects.zeroThrust(level, origin, destination);
     }
 
     /**
@@ -725,6 +813,90 @@ public final class PlayerWeaponActions {
         return origin;
     }
 
+    private static Vec3 findSafe3DDashDestination(Player player, ServerLevel level, Vec3 direction, double maxDistance) {
+        Vec3 origin = player.position();
+        if (direction.lengthSqr() <= 1.0E-6) {
+            return origin;
+        }
+        Vec3 dir = direction.normalize();
+        AABB baseBox = player.getBoundingBox();
+        double[] verticalNudges = { 0.0, 0.35, -0.35, 0.75 };
+        for (double distance = maxDistance; distance >= 0.75; distance -= 0.25) {
+            Vec3 probe = origin.add(dir.scale(distance));
+            for (double dy : verticalNudges) {
+                Vec3 candidate = new Vec3(probe.x, probe.y + dy, probe.z);
+                BlockPos candidatePos = BlockPos.containing(candidate);
+                if (!level.hasChunk(SectionPos.blockToSectionCoord(candidatePos.getX()),
+                        SectionPos.blockToSectionCoord(candidatePos.getZ()))) {
+                    continue;
+                }
+                AABB moved = baseBox.move(candidate.subtract(origin));
+                if (level.noBlockCollision(player, moved) && level.noBorderCollision(player, moved)) {
+                    return candidate;
+                }
+            }
+        }
+        return origin;
+    }
+
+    private static LivingEntity findBackstabLockTarget(ServerLevel level, Player player, Vec3 lookDir) {
+        Vec3 eye = player.getEyePosition();
+        AABB searchBox = player.getBoundingBox().inflate(WeaponMovementPolicy.DAGGER_LOCK_RANGE);
+        LivingEntity best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (Entity entity : level.getEntities(player, searchBox,
+                candidate -> candidate instanceof LivingEntity && candidate.isAlive() && !candidate.isSpectator())) {
+            LivingEntity living = (LivingEntity) entity;
+            if (!canHit(player, living)) {
+                continue;
+            }
+            Vec3 targetCenter = living.position().add(0.0, living.getBbHeight() * 0.55, 0.0);
+            double score = WeaponMovementPolicy.scoreBackstabCandidate(
+                eye.x, eye.y, eye.z,
+                lookDir.x, lookDir.y, lookDir.z,
+                targetCenter.x, targetCenter.y, targetCenter.z);
+            if (!Double.isNaN(score) && score < bestScore && player.hasLineOfSight(living)) {
+                bestScore = score;
+                best = living;
+            }
+        }
+        return best;
+    }
+
+    private static Vec3 findSafeRearDestination(Player player, ServerLevel level, LivingEntity target) {
+        Vec3 targetLook = target.getLookAngle();
+        double standDist = Math.max(1.15, target.getBbWidth() * 0.85 + 0.55);
+        double[][] offsets = WeaponMovementPolicy.computeRearCandidateOffsets(targetLook.x, targetLook.z, standDist);
+        Vec3 origin = player.position();
+        AABB baseBox = player.getBoundingBox();
+        double[] yOffsets = { 0.0, 0.45, -0.45, 1.0 };
+        for (double[] off : offsets) {
+            for (double dy : yOffsets) {
+                Vec3 candidate = new Vec3(target.getX() + off[0], target.getY() + dy, target.getZ() + off[1]);
+                BlockPos pos = BlockPos.containing(candidate);
+                if (!level.hasChunk(SectionPos.blockToSectionCoord(pos.getX()),
+                        SectionPos.blockToSectionCoord(pos.getZ()))) {
+                    continue;
+                }
+                AABB moved = baseBox.move(candidate.subtract(origin));
+                if (level.noBlockCollision(player, moved) && level.noBorderCollision(player, moved)) {
+                    return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void teleportWithCamera(Player player, ServerLevel level, Vec3 dest, float yaw, float pitch) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.teleportTo(level, dest.x, dest.y, dest.z, Set.of(), yaw, pitch, false);
+        } else {
+            player.teleportTo(dest.x, dest.y, dest.z);
+            player.setYRot(yaw);
+            player.setXRot(pitch);
+        }
+    }
+
     private static LivingEntity nearestLivingAlongLine(ServerLevel level, Player player,
                                                         Vec3 start, Vec3 end, double inflation) {
         for (Entity entity : entitiesAlongLine(level, player, start, end, inflation)) {
@@ -812,6 +984,7 @@ public final class PlayerWeaponActions {
 
     private enum ActionType {
         MISSING_STEP(4, MISSING_STEP_DURATION, NihilityVisualEffects.WeaponAction.MISSING_STEP),
+        ZERO_THRUST(1, ZERO_THRUST_DURATION, NihilityVisualEffects.WeaponAction.ZERO_THRUST),
         ZERO_SLASH(0, 10, NihilityVisualEffects.WeaponAction.ZERO_SLASH),
         BOUNDARY_BREAK(15, BOUNDARY_BREAK_DURATION, NihilityVisualEffects.WeaponAction.BOUNDARY_BREAK);
 

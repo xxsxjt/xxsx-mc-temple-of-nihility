@@ -8,6 +8,7 @@ import com.templenihility.client.particle.NihilityParticle;
 import com.templenihility.client.renderer.NihilityAltarBlockEntityRenderer;
 import com.templenihility.client.renderer.NihilityEnergyPrismBlockEntityRenderer;
 import com.templenihility.client.renderer.NihilityCreatureRenderer;
+import com.templenihility.client.renderer.NihilityLineVfxRenderer;
 import com.templenihility.client.renderer.SpatialDistortionRenderer;
 import com.templenihility.client.renderer.VoidSpellRenderer;
 import com.templenihility.client.screen.NihilityAltarScreen;
@@ -66,8 +67,10 @@ public class ModClientEvents {
         NihilityNetwork.setClientHudHandler(NihilityHudState::applyHudSync);
         NihilityNetwork.setClientFeedbackHandler(NihilityHudState::applyCombatFeedback);
         NihilityNetwork.setClientStasisZonesHandler(ClientStasisZoneState::applySync);
+        NihilityNetwork.setClientLineVfxHandler(ClientLineVfxState::add);
         NeoForge.EVENT_BUS.addListener(ModClientEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(SpatialDistortionRenderer::onSubmitCustomGeometry);
+        NeoForge.EVENT_BUS.addListener(NihilityLineVfxRenderer::onSubmitCustomGeometry);
         NeoForge.EVENT_BUS.addListener(VacuumSilenceHandler::onPlaySound);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::onUseItemStop);
@@ -103,6 +106,7 @@ public class ModClientEvents {
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         NihilityHudState.reset();
         ClientStasisZoneState.reset();
+        ClientLineVfxState.reset();
     }
 
     private static void registerKeyMappings(RegisterKeyMappingsEvent event) {

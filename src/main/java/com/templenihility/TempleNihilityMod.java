@@ -111,6 +111,7 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(NihilityActionService::playerLoggedOut);
         NeoForge.EVENT_BUS.addListener(GravityFieldManager::levelTick);
         NeoForge.EVENT_BUS.addListener(VoidStasisManager::levelTick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, VoidStasisManager::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(VoidStasisManager::playerLoggedOut);
         NeoForge.EVENT_BUS.addListener(VoidStasisManager::serverStopping);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, EventRewindManager::onIncomingDamage);

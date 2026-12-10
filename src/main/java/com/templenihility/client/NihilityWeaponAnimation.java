@@ -31,6 +31,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public final class NihilityWeaponAnimation {
     private enum ClientSkill {
         NONE,
+        ZERO_THRUST,
         ZERO_SLASH_RELEASE,
         BOUNDARY_BREAK,
         MISSING_STEP,
@@ -44,7 +45,17 @@ public final class NihilityWeaponAnimation {
     private static int skillDurationTicks = 0;
 
     private static float prevSwingProgress = 0.0F;
-    private static int meleeComboParity = 0;
+    private static int meleeComboIndex = 0;
+    private static float lastFrameClock = -1.0F;
+    private static float lastCamYaw = 0.0F;
+    private static float lastCamPitch = 0.0F;
+    private static float swayYawPos = 0.0F;
+    private static float swayYawVel = 0.0F;
+    private static float swayPitchPos = 0.0F;
+    private static float swayPitchVel = 0.0F;
+    private static float airLagPos = 0.0F;
+    private static float airLagVel = 0.0F;
+    private static float walkBobAmp = 0.0F;
 
     public static final IClientItemExtensions WEAPON_EXTENSIONS = new IClientItemExtensions() {
         @Override
@@ -103,6 +114,8 @@ public final class NihilityWeaponAnimation {
         int chargeTicks = stack.getUseDuration(mc.player) - event.getDuration();
         if (chargeTicks >= 8) {
             startSkill(ClientSkill.ZERO_SLASH_RELEASE, mc.player.getUsedItemHand(), 12, mc.level.getGameTime());
+        } else {
+            startSkill(ClientSkill.ZERO_THRUST, mc.player.getUsedItemHand(), 8, mc.level.getGameTime());
         }
     }
 
@@ -113,6 +126,7 @@ public final class NihilityWeaponAnimation {
         switch (skillName) {
             case "BOUNDARY_BREAK" -> startSkill(ClientSkill.BOUNDARY_BREAK, hand, PlayerWeaponActions.BOUNDARY_BREAK_DURATION, now);
             case "MISSING_STEP" -> startSkill(ClientSkill.MISSING_STEP, hand, PlayerWeaponActions.MISSING_STEP_DURATION, now);
+            case "ZERO_THRUST" -> startSkill(ClientSkill.ZERO_THRUST, hand, 8, now);
             case "ZERO_SLASH_RELEASE" -> startSkill(ClientSkill.ZERO_SLASH_RELEASE, hand, 12, now);
             case "AXE_SHATTER" -> startSkill(ClientSkill.AXE_SHATTER, hand, 14, now);
             case "RIFT_CUT" -> startSkill(ClientSkill.RIFT_CUT, hand, 10, now);
@@ -180,6 +194,10 @@ public final class NihilityWeaponAnimation {
                     state.attackTime = Mth.clamp((t - 27.0F) / 8.0F, 0.08F, 0.98F);
                 }
             }
+            case ZERO_THRUST -> {
+                state.rightArmPose = HumanoidModel.ArmPose.THROW_TRIDENT;
+                state.attackTime = Mth.clamp(t / 7.0F, 0.12F, 0.98F);
+            }
             case ZERO_SLASH_RELEASE -> {
                 state.rightArmPose = HumanoidModel.ArmPose.ITEM;
                 state.attackTime = Mth.clamp(t / 10.0F, 0.08F, 0.98F);
@@ -235,18 +253,31 @@ public final class NihilityWeaponAnimation {
 
         if (hand == InteractionHand.MAIN_HAND) {
             if (swingProcess > 0.0F && prevSwingProgress == 0.0F) {
-                meleeComboParity = (meleeComboParity + 1) & 1;
+                meleeComboIndex = (meleeComboIndex + 1) % 3;
             } else if (swingProcess > 0.0F && swingProcess < prevSwingProgress - 0.35F) {
-                meleeComboParity = (meleeComboParity + 1) & 1;
+                meleeComboIndex = (meleeComboIndex + 1) % 3;
             }
             prevSwingProgress = swingProcess;
         }
 
-        poseStack.translate(side * 0.56F, -0.52F + equipProcess * -0.6F, -0.72F);
+        float weight = weaponWeight(item);
+        float clock = (player.tickCount + partialTick) * 0.05F;
+        updateInertialSprings(player, partialTick, clock, weight);
+
+        // Smooth equip curve (cubic settle instead of linear drop)
+        float equipEase = equipProcess * equipProcess * (3.0F - 2.0F * equipProcess);
+        poseStack.translate(side * 0.56F, -0.52F + equipEase * -0.58F, -0.72F);
+
+        // Apply spring-damped camera inertia, airborne vertical lag, figure-8 gait bob & subtle idle breath!
+        applyProceduralInertia(poseStack, player, side, partialTick, weight);
 
         // 1) Active Right-Click Skill Choreography (takes priority over vanilla swing)
         float skillAge = getActiveSkillAge(mc, hand, partialTick);
         if (skillAge >= 0.0F) {
+            if (activeSkill == ClientSkill.ZERO_THRUST && item instanceof NihilitySword) {
+                applyZeroThrustFirstPerson(poseStack, side, skillAge);
+                return true;
+            }
             if (activeSkill == ClientSkill.ZERO_SLASH_RELEASE && item instanceof NihilitySword) {
                 applyZeroSlashRelease(poseStack, side, skillAge);
                 return true;
@@ -269,33 +300,134 @@ public final class NihilityWeaponAnimation {
             }
         }
 
-        // 2) Blade of Zero Charge Stance
+        // 2) Blade of Zero Charge Stance (progressive tension draw with resonant micro-tremor)
         if (item instanceof NihilitySword && player.isUsingItem() && player.getUsedItemHand() == hand) {
             float ticks = player.getTicksUsingItem(partialTick);
-            float charge = easeOutCubic(Mth.clamp(ticks / 20.0F, 0.0F, 1.0F));
-            float hum = Mth.sin(ticks * 0.85F) * (1.2F + 1.6F * charge) * charge;
-            poseStack.translate(side * (-0.14F * charge), 0.08F * charge, -0.10F * charge);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-14.0F * charge + hum));
-            poseStack.mulPose(Axis.YP.rotationDegrees(side * (22.0F * charge)));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(side * (26.0F * charge)));
+            float charge = AnimationCurvePolicy.easeOutExpo(Mth.clamp(ticks / 18.0F, 0.0F, 1.0F));
+            float hum = Mth.sin(ticks * 0.95F) * (0.9F + 1.4F * charge) * charge;
+            poseStack.translate(side * (-0.15F * charge), 0.09F * charge, -0.11F * charge);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-16.0F * charge + hum));
+            poseStack.mulPose(Axis.YP.rotationDegrees(side * (24.0F * charge)));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(side * (28.0F * charge)));
             return true;
         }
 
-        // 3) Custom Expressive Left-Click Melee Swings per Weapon Class!
+        // 3) Custom Expressive 3-Hit Martial Left-Click Melee Combos per Weapon Class!
         if (swingProcess > 0.001F) {
             if (item instanceof NihilitySword || item instanceof RiftBlade || item instanceof AshenSword) {
-                applySwordMeleeSwing(poseStack, side, swingProcess, meleeComboParity);
+                applySwordMeleeSwing(poseStack, side, swingProcess, meleeComboIndex);
             } else if (item instanceof NihilityGreatsword) {
                 applyGreatswordMeleeSwing(poseStack, side, swingProcess);
             } else if (item instanceof NihilityDagger) {
-                applyDaggerMeleeSwing(poseStack, side, swingProcess, meleeComboParity);
+                applyDaggerMeleeSwing(poseStack, side, swingProcess, meleeComboIndex);
             } else if (item instanceof NihilityAxe || item instanceof RiftAxe || item instanceof AshenAxe) {
-                applyAxeMeleeSwing(poseStack, side, swingProcess, meleeComboParity);
+                applyAxeMeleeSwing(poseStack, side, swingProcess, meleeComboIndex & 1);
             }
             return true;
         }
 
         return true;
+    }
+
+    private static float weaponWeight(Item item) {
+        if (item instanceof NihilityDagger) return 0.68F;
+        if (item instanceof NihilityGreatsword) return 1.42F;
+        if (item instanceof NihilityAxe || item instanceof RiftAxe || item instanceof AshenAxe) return 1.22F;
+        return 1.00F;
+    }
+
+    private static void updateInertialSprings(LocalPlayer player, float partialTick, float clock, float weight) {
+        float camYaw = player.getViewYRot(partialTick);
+        float camPitch = player.getViewXRot(partialTick);
+        if (lastFrameClock < 0.0F || clock < lastFrameClock || clock - lastFrameClock > 0.5F) {
+            lastFrameClock = clock;
+            lastCamYaw = camYaw;
+            lastCamPitch = camPitch;
+            swayYawPos = swayYawVel = swayPitchPos = swayPitchVel = airLagPos = airLagVel = 0.0F;
+            return;
+        }
+        float dt = Math.max(0.0F, Math.min(0.05F, clock - lastFrameClock));
+        if (dt <= 1.0E-5F) {
+            return;
+        }
+        lastFrameClock = clock;
+
+        float dYaw = Mth.clamp(Mth.wrapDegrees(camYaw - lastCamYaw), -24.0F, 24.0F);
+        float dPitch = Mth.clamp(camPitch - lastCamPitch, -24.0F, 24.0F);
+        lastCamYaw = camYaw;
+        lastCamPitch = camPitch;
+
+        // Impulse into spring-damper so turning camera creates genuine weapon inertia & settle
+        float stiffness = 210.0F / weight;
+        float damping = 22.0F / (float) Math.sqrt(weight);
+        swayYawVel = Mth.clamp(swayYawVel - dYaw * 1.35F * weight, -36.0F, 36.0F);
+        swayPitchVel = Mth.clamp(swayPitchVel - dPitch * 1.15F * weight, -36.0F, 36.0F);
+
+        float[] nextYaw = AnimationCurvePolicy.springStep(swayYawPos, swayYawVel, 0.0F, stiffness, damping, dt);
+        swayYawPos = Mth.clamp(nextYaw[0], -14.0F, 14.0F);
+        swayYawVel = nextYaw[1];
+
+        float[] nextPitch = AnimationCurvePolicy.springStep(swayPitchPos, swayPitchVel, 0.0F, stiffness, damping, dt);
+        swayPitchPos = Mth.clamp(nextPitch[0], -12.0F, 12.0F);
+        swayPitchVel = nextPitch[1];
+
+        float targetAir = Mth.clamp((float) -player.getDeltaMovement().y * 0.14F * weight, -0.09F, 0.11F);
+        float[] nextAir = AnimationCurvePolicy.springStep(airLagPos, airLagVel, targetAir, 145.0F, 18.0F, dt);
+        airLagPos = Mth.clamp(nextAir[0], -0.10F, 0.12F);
+        airLagVel = nextAir[1];
+
+        float horizSpeed = (float) Math.hypot(player.getDeltaMovement().x, player.getDeltaMovement().z);
+        float targetWalk = player.onGround() ? Mth.clamp(horizSpeed * 4.4F, 0.0F, 1.25F) : 0.0F;
+        walkBobAmp = AnimationCurvePolicy.damp(walkBobAmp, targetWalk, 10.0F, dt);
+    }
+
+    private static void applyProceduralInertia(PoseStack ps, LocalPlayer player, float side, float partialTick, float weight) {
+        float age = player.tickCount + partialTick;
+        // Organic idle breath micro-motion
+        float breathY = Mth.sin(age * 0.075F) * 0.0085F;
+        float breathRoll = Mth.cos(age * 0.055F) * 0.65F;
+
+        // Figure-8 walk gait bob
+        float walkPos = player.walkAnimation.position(partialTick);
+        float[] bob = AnimationCurvePolicy.figureEightWalkBob(walkPos, walkBobAmp, weight);
+
+        ps.translate(
+            side * (bob[0] + swayYawPos * 0.0045F),
+            bob[1] + breathY + airLagPos + swayPitchPos * 0.0038F,
+            Math.abs(swayYawPos) * -0.0018F
+        );
+        ps.mulPose(Axis.XP.rotationDegrees(swayPitchPos * 0.72F + airLagPos * 55.0F));
+        ps.mulPose(Axis.YP.rotationDegrees(swayYawPos * 0.85F));
+        ps.mulPose(Axis.ZP.rotationDegrees(side * (bob[2] + breathRoll + swayYawPos * 0.45F)));
+    }
+
+    /** Blade of Zero Quick-Tap: lightning-fast 3D forward rapier-lance thrust with crisp recoil settle. */
+    private static void applyZeroThrustFirstPerson(PoseStack ps, float side, float t) {
+        if (t < 1.8F) {
+            float p = AnimationCurvePolicy.easeOutExpo(t / 1.8F);
+            ps.translate(side * (-0.18F * p), 0.03F * p, 0.14F * p);
+            ps.mulPose(Axis.XP.rotationDegrees(-62.0F * p));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (16.0F * p)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (-18.0F * p)));
+        } else if (t < 4.5F) {
+            float p = AnimationCurvePolicy.easeOutExpo((t - 1.8F) / 2.7F);
+            ps.translate(
+                side * Mth.lerp(p, -0.18F, -0.34F),
+                Mth.lerp(p, 0.03F, 0.06F),
+                Mth.lerp(p, 0.14F, -0.64F));
+            ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, -62.0F, -92.0F)));
+            ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, 16.0F, 8.0F)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, -18.0F, 24.0F)));
+        } else {
+            float p = AnimationCurvePolicy.easeInOutCubic(Mth.clamp((t - 4.5F) / 3.5F, 0.0F, 1.0F));
+            ps.translate(
+                side * Mth.lerp(p, -0.34F, 0.0F),
+                Mth.lerp(p, 0.06F, 0.0F),
+                Mth.lerp(p, -0.64F, 0.0F));
+            ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, -92.0F, 0.0F)));
+            ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, 8.0F, 0.0F)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, 24.0F, 0.0F)));
+        }
     }
 
     /** Blade of Zero: explosive wide diagonal iaijutsu draw-slash sweeping completely across the screen! */
@@ -471,46 +603,27 @@ public final class NihilityWeaponAnimation {
         }
     }
 
-    /** Swords left-click alternating diagonal combo slashes (Forehand -> Backhand). */
-    private static void applySwordMeleeSwing(PoseStack ps, float side, float swing, int parity) {
-        if (parity == 0) {
-            if (swing < 0.20F) {
-                float p = swing / 0.20F;
-                ps.translate(side * (0.06F * p), 0.10F * p, 0.04F * p);
-                ps.mulPose(Axis.XP.rotationDegrees(18.0F * p));
-                ps.mulPose(Axis.ZP.rotationDegrees(side * (-20.0F * p)));
-            } else if (swing < 0.56F) {
-                float p = easeOutCubic((swing - 0.20F) / 0.36F);
-                ps.translate(side * Mth.lerp(p, 0.06F, -0.58F), Mth.lerp(p, 0.10F, -0.20F), Mth.lerp(p, 0.04F, -0.28F));
-                ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, 18.0F, -74.0F)));
-                ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, 0.0F, 44.0F)));
-                ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, -20.0F, 78.0F)));
-            } else {
-                float p = easeInOutQuad((swing - 0.56F) / 0.44F);
-                ps.translate(side * Mth.lerp(p, -0.58F, 0.0F), Mth.lerp(p, -0.20F, 0.0F), Mth.lerp(p, -0.28F, 0.0F));
-                ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, -74.0F, 0.0F)));
-                ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, 44.0F, 0.0F)));
-                ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, 78.0F, 0.0F)));
-            }
+    /** Swords left-click 3-hit fluid martial combo (Forehand Diagonal -> Rising Backhand -> Piercing Snap-Thrust). */
+    private static void applySwordMeleeSwing(PoseStack ps, float side, float swing, int combo) {
+        float env = AnimationCurvePolicy.combatSwingEnvelope(swing);
+        if (combo == 0) {
+            ps.translate(side * (-0.54F * env), -0.18F * env + 0.05F * Math.max(0.0F, -env), -0.26F * Math.max(0.0F, env));
+            ps.mulPose(Axis.XP.rotationDegrees(-72.0F * env));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (42.0F * env)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (74.0F * env)));
+        } else if (combo == 1) {
+            float coil = AnimationCurvePolicy.easeInOutCubic(Mth.clamp(swing / 0.24F, 0.0F, 1.0F))
+                * (1.0F - AnimationCurvePolicy.easeInOutCubic(Mth.clamp((swing - 0.56F) / 0.44F, 0.0F, 1.0F)));
+            ps.translate(side * (-0.36F * coil + 0.44F * Math.max(0.0F, env)), -0.14F * coil + 0.22F * Math.max(0.0F, env), -0.26F * Math.max(0.0F, env));
+            ps.mulPose(Axis.XP.rotationDegrees(-54.0F * Math.max(0.0F, env) - 18.0F * coil));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (-32.0F * env)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (56.0F * coil - 84.0F * Math.max(0.0F, env))));
         } else {
-            if (swing < 0.22F) {
-                float p = swing / 0.22F;
-                ps.translate(side * (-0.44F * p), -0.18F * p, -0.06F * p);
-                ps.mulPose(Axis.XP.rotationDegrees(-26.0F * p));
-                ps.mulPose(Axis.ZP.rotationDegrees(side * (68.0F * p)));
-            } else if (swing < 0.58F) {
-                float p = easeOutCubic((swing - 0.22F) / 0.36F);
-                ps.translate(side * Mth.lerp(p, -0.44F, 0.12F), Mth.lerp(p, -0.18F, 0.16F), Mth.lerp(p, -0.06F, -0.24F));
-                ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, -26.0F, -58.0F)));
-                ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, 20.0F, -28.0F)));
-                ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, 68.0F, -42.0F)));
-            } else {
-                float p = easeInOutQuad((swing - 0.58F) / 0.42F);
-                ps.translate(side * Mth.lerp(p, 0.12F, 0.0F), Mth.lerp(p, 0.16F, 0.0F), Mth.lerp(p, -0.24F, 0.0F));
-                ps.mulPose(Axis.XP.rotationDegrees(Mth.lerp(p, -58.0F, 0.0F)));
-                ps.mulPose(Axis.YP.rotationDegrees(side * Mth.lerp(p, -28.0F, 0.0F)));
-                ps.mulPose(Axis.ZP.rotationDegrees(side * Mth.lerp(p, -42.0F, 0.0F)));
-            }
+            // 3rd hit: crisp center-line thrust finish!
+            ps.translate(side * (-0.28F * Math.max(0.0F, env)), 0.04F * env, -0.52F * env);
+            ps.mulPose(Axis.XP.rotationDegrees(-88.0F * Math.max(0.0F, env) + 18.0F * Math.min(0.0F, env)));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (12.0F * env)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (18.0F * env)));
         }
     }
 
@@ -536,19 +649,25 @@ public final class NihilityWeaponAnimation {
         }
     }
 
-    /** Rift Dagger left-click: razor-fast alternating criss-cross assassin slashes. */
-    private static void applyDaggerMeleeSwing(PoseStack ps, float side, float swing, int parity) {
-        float arc = Mth.sin(Mth.clamp(swing * 1.15F, 0.0F, 1.0F) * Mth.PI);
-        if (parity == 0) {
-            ps.translate(side * (-0.44F * arc), -0.06F * arc, -0.34F * arc);
-            ps.mulPose(Axis.XP.rotationDegrees(-74.0F * arc));
-            ps.mulPose(Axis.YP.rotationDegrees(side * (32.0F * arc)));
-            ps.mulPose(Axis.ZP.rotationDegrees(side * (72.0F * arc)));
+    /** Rift Dagger left-click: razor-fast 3-hit assassin combo (Slash In -> Reverse Cut -> Rising Spine Stab). */
+    private static void applyDaggerMeleeSwing(PoseStack ps, float side, float swing, int combo) {
+        float env = AnimationCurvePolicy.combatSwingEnvelope(swing);
+        if (combo == 0) {
+            ps.translate(side * (-0.46F * env), -0.06F * env, -0.36F * Math.max(0.0F, env));
+            ps.mulPose(Axis.XP.rotationDegrees(-74.0F * env));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (34.0F * env)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (76.0F * env)));
+        } else if (combo == 1) {
+            ps.translate(side * (-0.16F * env), 0.10F * env, -0.40F * Math.max(0.0F, env));
+            ps.mulPose(Axis.XP.rotationDegrees(-80.0F * env));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (-28.0F * env)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (-62.0F * env)));
         } else {
-            ps.translate(side * (-0.18F * arc), 0.08F * arc, -0.38F * arc);
-            ps.mulPose(Axis.XP.rotationDegrees(-82.0F * arc));
-            ps.mulPose(Axis.YP.rotationDegrees(side * (-26.0F * arc)));
-            ps.mulPose(Axis.ZP.rotationDegrees(side * (-54.0F * arc)));
+            // 3rd hit: reverse-grip upward spine stab!
+            ps.translate(side * (-0.24F * Math.max(0.0F, env)), 0.14F * env, -0.50F * env);
+            ps.mulPose(Axis.XP.rotationDegrees(-96.0F * Math.max(0.0F, env)));
+            ps.mulPose(Axis.YP.rotationDegrees(side * (10.0F * env)));
+            ps.mulPose(Axis.ZP.rotationDegrees(side * (168.0F * Math.max(0.0F, env))));
         }
     }
 

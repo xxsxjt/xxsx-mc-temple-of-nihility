@@ -4,6 +4,27 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.11] - 2026-12-10
+
+### Fixed
+- **Cloak / Abyss Mantle Jump-Yank Bug**: Removed server-side `setDeltaMovement` + `hurtMarked = true` velocity overwrites in `CuriosCompat.cloak()` and `abyssMantle()` that snapped horizontal sprint velocity to zero on normal double-jumps; fall-damping now runs smoothly client-side only past real fall height (`>= 1.8 / 2.2` blocks) while the server safely handles `resetFallDistance()`.
+
+### Changed
+- **Deep Multi-Type / Multi-Tier Stasis & Domain Engine (`VoidStasisPolicy`, `VoidStasisManager`)**:
+  - Split spatial fields into distinct mechanical laws: **Time Stasis** (`TIME_STASIS`: genuine internal timeline freeze — zombies do not burn in sunlight, fire/lava/poison/wither/drown/suffocate ticks halt, potion durations/air supply/TNT & Creeper fuses freeze, item stasis transmutation preserved + **Stasis Damage Banking** that records 3D fracture cuts and releases accumulated damage & impulse all at once on thaw), **Existence Erasure** (`EXISTENCE_ERASURE`: strips beneficial buffs, stacks Existence Reduction, pulls inward), and **Order Viscosity** (`ORDER_VISCOSITY`: locks projectiles/blocks/TNT with tier-scaled drag).
+  - Unified `0..5` Authority Tier hierarchy covering vanilla mobs (`T0`), `T1..T5` Nihility creatures, AND Survival players (scaled by gear/phase/relics + caster affinity): higher-tier domains genuinely suppress lower-tier Nihility creatures (e.g. T3 Anchor freezes T1 Believer & T2 Follower), equal tier applies heavy viscosity, higher tier is immune.
+- **Weapon Combat Rework (`NihilityDagger`, `NihilitySword`, `PlayerWeaponActions`)**:
+  - **Rift Dagger (`MISSING_STEP`)**: Small-cone 3D crosshair auto-lock (`9.5m`) blinks safely directly **behind the target's back**, aligns camera yaw/pitch to the target's spine, and automatically executes an empowered `1.45×` Backstab strike + Missing Mark; with no locked target, performs a true 3D look-direction blink dash (supports upward/downward pitch).
+  - **Blade of Zero (`NihilitySword`)**: Quick right-click (`< 8 ticks`) launches a **3D look-direction Piercing Thrust (`ZERO_THRUST`, `7.0m`, supports vertical pitch)** piercing every enemy in line (`1.15×` + 2 Existence Reduction stacks); held right-click (`>= 8 ticks`) unleashes upgraded 3D crescent **Zero Slash** waves.
+- **Pure-Nihility 3D Geometric Line VFX & Feather-Free Particles (`NihilityLineVfxRenderer`, `LineVfxPayload`)**:
+  - Replaced legacy feather-shaped particle PNGs (`void_slash.png`, `nihility_shard.png`, `abyss_ember.png`, etc.) with 7 crisp 32×32 strictly achromatic geometric textures.
+  - Added synced world-space 3D `RenderTypes.linesTranslucent()` line geometry for dagger dashes/backstabs, sword thrusts/crescents, greatsword cleaves, rift slashes, stasis fracture cuts/thaw releases, and boss summon rituals; shifted spatial field palettes from dark cosmic Void toward bleached paper-white / cold-ash pure **Nihility**.
+- **100× Animation Fluidity Overhaul (`AnimationCurvePolicy`, `NihilityCreatureModel`, `NihilityWeaponAnimation`)**:
+  - **Creatures & Bosses**: Per-entity frame-rate-independent exponential pose interpolation across all 23 articulated bones eliminates stance/guard/wing snapping; replaced flat sine swings with a 4-phase martial envelope (anticipation -> `easeOutExpo` strike -> hit-hold -> follow-through), velocity-driven body bank, cloth cape/skirt trailing inertia, and staggered 3-pair seraphic wing cascades.
+  - **First-Person Weapons**: Added spring-damper camera sway, weapon-weighted figure-8 walk gait bob, airborne vertical lag, organic idle breath, 3-hit alternating sword/dagger combos, and dedicated `ZERO_THRUST` & upgraded `MISSING_STEP` choreography.
+- **Altar-Linked Boss Summon Rework (`BossSummonItem`, `BossProgressionPolicy`)**:
+  - Reusable ritual seals (`envoy_edict` & `saint_covenant`, `stacksTo(1)`) consume crystals/shards/catalyst + Void Power strictly below guaranteed Boss drop yields, with **Zeroing Altar Resonance Discount** (halves Void Power & `-1` shard within 6 blocks of a built Zeroing Altar).
+
 ## [0.5.0-beta.10] - 2026-12-09
 ### Added
 - **World-Space Stasis Transmutation (`停滞凝变`)**: Toss items directly into any active Void Stasis field (`Void Stasis Anchor` or `Void Stasis Lens`) to freeze them mid-air and craft in world-space across two distinct modes:

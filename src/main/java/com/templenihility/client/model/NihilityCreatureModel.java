@@ -3,7 +3,10 @@ package com.templenihility.client.model;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.action.CreatureActionPolicy.Phase;
+import com.templenihility.client.AnimationCurvePolicy;
 import com.templenihility.client.renderer.NihilityRenderState;
+import java.util.HashMap;
+import java.util.Map;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.entity.NihilityFollower;
 import net.minecraft.client.model.EntityModel;
@@ -56,6 +59,7 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
     protected final ModelPart haloBot;
     protected final ModelPart crownSpire;
     protected final ModelPart outerCollapseRing;
+    private final Map<Integer, SmoothedPose> poseCache = new HashMap<>();
     protected final ModelPart envoyOrderRing;
     protected final ModelPart swordLeft;
     protected final ModelPart swordRight;
@@ -563,10 +567,11 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
             this.leftArm.xRot = -0.95f - Mth.sin(age * 0.22f) * 0.14f;
         }
 
-        // Expressive Tier-Specific Melee Swing Choreography (state.attackSwing 0..1)
+        // Expressive Tier-Specific Melee Swing Choreography (4-phase anticipation -> expo strike -> hold -> follow-through)
         if (state.attackSwing > 0.001f) {
-            float swingSin = Mth.sin(state.attackSwing * Mth.PI);
-            float follow = Mth.sin((1.0f - (1.0f - state.attackSwing) * (1.0f - state.attackSwing)) * Mth.PI);
+            float swingSin = AnimationCurvePolicy.combatSwingEnvelope(state.attackSwing);
+            float follow = AnimationCurvePolicy.easeOutExpo(Mth.clamp((state.attackSwing - 0.16f) / 0.56f, 0.0f, 1.0f))
+                * (1.0f - AnimationCurvePolicy.easeInOutCubic(Mth.clamp((state.attackSwing - 0.58f) / 0.42f, 0.0f, 1.0f)));
             this.body.yRot += swingSin * 0.42f;
             this.body.xRot += swingSin * 0.16f;
             if (tier == 1) {
@@ -923,25 +928,147 @@ public class NihilityCreatureModel extends EntityModel<NihilityRenderState> {
         this.wingLL.z = 6.0f + wingZShift;
         this.wingLR.z = 6.0f + wingZShift;
 
-        this.wingUL.zRot = (0.58f + wingBreath) * wingSpread;
-        this.wingUR.zRot = -(0.58f + wingBreath) * wingSpread;
-        this.wingUL.xRot = -wingSweepBack;
-        this.wingUR.xRot = -wingSweepBack;
-        this.wingUL.yRot = wingYawFold;
-        this.wingUR.yRot = -wingYawFold;
+        // Staggered organic wave across upper/middle/lower wing pairs (shoulder-outward ripple)
+        float wingFreq = state.saintWingSalvoTicks > 0 ? 0.55f : (state.saintSwordLiberation ? 0.14f : 0.10f);
+        float wingAmp = state.saintWingShieldTicks > 0 ? 0.035f
+            : (state.saintWingSalvoTicks > 0 ? 0.15f : (state.saintSwordLiberation ? 0.12f : 0.09f));
+        float waveU = AnimationCurvePolicy.staggeredWingWave(age, 0, wingFreq, wingAmp);
+        float waveM = AnimationCurvePolicy.staggeredWingWave(age, 1, wingFreq, wingAmp * 1.12f);
+        float waveL = AnimationCurvePolicy.staggeredWingWave(age, 2, wingFreq, wingAmp * 0.96f);
 
-        this.wingML.zRot = (1.08f + wingBreath * 1.15f) * wingSpread;
-        this.wingMR.zRot = -(1.08f + wingBreath * 1.15f) * wingSpread;
-        this.wingML.xRot = -wingSweepBack * 0.85f;
-        this.wingMR.xRot = -wingSweepBack * 0.85f;
-        this.wingML.yRot = wingYawFold * 0.9f;
-        this.wingMR.yRot = -wingYawFold * 0.9f;
+        this.wingUL.zRot = (0.58f + waveU) * wingSpread;
+        this.wingUR.zRot = -(0.58f + waveU) * wingSpread;
+        this.wingUL.xRot = -wingSweepBack + waveU * 0.35f;
+        this.wingUR.xRot = -wingSweepBack + waveU * 0.35f;
+        this.wingUL.yRot = wingYawFold + waveU * 0.25f;
+        this.wingUR.yRot = -wingYawFold - waveU * 0.25f;
 
-        this.wingLL.zRot = (1.62f + wingBreath * 0.9f) * wingSpread;
-        this.wingLR.zRot = -(1.62f + wingBreath * 0.9f) * wingSpread;
-        this.wingLL.xRot = -wingSweepBack * 0.7f;
-        this.wingLR.xRot = -wingSweepBack * 0.7f;
-        this.wingLL.yRot = wingYawFold * 0.75f;
-        this.wingLR.yRot = -wingYawFold * 0.75f;
+        this.wingML.zRot = (1.08f + waveM) * wingSpread;
+        this.wingMR.zRot = -(1.08f + waveM) * wingSpread;
+        this.wingML.xRot = -wingSweepBack * 0.85f + waveM * 0.42f;
+        this.wingMR.xRot = -wingSweepBack * 0.85f + waveM * 0.42f;
+        this.wingML.yRot = wingYawFold * 0.9f + waveM * 0.28f;
+        this.wingMR.yRot = -wingYawFold * 0.9f - waveM * 0.28f;
+
+        this.wingLL.zRot = (1.62f + waveL) * wingSpread;
+        this.wingLR.zRot = -(1.62f + waveL) * wingSpread;
+        this.wingLL.xRot = -wingSweepBack * 0.7f + waveL * 0.48f;
+        this.wingLR.xRot = -wingSweepBack * 0.7f + waveL * 0.48f;
+        this.wingLL.yRot = wingYawFold * 0.75f + waveL * 0.30f;
+        this.wingLR.yRot = -wingYawFold * 0.75f - waveL * 0.30f;
+
+        // Velocity-driven body bank on turns & aerodynamic cape/skirt trailing
+        float bankRoll = Mth.clamp(-state.bodyYawRate * 0.018f, -0.22f, 0.22f);
+        float velPitch = Mth.clamp(state.forwardSpeed * 0.38f - state.verticalVelocity * 0.16f, -0.18f, 0.28f);
+        this.body.zRot += bankRoll;
+        this.body.xRot += velPitch * (tier >= 3 ? 0.55f : 0.28f);
+        this.cape.xRot += Mth.clamp(state.forwardSpeed * 0.55f - state.verticalVelocity * 0.25f, -0.10f, 0.45f);
+        this.cape.zRot = bankRoll * 1.45f;
+        this.robeSkirt.zRot = bankRoll * 0.65f;
+
+        // Per-entity exponential pose blending: eliminates ALL frame-snapping across stances, guards, wings, and attacks!
+        applySmoothedPose(state, shields);
+    }
+
+    private void applySmoothedPose(NihilityRenderState state, ModelPart[] shields) {
+        if (state.entityId == 0) {
+            return;
+        }
+        if (poseCache.size() > 256) {
+            poseCache.clear();
+        }
+        ModelPart[] tracked = {
+            this.head, this.body, this.rightArm, this.leftArm,
+            this.rightLeg, this.leftLeg, this.cape, this.robeSkirt,
+            this.focusOrb, this.orbitLeft, this.orbitRight,
+            shields[0], shields[1], shields[2], shields[3],
+            this.swordLeft, this.swordRight,
+            this.wingUL, this.wingUR, this.wingML, this.wingMR, this.wingLL, this.wingLR
+        };
+        SmoothedPose cached = poseCache.get(state.entityId);
+        float age = state.ageInTicks;
+        if (cached == null || age < cached.lastAge || age - cached.lastAge > 30.0F) {
+            cached = new SmoothedPose(tracked.length);
+            cached.capture(tracked, age);
+            poseCache.put(state.entityId, cached);
+            return;
+        }
+        float dt = Math.max(0.0F, (age - cached.lastAge) * 0.05F);
+        if (dt <= 1.0E-5F) {
+            cached.applyTo(tracked);
+            return;
+        }
+        boolean fastCombat = state.attackSwing > 0.001f
+            || state.action != ActionType.NONE
+            || state.envoyBackstabTicks > 0
+            || state.saintSwordsGuardTicks > 0;
+        for (int i = 0; i < tracked.length; i++) {
+            float lambda;
+            if (i == 0) {
+                lambda = 28.0F; // Head tracks target cleanly without lag
+            } else if (i == 6 || i == 7) {
+                lambda = 7.5F;  // Cape & robe skirt lag softly for genuine cloth inertia
+            } else if (i >= 8 && i <= 16) {
+                lambda = fastCombat ? 20.0F : 10.5F; // Floating crystal, monoliths, shields, twin greatswords
+            } else if (i >= 17) {
+                lambda = fastCombat ? 18.0F : 11.0F; // 6 seraphic wings fold & flare organically
+            } else {
+                lambda = fastCombat ? 24.0F : 13.5F; // Torso, arms, legs
+            }
+            cached.blendAndApply(i, tracked[i], lambda, dt);
+        }
+        cached.lastAge = age;
+    }
+
+    private static final class SmoothedPose {
+        private final float[] vals; // 6 floats per bone: x, y, z, xRot, yRot, zRot
+        private float lastAge;
+
+        private SmoothedPose(int boneCount) {
+            this.vals = new float[boneCount * 6];
+        }
+
+        private void capture(ModelPart[] parts, float age) {
+            for (int i = 0; i < parts.length; i++) {
+                int o = i * 6;
+                ModelPart p = parts[i];
+                vals[o] = p.x;
+                vals[o + 1] = p.y;
+                vals[o + 2] = p.z;
+                vals[o + 3] = p.xRot;
+                vals[o + 4] = p.yRot;
+                vals[o + 5] = p.zRot;
+            }
+            this.lastAge = age;
+        }
+
+        private void applyTo(ModelPart[] parts) {
+            for (int i = 0; i < parts.length; i++) {
+                int o = i * 6;
+                ModelPart p = parts[i];
+                p.x = vals[o];
+                p.y = vals[o + 1];
+                p.z = vals[o + 2];
+                p.xRot = vals[o + 3];
+                p.yRot = vals[o + 4];
+                p.zRot = vals[o + 5];
+            }
+        }
+
+        private void blendAndApply(int i, ModelPart p, float lambda, float dt) {
+            int o = i * 6;
+            vals[o]     = AnimationCurvePolicy.damp(vals[o],     p.x,    lambda, dt);
+            vals[o + 1] = AnimationCurvePolicy.damp(vals[o + 1], p.y,    lambda, dt);
+            vals[o + 2] = AnimationCurvePolicy.damp(vals[o + 2], p.z,    lambda, dt);
+            vals[o + 3] = AnimationCurvePolicy.damp(vals[o + 3], p.xRot, lambda, dt);
+            vals[o + 4] = AnimationCurvePolicy.damp(vals[o + 4], p.yRot, lambda, dt);
+            vals[o + 5] = AnimationCurvePolicy.damp(vals[o + 5], p.zRot, lambda, dt);
+            p.x = vals[o];
+            p.y = vals[o + 1];
+            p.z = vals[o + 2];
+            p.xRot = vals[o + 3];
+            p.yRot = vals[o + 4];
+            p.zRot = vals[o + 5];
+        }
     }
 }

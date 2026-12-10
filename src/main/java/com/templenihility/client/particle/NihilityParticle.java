@@ -62,16 +62,16 @@ public final class NihilityParticle extends SingleQuadParticle {
                 setColor(0.84F, 0.87F, 0.91F);
             }
             case SHARD -> {
-                this.lifetime = 16 + random.nextInt(8);
-                this.baseSize = 0.095F + random.nextFloat() * 0.035F;
-                this.baseAlpha = 0.74F;
-                this.spin = (random.nextBoolean() ? 1.0F : -1.0F) * (0.18F + random.nextFloat() * 0.10F);
-                this.friction = 0.94F;
-                this.xd *= 1.6;
-                this.yd *= 1.6;
-                this.zd *= 1.6;
-                if (random.nextBoolean()) setColor(0.56F, 0.60F, 0.66F);
-                else setColor(0.88F, 0.90F, 0.94F);
+                this.lifetime = 12 + random.nextInt(5);
+                this.baseSize = 0.068F + random.nextFloat() * 0.024F;
+                this.baseAlpha = 0.72F;
+                this.spin = 0.0F;
+                this.friction = 0.90F;
+                this.xd *= 1.4;
+                this.yd *= 1.4;
+                this.zd *= 1.4;
+                if (random.nextBoolean()) setColor(0.68F, 0.71F, 0.75F);
+                else setColor(0.93F, 0.95F, 0.97F);
             }
             case ABYSS -> {
                 this.lifetime = 20 + random.nextInt(10);
@@ -95,13 +95,13 @@ public final class NihilityParticle extends SingleQuadParticle {
                 }
             }
             case VOID_SLASH -> {
-                this.lifetime = 9 + random.nextInt(5);
-                this.baseSize = 0.22F + random.nextFloat() * 0.10F;
-                this.baseAlpha = 0.86F;
-                this.spin = (random.nextBoolean() ? 1.0F : -1.0F) * 0.24F;
-                this.friction = 0.84F;
-                if (random.nextBoolean()) setColor(0.90F, 0.92F, 0.95F);
-                else setColor(0.24F, 0.27F, 0.32F);
+                this.lifetime = 7 + random.nextInt(3);
+                this.baseSize = 0.15F + random.nextFloat() * 0.05F;
+                this.baseAlpha = 0.82F;
+                this.spin = 0.0F;
+                this.friction = 0.86F;
+                if (random.nextBoolean()) setColor(0.95F, 0.96F, 0.98F);
+                else setColor(0.32F, 0.35F, 0.40F);
             }
             case ZERO_SIGIL -> {
                 this.lifetime = 14 + random.nextInt(6);

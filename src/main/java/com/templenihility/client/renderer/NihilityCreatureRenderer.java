@@ -1,7 +1,10 @@
 package com.templenihility.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.templenihility.client.AnimationCurvePolicy;
 import com.templenihility.client.model.NihilityCreatureModel;
+import java.util.HashMap;
+import java.util.Map;
 import com.templenihility.client.model.NihilityFlowModel;
 import com.templenihility.entity.NihilityBeliever;
 import com.templenihility.entity.NihilityCreature;
@@ -17,6 +20,7 @@ import net.minecraft.util.Mth;
 public class NihilityCreatureRenderer<T extends NihilityCreature>
         extends MobRenderer<T, NihilityRenderState, NihilityCreatureModel> {
     private final Identifier texture;
+    private final Map<Integer, float[]> liftCache = new HashMap<>();
 
     public NihilityCreatureRenderer(EntityRendererProvider.Context context, Identifier texture) {
         super(context, new NihilityCreatureModel(context.bakeLayer(NihilityCreatureModel.LAYER_LOCATION)), 0.52f);
@@ -33,7 +37,12 @@ public class NihilityCreatureRenderer<T extends NihilityCreature>
     @Override
     public void extractRenderState(T entity, NihilityRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
+        state.entityId = entity.getId();
         state.tier = entity.getTier();
+        var vel = entity.getDeltaMovement();
+        state.forwardSpeed = (float) Math.hypot(vel.x, vel.z);
+        state.verticalVelocity = (float) vel.y;
+        state.bodyYawRate = Mth.wrapDegrees(entity.yBodyRot - entity.yBodyRotO);
         state.disposition = entity.getDisposition();
         state.action = entity.getCreatureAction();
         state.actionPhase = entity.getCreatureActionPhase();
@@ -127,8 +136,28 @@ public class NihilityCreatureRenderer<T extends NihilityCreature>
             case 4 -> 0.065f;
             default -> 0.085f;
         };
-        float bob = bobAmp > 0.0f ? Mth.sin(state.ageInTicks * 0.09f + tier) * bobAmp : 0.0f;
-        poseStack.translate(0.0f, lift + bob, 0.0f);
+        float targetLift = lift;
+        float smoothedLift = targetLift;
+        if (state.entityId != 0) {
+            if (liftCache.size() > 256) {
+                liftCache.clear();
+            }
+            float[] entry = liftCache.get(state.entityId);
+            if (entry == null || state.ageInTicks < entry[1] || state.ageInTicks - entry[1] > 40.0F) {
+                entry = new float[] { targetLift, state.ageInTicks };
+                liftCache.put(state.entityId, entry);
+            } else {
+                float dt = Math.max(0.0F, (state.ageInTicks - entry[1]) * 0.05F);
+                entry[0] = AnimationCurvePolicy.damp(entry[0], targetLift, 6.5F, dt);
+                entry[1] = state.ageInTicks;
+            }
+            smoothedLift = entry[0];
+        }
+        float bob = bobAmp > 0.0f
+            ? (Mth.sin(state.ageInTicks * 0.09f + tier) * bobAmp
+                + Mth.sin(state.ageInTicks * 0.18f + tier * 1.7f) * bobAmp * 0.22f)
+            : 0.0f;
+        poseStack.translate(0.0f, smoothedLift + bob, 0.0f);
         poseStack.scale(s, s, s);
     }
 }
