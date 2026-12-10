@@ -1,5 +1,8 @@
 package com.templenihility.item;
 
+import com.templenihility.world.NihilityVisualEffects;
+import com.templenihility.network.LineVfxPayload;
+import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.energy.VoidPower;
@@ -57,6 +60,7 @@ public class NihilityZeroingSealItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
+            PlayerWeaponActions.notifyClientSkillStart(player, hand, "ARTIFACT_CAST");
             return InteractionResult.SUCCESS;
         }
 
@@ -81,10 +85,7 @@ public class NihilityZeroingSealItem extends Item {
                 mob.getNavigation().stop();
             }
             target.addEffect(new MobEffectInstance(ModEffects.ZEROED, 160));
-            serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                target.getX(), target.getY() + 0.65, target.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-            serverLevel.sendParticles(ModParticles.CHAOS_GLINT.get(),
-                target.getX(), target.getY() + 0.5, target.getZ(), 4, 0.25, 0.3, 0.25, 0.015);
+            NihilityVisualEffects.stasisLockFrame(serverLevel, target, 18);
         }
 
         int maxPower = VoidPower.getMax(player);
@@ -106,17 +107,12 @@ public class NihilityZeroingSealItem extends Item {
             }
         }
         player.addEffect(new MobEffectInstance(ModEffects.STILLNESS, 120));
-        for (int i = 0; i < 24; i++) {
-            double angle = i * Math.PI * 2.0 / 24.0;
-            serverLevel.sendParticles(i % 4 == 0 ? ModParticles.ZERO_SIGIL.get() : ModParticles.NIHILITY_RIPPLE.get(),
-                player.getX() + Math.cos(angle) * PULSE_RADIUS, player.getY() + 0.18,
-                player.getZ() + Math.sin(angle) * PULSE_RADIUS, 0,
-                Math.cos(angle) * 0.025, 0.0, Math.sin(angle) * 0.025, 1.0);
-        }
-        serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-            player.getX(), player.getY() + 0.55, player.getZ(), 3, 0.4, 0.18, 0.4, 0.008);
-        serverLevel.sendParticles(ModParticles.CHAOS_GLINT.get(),
-            player.getX(), player.getY() + 0.45, player.getZ(), 10, 0.7, 0.25, 0.7, 0.025);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+            player.getX(), player.getY() + 0.25, player.getZ(),
+            player.getX(), player.getY() + 0.25, player.getZ(), (float) PULSE_RADIUS, 20, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+            player.getX(), player.getY() + 1.0, player.getZ(),
+            player.getX(), player.getY() + 1.0, player.getZ(), 2.1F, 18, (byte) 1);
         // Project a crisp 0.9s 3D alabaster refraction pulse dome matching the conceptual strip radius
         VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
             PULSE_RADIUS, 18, SpatialDistortionPolicy.KIND_RITUAL);

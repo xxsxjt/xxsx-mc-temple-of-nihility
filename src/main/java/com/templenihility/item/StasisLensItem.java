@@ -1,5 +1,8 @@
 package com.templenihility.item;
 
+import com.templenihility.world.NihilityVisualEffects;
+import com.templenihility.network.LineVfxPayload;
+import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModParticles;
@@ -50,6 +53,7 @@ public class StasisLensItem extends Item {
             return InteractionResult.FAIL;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
+            PlayerWeaponActions.notifyClientSkillStart(player, hand, "ARTIFACT_CAST");
             return InteractionResult.SUCCESS;
         }
         if (!player.getAbilities().instabuild && !VoidPower.tryConsume(player, VoidStasisPolicy.LENS_ENERGY_COST)) {
@@ -76,11 +80,13 @@ public class StasisLensItem extends Item {
 
         serverLevel.playSound(null, center.x, center.y, center.z,
             ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 0.88F, overdraftResonance ? 0.90F : 1.08F);
-        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            center.x, center.y, center.z, 6, 0.8, 0.6, 0.8, 0.01);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+            center.x, center.y, center.z, center.x, center.y, center.z,
+            (float) radius * 0.55F, 18, (byte) 0);
         if (overdraftResonance) {
-            serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                center.x, center.y + 0.4, center.z, 4, 0.5, 0.4, 0.5, 0.0);
+            NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+                center.x, center.y + 0.3, center.z, center.x, center.y + 0.3, center.z,
+                (float) radius * 0.45F, 22, (byte) 1);
         }
         NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.STASIS_FIELD,
             -VoidStasisPolicy.LENS_ENERGY_COST, overdraftResonance ? "6.0m" : "");

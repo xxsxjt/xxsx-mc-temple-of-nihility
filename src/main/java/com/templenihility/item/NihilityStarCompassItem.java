@@ -1,5 +1,7 @@
 package com.templenihility.item;
 
+import com.templenihility.network.NihilityNetwork;
+import com.templenihility.network.LineVfxPayload;
 import java.util.function.Consumer;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModTags;
@@ -70,13 +72,14 @@ public class NihilityStarCompassItem extends NihilityTooltipItem {
         double startX = player.getX();
         double startY = player.getEyeY() - 0.3;
         double startZ = player.getZ();
-        for (double[] offset : StarCompassPolicy.sampleTrailOffsets(br.unitDx(), br.unitDz(), 12, 1.2, 0.75)) {
-            double x = startX + offset[0];
-            double y = startY + offset[1];
-            double z = startZ + offset[2];
-            serverLevel.sendParticles(ModParticles.NIHILITY_MOTE.get(), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
-            serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(), x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
-        }
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPELL_TRAIL,
+            startX + br.unitDx() * 0.9, startY, startZ + br.unitDz() * 0.9,
+            startX + br.unitDx() * 11.5, startY + 0.85, startZ + br.unitDz() * 11.5,
+            1.15F, 26, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+            startX + br.unitDx() * 2.2, startY + 0.1, startZ + br.unitDz() * 2.2,
+            startX + br.unitDx() * 2.2, startY + 0.1, startZ + br.unitDz() * 2.2,
+            0.85F, 20, (byte) 0);
         serverLevel.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
             SoundSource.PLAYERS, 0.9F, 1.15F);
         player.getCooldowns().addCooldown(stack, StarCompassPolicy.COOLDOWN_FOUND_TICKS);

@@ -1,5 +1,6 @@
 package com.templenihility.item;
 
+import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.world.GravityFieldManager;
 import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.init.ModEffects;
@@ -56,7 +57,9 @@ public class NihilityEffectItem extends Item {
             return InteractionResult.CONSUME;
         }
 
-        if (!level.isClientSide() && !applyAndConsume(player, hand, stack)) {
+        if (level.isClientSide()) {
+            PlayerWeaponActions.notifyClientSkillStart(player, hand, "ARTIFACT_CAST");
+        } else if (!applyAndConsume(player, hand, stack)) {
             return InteractionResult.FAIL;
         }
         player.swing(hand, true);
@@ -244,8 +247,7 @@ public class NihilityEffectItem extends Item {
                 if (player.level() instanceof ServerLevel serverLevel) {
                     VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
                         5.0, 18, SpatialDistortionPolicy.KIND_RITUAL);
-                    serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-                        player.getX(), player.getY() + 0.85, player.getZ(), 3, 0.45, 0.25, 0.45, 0.0);
+
                 }
                 NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.ZEROING_STRIP, 0, "");
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.NULLIFY);

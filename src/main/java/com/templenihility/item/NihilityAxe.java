@@ -1,5 +1,6 @@
 package com.templenihility.item;
 
+import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.effect.CombatFeedbackPolicy;
@@ -91,7 +92,8 @@ public class NihilityAxe extends Item {
         player.swing(hand, true);
         stack.hurtAndBreak(1, player, hand);
         player.getCooldowns().addCooldown(stack, SHATTER_CLEAVE_COOLDOWN);
-        NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.WAR);
+        VoidStasisManager.tryDeflectFrozenProjectiles(serverLevel, player);
+        NihilityVisualEffects.axeShatter(serverLevel, player.position().add(0.0, 0.25, 0.0), forward, 4.2, true);
         if (hits > 0) {
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.AXE_SHATTER, -effectiveCost, hits > 1 ? "×" + hits : "");
         }
