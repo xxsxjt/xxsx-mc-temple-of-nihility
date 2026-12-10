@@ -6,7 +6,11 @@ import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 public class NihilityRenderState extends LivingEntityRenderState {
+    public int entityId;
     public int tier;
+    public float forwardSpeed;
+    public float verticalVelocity;
+    public float bodyYawRate;
     public Disposition disposition = Disposition.CALM;
     public ActionType action = ActionType.NONE;
     public Phase actionPhase = Phase.IDLE;

@@ -1,25 +1,30 @@
 package com.templenihility.item;
 
+import com.templenihility.blockentity.NihilityAltarBlockEntity;
 import com.templenihility.client.SpatialDistortionPolicy;
 import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.energy.VoidPower;
 import com.templenihility.entity.BossProgressionPolicy;
 import com.templenihility.entity.NihilityCreature;
 import com.templenihility.entity.NihilityGrandEnvoy;
 import com.templenihility.entity.NihilitySaint;
 import com.templenihility.init.ModEntities;
+import com.templenihility.init.ModItems;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.world.NihilityVisualEffects;
 import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,28 +35,40 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Repeatable survival boss summoning sigil for T4 Grand Envoy (Envoy's Edict)
- * and T5 Nihility Saint (Covenant of the Saint).
+ * Reusable ritual boss summoner for survival progression.
+ * Consumes partial boss-drop / temple offerings (strictly below the boss's drop yield)
+ * plus Void Power on every invocation instead of allowing unlimited free summoning.
  */
 public class BossSummonItem extends Item {
     public enum TargetBoss {
-        GRAND_ENVOY(false, "tooltip.templenihility.envoy_edict",
+        GRAND_ENVOY(false,
+            "tooltip.templenihility.envoy_edict",
+            "tooltip.templenihility.envoy_edict_cost",
             "message.templenihility.envoy_edict_summoned",
-            "message.templenihility.envoy_edict_already_present"),
-        NIHILITY_SAINT(true, "tooltip.templenihility.saint_covenant",
+            "message.templenihility.envoy_edict_duplicate",
+            "message.templenihility.envoy_edict_missing_offering"),
+        NIHILITY_SAINT(true,
+            "tooltip.templenihility.saint_covenant",
+            "tooltip.templenihility.saint_covenant_cost",
             "message.templenihility.saint_covenant_summoned",
-            "message.templenihility.saint_covenant_already_present");
+            "message.templenihility.saint_covenant_duplicate",
+            "message.templenihility.saint_covenant_missing_offering");
 
-        final boolean saint;
-        final String tooltipKey;
-        final String summonedKey;
-        final String duplicateKey;
+        private final boolean saint;
+        private final String tooltipKey;
+        private final String costTooltipKey;
+        private final String summonedKey;
+        private final String duplicateKey;
+        private final String missingOfferingKey;
 
-        TargetBoss(boolean saint, String tooltipKey, String summonedKey, String duplicateKey) {
+        TargetBoss(boolean saint, String tooltipKey, String costTooltipKey,
+                   String summonedKey, String duplicateKey, String missingOfferingKey) {
             this.saint = saint;
             this.tooltipKey = tooltipKey;
+            this.costTooltipKey = costTooltipKey;
             this.summonedKey = summonedKey;
             this.duplicateKey = duplicateKey;
+            this.missingOfferingKey = missingOfferingKey;
         }
     }
 
@@ -68,6 +85,7 @@ public class BossSummonItem extends Item {
         NihilityAspect aspect = targetBoss.saint ? NihilityAspect.NIHILITY : NihilityAspect.VOID;
         tooltip.accept(aspect.line());
         tooltip.accept(Component.translatable(targetBoss.tooltipKey).withStyle(aspect.detailStyle()));
+        tooltip.accept(Component.translatable(targetBoss.costTooltipKey).withStyle(ChatFormatting.GRAY));
     }
 
     @Override
@@ -79,7 +97,6 @@ public class BossSummonItem extends Item {
         if (!(level instanceof ServerLevel serverLevel)) {
             return InteractionResult.SUCCESS;
         }
-
         double checkRadius = BossProgressionPolicy.duplicateCheckRadius(targetBoss.saint);
         AABB bounds = player.getBoundingBox().inflate(checkRadius);
         boolean alreadyPresent = targetBoss.saint
@@ -88,6 +105,37 @@ public class BossSummonItem extends Item {
         if (alreadyPresent) {
             player.sendOverlayMessage(Component.translatable(targetBoss.duplicateKey));
             return InteractionResult.FAIL;
+        }
+
+        boolean nearAltar = hasBuiltAltarNearby(serverLevel, player.blockPosition());
+        BossProgressionPolicy.SummonCost cost = BossProgressionPolicy.summonCost(targetBoss.saint, nearAltar);
+        if (!player.getAbilities().instabuild) {
+            int crystals = countItem(player.getInventory(), ModItems.NIHILITY_CRYSTAL.get());
+            int shards = countItem(player.getInventory(), ModItems.NIHILITY_SHARD.get());
+            int catalysts = targetBoss.saint ? countSaintCatalysts(player.getInventory()) : 0;
+            if (!BossProgressionPolicy.hasRequiredOfferings(cost, crystals, shards, catalysts)) {
+                player.sendOverlayMessage(Component.translatable(targetBoss.missingOfferingKey));
+                return InteractionResult.FAIL;
+            }
+            int effectiveEnergy = VoidPower.effectiveCost(player, cost.voidPower());
+            if (!VoidPower.canAfford(player, cost.voidPower())) {
+                player.sendOverlayMessage(Component.translatable(
+                    "message.templenihility.not_enough_void_power",
+                    effectiveEnergy, VoidPower.get(player), VoidPower.getMax(player)));
+                return InteractionResult.FAIL;
+            }
+            if (!VoidPower.tryConsume(player, cost.voidPower())) {
+                player.sendOverlayMessage(Component.translatable(
+                    "message.templenihility.not_enough_void_power",
+                    effectiveEnergy, VoidPower.get(player), VoidPower.getMax(player)));
+                return InteractionResult.FAIL;
+            }
+            consumeItem(player.getInventory(), ModItems.NIHILITY_CRYSTAL.get(), cost.crystals());
+            consumeItem(player.getInventory(), ModItems.NIHILITY_SHARD.get(), cost.shards());
+            if (targetBoss.saint && cost.catalystCount() > 0) {
+                consumeSaintCatalyst(player.getInventory(), cost.catalystCount());
+            }
+            player.getInventory().setChanged();
         }
 
         Vec3 lookHoriz = new Vec3(player.getLookAngle().x, 0.0, player.getLookAngle().z);
@@ -106,7 +154,6 @@ public class BossSummonItem extends Item {
         if (boss == null) {
             return InteractionResult.FAIL;
         }
-
         float yaw = (float) (Math.toDegrees(Math.atan2(player.getZ() - spawnCenter.z, player.getX() - spawnCenter.x)) - 90.0);
         boss.setPos(spawnCenter.x, spawnCenter.y, spawnCenter.z);
         boss.setYRot(yaw);
@@ -125,23 +172,82 @@ public class BossSummonItem extends Item {
             BossProgressionPolicy.summonDomeTicks(targetBoss.saint),
             domeKind
         );
+        NihilityVisualEffects.bossSummonRitual(serverLevel, spawnCenter, targetBoss.saint);
         serverLevel.sendParticles(ModParticles.ZERO_SIGIL.get(),
-            spawnCenter.x, spawnCenter.y + 1.4, spawnCenter.z, 8, 0.8, 0.6, 0.8, 0.0);
-        serverLevel.sendParticles(ModParticles.NIHILITY_RIPPLE.get(),
-            spawnCenter.x, spawnCenter.y + 0.6, spawnCenter.z, 6, 0.9, 0.3, 0.9, 0.02);
+            spawnCenter.x, spawnCenter.y + 1.4, spawnCenter.z, 4, 0.6, 0.4, 0.6, 0.0);
         serverLevel.playSound(null, spawnCenter.x, spawnCenter.y, spawnCenter.z,
             ModSounds.BOSS_DOMAIN_SHIFT.get(),
             SoundSource.HOSTILE, 1.15F, targetBoss.saint ? 0.85F : 1.05F);
-
         if (targetBoss.saint) {
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.SPATIAL_COLLAPSE, 0, "");
         }
-        player.sendOverlayMessage(Component.translatable(targetBoss.summonedKey));
-        player.getCooldowns().addCooldown(stack, 60);
-        if (!player.getAbilities().instabuild) {
-            stack.shrink(1);
+        if (nearAltar) {
+            serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.ALTAR_RITUAL_CHIME.get(), SoundSource.BLOCKS, 0.9F, 1.05F);
         }
+        player.sendOverlayMessage(Component.translatable(targetBoss.summonedKey));
+        player.getCooldowns().addCooldown(stack, 80);
         return InteractionResult.SUCCESS;
+    }
+
+    private static int countItem(Inventory inv, Item target) {
+        int total = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(target)) {
+                total += s.getCount();
+            }
+        }
+        return total;
+    }
+
+    private static int countSaintCatalysts(Inventory inv) {
+        return countItem(inv, ModItems.ORDER_ASTROLABE_CORE.get())
+            + countItem(inv, ModItems.SAINT_HEART.get())
+            + countItem(inv, ModItems.NIHILITY_CORE.get());
+    }
+
+    private static void consumeItem(Inventory inv, Item target, int amount) {
+        int remaining = amount;
+        for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(target)) {
+                int take = Math.min(remaining, s.getCount());
+                s.shrink(take);
+                remaining -= take;
+            }
+        }
+    }
+
+    private static void consumeSaintCatalyst(Inventory inv, int amount) {
+        Item[] priority = {
+            ModItems.ORDER_ASTROLABE_CORE.get(),
+            ModItems.SAINT_HEART.get(),
+            ModItems.NIHILITY_CORE.get()
+        };
+        int remaining = amount;
+        for (Item item : priority) {
+            int avail = countItem(inv, item);
+            if (avail > 0 && remaining > 0) {
+                int take = Math.min(remaining, avail);
+                consumeItem(inv, item, take);
+                remaining -= take;
+            }
+        }
+    }
+
+    private static boolean hasBuiltAltarNearby(ServerLevel level, BlockPos origin) {
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    BlockPos p = origin.offset(dx, dy, dz);
+                    if (level.getBlockEntity(p) instanceof NihilityAltarBlockEntity altar
+                        && altar.refreshStructure().tier() >= 1) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static BlockPos findSafeSpawnPos(ServerLevel level, BlockPos base) {

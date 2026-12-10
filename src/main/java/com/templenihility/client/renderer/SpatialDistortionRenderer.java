@@ -176,7 +176,7 @@ public final class SpatialDistortionRenderer {
                                                       float r, double camX, double camY, double camZ,
                                                       double t, int[] shellRgb, int[] ringRgb) {
         collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.15F, 0.54F));
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.055F, 0.24F));
 
         collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
             double spin = t * 0.46;

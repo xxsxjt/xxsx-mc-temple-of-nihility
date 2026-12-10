@@ -719,7 +719,7 @@ public final class CuriosCompat {
         return hasCurio(player, ModItems.NIHILITY_LANTERN.get());
     }
 
-    private static boolean hasCurio(Player player, Item item) {
+    public static boolean hasCurio(Player player, Item item) {
         return CuriosApi.getCuriosInventory(player)
             .flatMap(handler -> handler.findFirstCurio(stack -> stack.is(item)))
             .isPresent();
@@ -809,20 +809,31 @@ public final class CuriosCompat {
             @Override
             public void curioTick(SlotContext slotContext, ItemStack stack) {
                 LivingEntity entity = slotContext.entity();
-                if (entity.level().isClientSide() || entity.onGround()) {
+                if (entity.onGround()) {
                     return;
                 }
+                boolean flying = entity instanceof Player p && p.getAbilities().flying;
                 Vec3 movement = entity.getDeltaMovement();
-                boolean changed = false;
-                double nextY = movement.y;
-                if (nextY < -0.48) {
-                    nextY = -0.48;
-                    entity.resetFallDistance();
-                    changed = true;
+                boolean slowFall = VoidPhaseStateResolver.shouldApplyCloakSlowFall(
+                    false, flying, entity.noPhysics, entity.isInWater(),
+                    entity.isFallFlying(), entity.onClimbable(), movement.y, entity.fallDistance);
+                boolean glideActive = VoidPhaseStateResolver.shouldApplyCloakGlide(
+                    false, flying, entity.noPhysics, entity.isInWater(),
+                    entity.isFallFlying(), entity.onClimbable(),
+                    entity.isShiftKeyDown(), movement.y, entity.fallDistance);
+                if (!slowFall && !glideActive) {
+                    return;
+                }
+                entity.resetFallDistance();
+                // Apply smooth velocity damping ONLY on client (or non-player mobs) where live velocity is authoritative;
+                // never send server ClientboundSetEntityMotionPacket on players (prevents horizontal rubberband yanking!).
+                if (!entity.level().isClientSide() && entity instanceof Player) {
+                    return;
                 }
                 double nextX = movement.x;
+                double nextY = slowFall ? Math.max(movement.y, VoidPhaseStateResolver.CLOAK_SLOW_FALL_SPEED_CAP) : movement.y;
                 double nextZ = movement.z;
-                if (entity.isShiftKeyDown() && movement.y < -0.05) {
+                if (glideActive) {
                     Vec3 look = entity.getLookAngle();
                     Vec3 flat = new Vec3(look.x, 0.0, look.z);
                     if (flat.lengthSqr() > 1.0E-4) {
@@ -830,14 +841,9 @@ public final class CuriosCompat {
                         nextX = Math.max(-0.55, Math.min(0.55, nextX + glide.x));
                         nextZ = Math.max(-0.55, Math.min(0.55, nextZ + glide.z));
                         nextY = Math.max(nextY, -0.24);
-                        entity.resetFallDistance();
-                        changed = true;
                     }
                 }
-                if (changed) {
-                    entity.setDeltaMovement(nextX, nextY, nextZ);
-                    entity.hurtMarked = true;
-                }
+                entity.setDeltaMovement(nextX, nextY, nextZ);
             }
 
             @Override
@@ -1211,7 +1217,18 @@ public final class CuriosCompat {
             @Override
             public void curioTick(SlotContext slotContext, ItemStack stack) {
                 LivingEntity entity = slotContext.entity();
+                boolean flying = entity instanceof Player p && p.getAbilities().flying;
+                Vec3 movement = entity.getDeltaMovement();
+                boolean slowFall = VoidPhaseStateResolver.shouldApplyAbyssMantleSlowFall(
+                    entity.onGround(), flying, entity.noPhysics,
+                    entity.isInWater(), entity.isFallFlying(), entity.onClimbable(),
+                    entity.isShiftKeyDown(), movement.y, entity.fallDistance);
                 if (entity.level().isClientSide()) {
+                    // Client-authoritative smooth fall cap (preserves true horizontal sprint/jump momentum, zero yanking!)
+                    if (slowFall) {
+                        entity.setDeltaMovement(movement.x, VoidPhaseStateResolver.ABYSS_SLOW_FALL_SPEED_CAP, movement.z);
+                        entity.resetFallDistance();
+                    }
                     return;
                 }
                 if (entity instanceof Player player) {
@@ -1225,7 +1242,7 @@ public final class CuriosCompat {
                         if (VoidPhaseStateResolver.canPrimeAbyssSlam(
                             false, player.getAbilities().flying, player.noPhysics,
                             player.isInWater(), player.isFallFlying(), player.onClimbable(),
-                            player.isShiftKeyDown(), player.getDeltaMovement().y)) {
+                            player.isShiftKeyDown(), movement.y, player.fallDistance)) {
                             data.putBoolean(ABYSS_SLAM_PRIMED, true);
                         }
                     } else if (data.getBooleanOr(ABYSS_SLAM_PRIMED, false)) {
@@ -1240,10 +1257,8 @@ public final class CuriosCompat {
                         }
                     }
                 }
-                if (!entity.onGround() && !entity.isShiftKeyDown() && entity.getDeltaMovement().y < -0.35) {
-                    Vec3 movement = entity.getDeltaMovement();
-                    entity.setDeltaMovement(movement.x, -0.35, movement.z);
-                    entity.hurtMarked = true;
+                // Server only resets fall distance when genuinely falling; NEVER call hurtMarked = true on players!
+                if (slowFall || (!entity.onGround() && !entity.isShiftKeyDown() && entity.fallDistance >= VoidPhaseStateResolver.MIN_ABYSS_SLOW_FALL_DISTANCE)) {
                     entity.resetFallDistance();
                 }
             }

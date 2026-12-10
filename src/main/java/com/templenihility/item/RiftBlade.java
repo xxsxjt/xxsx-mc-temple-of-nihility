@@ -73,7 +73,7 @@ public class RiftBlade extends Item {
         player.swing(hand, true);
         stack.hurtAndBreak(1, player, hand);
         player.getCooldowns().addCooldown(stack, RIFT_CUT_COOLDOWN);
-        NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.WAR);
+        NihilityVisualEffects.riftSlashArc(serverLevel, player.position().add(0.0, player.getBbHeight() * 0.56, 0.0), forward, 3.8);
         return InteractionResult.SUCCESS_SERVER;
     }
 

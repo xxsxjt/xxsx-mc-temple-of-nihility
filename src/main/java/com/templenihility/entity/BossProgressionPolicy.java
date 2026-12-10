@@ -1,7 +1,8 @@
 package com.templenihility.entity;
 
 /**
- * Pure deterministic policy for T4/T5 survival boss summoning, Collapse Sigil apex relic,
+ * Pure deterministic policy for T4/T5 survival boss summoning (reusable seal + partial boss-drop/material
+ * offering + Void Power cost strictly below boss drop yield), Collapse Sigil apex relic,
  * and Saint's Halo Trophy sanctuary aura.
  */
 public final class BossProgressionPolicy {
@@ -12,6 +13,18 @@ public final class BossProgressionPolicy {
     public static final double SAINT_SUMMON_DOME_RADIUS = 9.0;
     public static final int SAINT_SUMMON_DOME_TICKS = 70;
     public static final double SUMMON_FORWARD_DISTANCE = 5.0;
+
+    // Reusable Boss Summon Ritual Costs (strictly lower than guaranteed boss drops to form a rewarding combat loop):
+    // Grand Envoy drops: 3-6 shards, 1-2 crystals, 1 order_astrolabe_core (+8% nihility_core)
+    public static final int ENVOY_SUMMON_CRYSTAL_COST = 1;
+    public static final int ENVOY_SUMMON_SHARD_COST = 2;
+    public static final int ENVOY_SUMMON_ENERGY_COST = 25;
+
+    // Living Saint drops: 6-10 shards, 2-4 crystals, 1-2 saint_heart, 1 terminus_halo_shard (+25% nihility_core)
+    public static final int SAINT_SUMMON_CRYSTAL_COST = 1;
+    public static final int SAINT_SUMMON_SHARD_COST = 3;
+    public static final int SAINT_SUMMON_CATALYST_COST = 1; // 1x order_astrolabe_core OR saint_heart OR nihility_core
+    public static final int SAINT_SUMMON_ENERGY_COST = 40;
 
     public static final int COLLAPSE_SIGIL_COOLDOWN_TICKS = 280;
     public static final int COLLAPSE_SIGIL_ENERGY_COST = 22;
@@ -27,7 +40,40 @@ public final class BossProgressionPolicy {
     public static final int TROPHY_PULSE_INTERVAL_TICKS = 40;
     public static final int TROPHY_POWER_RESTORE = 4;
 
+    public record SummonCost(int crystals, int shards, int catalystCount, int voidPower) {
+    }
+
     private BossProgressionPolicy() {
+    }
+
+    public static SummonCost summonCost(boolean saint) {
+        return summonCost(saint, false);
+    }
+
+    /**
+     * When invoked within 6 blocks of a built Zeroing Altar (tier >= 1), altar resonance halves
+     * Void Power cost and reduces Nihility Shard offering by 1.
+     */
+    public static SummonCost summonCost(boolean saint, boolean nearZeroingAltar) {
+        int crystals = saint ? SAINT_SUMMON_CRYSTAL_COST : ENVOY_SUMMON_CRYSTAL_COST;
+        int shards = saint ? SAINT_SUMMON_SHARD_COST : ENVOY_SUMMON_SHARD_COST;
+        int catalyst = saint ? SAINT_SUMMON_CATALYST_COST : 0;
+        int power = saint ? SAINT_SUMMON_ENERGY_COST : ENVOY_SUMMON_ENERGY_COST;
+        if (nearZeroingAltar) {
+            shards = Math.max(1, shards - 1);
+            power = Math.max(10, power / 2);
+        }
+        return new SummonCost(crystals, shards, catalyst, power);
+    }
+
+    public static boolean hasRequiredOfferings(boolean saint, int availableCrystals, int availableShards, int availableCatalysts) {
+        return hasRequiredOfferings(summonCost(saint, false), availableCrystals, availableShards, availableCatalysts);
+    }
+
+    public static boolean hasRequiredOfferings(SummonCost cost, int availableCrystals, int availableShards, int availableCatalysts) {
+        return availableCrystals >= cost.crystals()
+            && availableShards >= cost.shards()
+            && availableCatalysts >= cost.catalystCount();
     }
 
     public static double duplicateCheckRadius(boolean saint) {

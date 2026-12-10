@@ -9,6 +9,7 @@ import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.menu.NihilityTerminalMenu;
 import com.templenihility.rewind.EventRewindManager;
 import java.util.function.Consumer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -19,6 +20,7 @@ public final class NihilityNetwork {
     private static volatile Consumer<NihilityHudPayload> clientHudHandler = p -> {};
     private static volatile Consumer<CombatFeedbackPayload> clientFeedbackHandler = p -> {};
     private static volatile Consumer<StasisZoneSyncPayload> clientStasisZonesHandler = p -> {};
+    private static volatile Consumer<LineVfxPayload> clientLineVfxHandler = p -> {};
 
     public static void setClientHudHandler(Consumer<NihilityHudPayload> handler) {
         clientHudHandler = handler != null ? handler : p -> {};
@@ -32,13 +34,18 @@ public final class NihilityNetwork {
         clientStasisZonesHandler = handler != null ? handler : p -> {};
     }
 
+    public static void setClientLineVfxHandler(Consumer<LineVfxPayload> handler) {
+        clientLineVfxHandler = handler != null ? handler : p -> {};
+    }
+
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
             .playToServer(VaultSearchPayload.TYPE, VaultSearchPayload.CODEC, NihilityNetwork::handleVaultSearch)
             .playToServer(OpenTerminalPayload.TYPE, OpenTerminalPayload.CODEC, NihilityNetwork::handleOpenTerminal)
             .playToClient(NihilityHudPayload.TYPE, NihilityHudPayload.CODEC, NihilityNetwork::handleHudSync)
             .playToClient(CombatFeedbackPayload.TYPE, CombatFeedbackPayload.CODEC, NihilityNetwork::handleCombatFeedback)
-            .playToClient(StasisZoneSyncPayload.TYPE, StasisZoneSyncPayload.CODEC, NihilityNetwork::handleStasisZones);
+            .playToClient(StasisZoneSyncPayload.TYPE, StasisZoneSyncPayload.CODEC, NihilityNetwork::handleStasisZones)
+            .playToClient(LineVfxPayload.TYPE, LineVfxPayload.CODEC, NihilityNetwork::handleLineVfx);
     }
 
     public static void syncStasisZones(ServerPlayer player, java.util.List<StasisZoneSyncPayload.ZoneEntry> zones) {
@@ -85,6 +92,28 @@ public final class NihilityNetwork {
 
     private static void handleStasisZones(StasisZoneSyncPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> clientStasisZonesHandler.accept(payload));
+    }
+
+    private static void handleLineVfx(LineVfxPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> clientLineVfxHandler.accept(payload));
+    }
+
+    public static void broadcastLineVfx(ServerLevel level, byte kind,
+                                        double x0, double y0, double z0,
+                                        double x1, double y1, double z1,
+                                        float radius, int durationTicks, byte variant) {
+        double cx = (x0 + x1) * 0.5;
+        double cy = (y0 + y1) * 0.5;
+        double cz = (z0 + z1) * 0.5;
+        LineVfxPayload payload = new LineVfxPayload(kind, x0, y0, z0, x1, y1, z1, radius, durationTicks, variant);
+        for (ServerPlayer player : level.players()) {
+            double dx = player.getX() - cx;
+            double dy = player.getY() - cy;
+            double dz = player.getZ() - cz;
+            if (dx * dx + dy * dy + dz * dz <= 78.0 * 78.0) {
+                PacketDistributor.sendToPlayer(player, payload);
+            }
+        }
     }
 
     private static void handleVaultSearch(VaultSearchPayload payload, IPayloadContext context) {

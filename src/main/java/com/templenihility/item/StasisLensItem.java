@@ -5,6 +5,7 @@ import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
+import com.templenihility.client.SpatialDistortionPolicy;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.stasis.VoidStasisPolicy;
 import java.util.function.Consumer;
@@ -69,7 +70,8 @@ public class StasisLensItem extends Item {
         double radius = VoidStasisPolicy.lensRadiusForPower(postPower);
         int duration = VoidStasisPolicy.lensDurationForPower(postPower);
         boolean overdraftResonance = postPower < 0;
-        VoidStasisManager.addTimedZone(serverLevel, center, radius, duration);
+        int domainTier = VoidStasisPolicy.defaultDomainTierForKind(SpatialDistortionPolicy.KIND_LENS, overdraftResonance);
+        VoidStasisManager.addTimedZone(serverLevel, center, radius, duration, SpatialDistortionPolicy.KIND_LENS, player.getUUID(), domainTier);
         player.getCooldowns().addCooldown(stack, VoidStasisPolicy.LENS_COOLDOWN_TICKS);
 
         serverLevel.playSound(null, center.x, center.y, center.z,

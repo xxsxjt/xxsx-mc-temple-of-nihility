@@ -108,7 +108,7 @@ public class ModItems {
     // Boss 召唤与专属掉落闭环（0.5.0-beta.3）
     public static final DeferredItem<Item> ENVOY_EDICT = ITEMS.register("envoy_edict",
         id -> new BossSummonItem(BossSummonItem.TargetBoss.GRAND_ENVOY,
-            itemProperties(id).stacksTo(16).rarity(Rarity.COMMON)));
+            itemProperties(id).stacksTo(1).rarity(Rarity.COMMON)));
 
     public static final DeferredItem<Item> ORDER_ASTROLABE_CORE = ITEMS.register("order_astrolabe_core",
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON),
@@ -116,7 +116,7 @@ public class ModItems {
 
     public static final DeferredItem<Item> SAINT_COVENANT = ITEMS.register("saint_covenant",
         id -> new BossSummonItem(BossSummonItem.TargetBoss.NIHILITY_SAINT,
-            itemProperties(id).stacksTo(16).rarity(Rarity.COMMON)));
+            itemProperties(id).stacksTo(1).rarity(Rarity.COMMON)));
 
     public static final DeferredItem<Item> TERMINUS_HALO_SHARD = ITEMS.register("terminus_halo_shard",
         id -> new NihilityTooltipItem(itemProperties(id).stacksTo(16).rarity(Rarity.COMMON),
