@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "DCD",
-    "CKC",
-    "DED"
+    "DSD",
+    "CEC",
+    "DSD"
   ],
   "key": {
     "D": "minecraft:deepslate",
+    "S": "templenihility:nihility_shard",
     "C": "templenihility:nihility_crystal",
-    "K": "templenihility:nihility_core",
     "E": "minecraft:ender_pearl"
   },
   "result": {

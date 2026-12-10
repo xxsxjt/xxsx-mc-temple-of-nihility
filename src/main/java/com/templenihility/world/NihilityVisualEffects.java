@@ -4,6 +4,8 @@ import com.templenihility.action.CreatureActionPolicy.ActionType;
 import com.templenihility.entity.NihilityCreature;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
 import com.templenihility.init.ModParticles;
+import com.templenihility.network.LineVfxPayload;
+import com.templenihility.network.NihilityNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 public final class NihilityVisualEffects {
     public enum WeaponAction {
         MISSING_STEP,
+        ZERO_THRUST,
         ZERO_SLASH,
         BOUNDARY_BREAK
     }
@@ -44,13 +47,15 @@ public final class NihilityVisualEffects {
         Vec3 center = player.position().add(0.0, 1.0, 0.0);
         switch (action) {
             case MISSING_STEP -> {
-                cloud(level, center, shard(), 12, 0.24, 0.36, 0.24, 0.015);
-                ring(level, center, 0.65, ripple(), 12, 0.008);
+                ring(level, center, 0.55, ripple(), 8, 0.006);
                 sound(level, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, 0.35F, 1.65F);
+            }
+            case ZERO_THRUST -> {
+                sound(level, player.blockPosition(), SoundEvents.TRIDENT_THROW.value(), 0.45F, 1.55F);
             }
             case ZERO_SLASH -> {
                 cloud(level, center.add(player.getLookAngle().scale(0.7)),
-                    mote(), 10, 0.12, 0.18, 0.12, 0.015);
+                    mote(), 6, 0.10, 0.14, 0.10, 0.012);
                 sound(level, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, 0.25F, 1.55F);
             }
             case BOUNDARY_BREAK -> {
@@ -62,10 +67,56 @@ public final class NihilityVisualEffects {
     }
 
     public static void missingStep(ServerLevel level, Vec3 from, Vec3 to) {
-        line(level, from.add(0.0, 0.9, 0.0), to.add(0.0, 0.9, 0.0), shard(), 0.28);
-        line(level, from.add(0.0, 1.15, 0.0), to.add(0.0, 1.15, 0.0), mote(), 0.48);
-        cloud(level, to.add(0.0, 0.9, 0.0), ripple(), 18, 0.22, 0.42, 0.22, 0.018);
-        sound(level, BlockPos.containing(to), SoundEvents.ENDERMAN_TELEPORT, 0.55F, 1.65F);
+        Vec3 a = from.add(0.0, 0.95, 0.0);
+        Vec3 b = to.add(0.0, 0.95, 0.0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DAGGER_DASH,
+            a.x, a.y, a.z, b.x, b.y, b.z, 0.55F, 11, (byte) 0);
+        ring(level, b, 0.65, ripple(), 8, 0.012);
+        sound(level, BlockPos.containing(to), SoundEvents.ENDERMAN_TELEPORT, 0.52F, 1.72F);
+    }
+
+    public static void daggerBackstab(ServerLevel level, Vec3 from, Vec3 to, LivingEntity target) {
+        Vec3 a = from.add(0.0, 0.95, 0.0);
+        Vec3 b = to.add(0.0, 0.95, 0.0);
+        Vec3 t = target.position().add(0.0, target.getBbHeight() * 0.58, 0.0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DAGGER_DASH,
+            a.x, a.y, a.z, b.x, b.y, b.z, 0.50F, 10, (byte) 1);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DAGGER_BACKSTAB,
+            b.x, b.y, b.z, t.x, t.y, t.z, (float) Math.max(0.85, target.getBbHeight() * 0.65), 14, (byte) 0);
+        ring(level, t, 0.80, ripple(), 8, 0.018);
+        sound(level, BlockPos.containing(to), SoundEvents.ENDERMAN_TELEPORT, 0.45F, 1.80F);
+        sound(level, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, 0.85F, 1.45F);
+    }
+
+    public static void zeroThrust(ServerLevel level, Vec3 from, Vec3 to) {
+        Vec3 a = from.add(0.0, 1.0, 0.0);
+        Vec3 b = to.add(0.0, 1.0, 0.0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SWORD_THRUST,
+            a.x, a.y, a.z, b.x, b.y, b.z, 0.95F, 13, (byte) 0);
+        ring(level, b, 0.95, ripple(), 10, 0.02);
+        sound(level, BlockPos.containing(from), SoundEvents.TRIDENT_THROW.value(), 0.72F, 1.25F);
+        sound(level, BlockPos.containing(to), SoundEvents.PLAYER_ATTACK_SWEEP, 0.68F, 1.38F);
+    }
+
+    public static void riftSlashArc(ServerLevel level, Vec3 origin, Vec3 forward, double radius) {
+        Vec3 end = origin.add(forward.normalize().scale(radius));
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_RIFT_SLASH,
+            origin.x, origin.y, origin.z, end.x, end.y, end.z, (float) radius, 12, (byte) 0);
+        ring(level, origin.add(forward.normalize().scale(1.4)), 1.45, ripple(), 10, 0.018);
+        sound(level, BlockPos.containing(origin), SoundEvents.PLAYER_ATTACK_SWEEP, 0.78F, 1.15F);
+        sound(level, BlockPos.containing(origin), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.55F, 0.85F);
+    }
+
+    public static void bossSummonRitual(ServerLevel level, Vec3 center, boolean saint) {
+        double height = saint ? 7.5 : 5.5;
+        float radius = saint ? 4.4F : 3.2F;
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SUMMON_RITUAL,
+            center.x, center.y, center.z,
+            center.x, center.y + height, center.z,
+            radius, saint ? 36 : 28, (byte) (saint ? 1 : 0));
+        ring(level, center.add(0.0, 0.15, 0.0), radius * 0.85, ripple(), 18, 0.025);
+        sound(level, BlockPos.containing(center), SoundEvents.BEACON_ACTIVATE, 0.95F, saint ? 0.65F : 0.88F);
+        sound(level, BlockPos.containing(center), SoundEvents.AMETHYST_BLOCK_CHIME, 0.90F, saint ? 0.72F : 1.08F);
     }
 
     public static void zeroSlash(ServerLevel level, Vec3 start, Vec3 direction, double reach, int chargeTier) {
@@ -114,23 +165,16 @@ public final class NihilityVisualEffects {
         else right = right.normalize();
         Vec3 up = right.cross(fwd).normalize();
 
-        double arcRadius = 1.65 + chargeTier * 0.35 + step * 0.09;
-        double tilt = (chargeTier % 2 == 0 ? 0.30 : -0.28);
+        double arcRadius = 1.70 + chargeTier * 0.38 + step * 0.08;
         Vec3 center = origin.add(fwd.scale(waveFront));
-        int segs = 8 + chargeTier * 2;
-        for (int i = 0; i <= segs; i++) {
-            double t = i / (double) segs * 2.0 - 1.0;
-            double ang = t * 1.18;
-            double bulge = Math.cos(ang) * arcRadius * 0.65;
-            double lateral = Math.sin(ang) * arcRadius;
-            double vertical = lateral * tilt;
-            Vec3 pt = center.add(fwd.scale(bulge)).add(right.scale(lateral)).add(up.scale(vertical));
-            ParticleOptions p = i == 0 || i == segs ? chaos() : i % 3 == 0 ? shard() : slash();
-            spark(level, pt, p, fwd.x * 0.10, fwd.y * 0.06, fwd.z * 0.10);
+        if (step % 2 == 0) {
+            Vec3 tip = center.add(fwd.scale(1.6));
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SWORD_CRESCENT,
+                center.x, center.y, center.z, tip.x, tip.y, tip.z,
+                (float) arcRadius, 10, (byte) ((chargeTier + step / 2) & 3));
         }
-        // Thin trailing needles preserve forward motion without a solid curtain.
-        Vec3 tail = origin.add(fwd.scale(Math.max(0.2, waveFront - 1.2)));
-        line(level, tail, center, shard(), 0.65);
+        // Minimal geometric anchor motes along the leading spine
+        spark(level, center, mote(), fwd.x * 0.08, fwd.y * 0.04, fwd.z * 0.08);
         if (step == 0) {
             sound(level, BlockPos.containing(origin), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 0.72F + chargeTier * 0.08F);
             sound(level, BlockPos.containing(origin), SoundEvents.TRIDENT_THROW.value(), 0.55F, 1.35F);
@@ -161,24 +205,21 @@ public final class NihilityVisualEffects {
         Vec3 side = new Vec3(-direction.z, 0.0, direction.x);
         double distance = 2.3 + wave * 2.55;
         double halfWidth = 2.25 + wave * 0.85;
-        int points = 14 + wave * 4;
+        int points = 6 + wave * 2;
         for (int i = 0; i <= points; i++) {
             double t = i / (double) points * 2.0 - 1.0;
-            double forwardOffset = distance - (t * t) * (1.1 + wave * 0.3);
+            double forwardOffset = distance - (t * t) * (0.9 + wave * 0.25);
             Vec3 point = origin.add(direction.scale(forwardOffset))
                 .add(side.scale(t * halfWidth))
-                .add(0.0, 0.14 + (1.0 - Math.abs(t)) * 0.28, 0.0);
-            spark(level, point, i % 3 == 0 ? shard() : slash(), 0.0, 0.025, 0.0);
-            // Crimson-gold fissures punctuate the heavy blade crest.
-            if (i % 5 == 0) {
-                for (int h = 0; h < 4 + wave; h++) {
-                    Vec3 col = point.add(0.0, h * 0.28, 0.0);
-                    spark(level, col, h % 3 == 0 ? shard() : abyss(), 0.0, 0.035, 0.0);
-                }
-            }
+                .add(0.0, 0.14 + (1.0 - Math.abs(t)) * 0.22, 0.0);
+            spark(level, point, i % 2 == 0 ? shard() : mote(), 0.0, 0.02, 0.0);
         }
         Vec3 center = origin.add(direction.scale(distance)).add(0.0, 0.18, 0.0);
-        ring(level, center, 1.45 + wave * 0.45, ripple(), 12, 0.025);
+        Vec3 tip = center.add(direction.scale(2.4));
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_GREATSWORD_CLEAVE,
+            center.x, center.y, center.z, tip.x, tip.y, tip.z,
+            (float) halfWidth, 16, (byte) wave);
+        ring(level, center, 1.45 + wave * 0.45, ripple(), 8, 0.020);
         sound(level, BlockPos.containing(center),
             SoundEvents.GENERIC_EXPLODE.value(), 0.48F + wave * 0.08F, 0.82F - wave * 0.08F);
     }
@@ -379,12 +420,10 @@ public final class NihilityVisualEffects {
 
     public static void weaponHitBurst(ServerLevel level, LivingEntity target, WeaponAction action) {
         Vec3 c = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
-        ParticleOptions primary = action == WeaponAction.BOUNDARY_BREAK ? abyss() : shard();
-        spark(level, c, slash(), 0.0, 0.012, 0.0);
-        spark(level, c.add(0.28, 0.18, -0.16), slash(), 0.025, 0.015, -0.02);
-        cloud(level, c, primary, 8, 0.24, 0.28, 0.24, 0.055);
-        cloud(level, c, chaos(), 3, 0.2, 0.2, 0.2, 0.025);
-        ring(level, c, 0.72, ripple(), 8, 0.025);
+        float rad = action == WeaponAction.BOUNDARY_BREAK ? 1.25F : 0.78F;
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_CUT,
+            c.x, c.y, c.z, c.x, c.y + 0.5, c.z, rad, 9, (byte) action.ordinal());
+        ring(level, c, 0.65, ripple(), 6, 0.018);
     }
 
     public static void creatureMeleeStrike(NihilityCreature creature, net.minecraft.world.entity.Entity target) {
