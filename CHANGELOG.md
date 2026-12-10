@@ -4,6 +4,15 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.10] - 2026-12-09
+### Added
+- **World-Space Stasis Transmutation (`停滞凝变`)**: Toss items directly into any active Void Stasis field (`Void Stasis Anchor` or `Void Stasis Lens`) to freeze them mid-air and craft in world-space across two distinct modes:
+  - **Auto-Condense (`AUTO_COMPLETE`)**: 5 renewable single/paired conversions (deepslate -> nihility stone, crying obsidian -> dust, amethyst -> shard, echo shard -> crystal, glass + dust -> nihility glass) condense automatically after 2.5-4s suspended in stasis.
+  - **Thaw-Snap Fusion (`RELEASE_SNAP`)**: 5 multi-item mid-air fusions (Void-Etched Frame, Zero-State Imprint, Nihility Core, Resonance Core, Stasis Lens) weave silver refractive filaments toward their 3D centroid while charging, chime when primed, and snap-forge the exact tick the field thaws (when Stasis Lens expires or when redstone/right-click toggles a Stasis Anchor off — enabling automated redstone Stasis Workshops!). Freezing any mob or projectile inside the same field doubles Zero-State Imprint charge speed.
+  - **Anti-Dupe & Chain Protection**: Output stacks receive a 40-tick immunity tag against immediate re-consumption, respect item max stack sizes, and re-verify exact live ingredient counts right before consuming.
+- **JEI Stasis Transmutation Category & Guide Book Page 27**: Added `StasisTransmutationJeiCategory` with `Void Stasis Anchor` & `Void Stasis Lens` recipe catalysts, bilingual mode/duration/bonus indicators, JEI station info pages, updated tooltips, and Guide Book Page 27 (`停滞凝变与空间工坊`).
+- **Unit & Regression Tests**: Added `StasisTransmutationPolicyTest` (5 test suites covering all 10 recipes, multi-item priority, batch caps, frozen-entity 2× speed bonus, and deterministic zone keys) and extended `AntiCrudenessGateTest` through Guide Page 27 and JEI category width/catalyst checks.
+
 ## [0.5.0-beta.9] - 2026-12-09
 ### Fixed
 - **Void Vault Jade Inspection & Multiblock Linking**: Replaced per-slot O(N²) BFS rescans in `NihilityVaultItemHandler` with a per-tick topology-cached compact slot view (all occupied stacks across the connected multiblock + up to 4 open insertion slots), eliminating Jade's slow "Reading items XX%" progress bar; fixed asymmetric owner adoption when scanning from a newly placed unowned vault adjacent to an owned multiblock.
