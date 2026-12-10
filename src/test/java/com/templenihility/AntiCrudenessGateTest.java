@@ -232,6 +232,9 @@ class AntiCrudenessGateTest {
         String jeiSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityJeiPlugin.java"));
         for (String token : List.of(
             "AltarStrippingJeiCategory",
+            "StasisTransmutationJeiCategory",
+            "STASIS_ANCHOR",
+            "STASIS_LENS",
             "ZERO_PENDULUM",
             "ENVOY_EDICT",
             "ORDER_ASTROLABE_CORE",
@@ -252,12 +255,12 @@ class AntiCrudenessGateTest {
         Set<String> zhKeys = extractLangKeys(Files.readString(LANG_DIR.resolve("zh_cn.json")));
         assertEquals(enKeys, zhKeys, "en_us.json and zh_cn.json must maintain 100% key parity");
 
-        for (int page = 0; page <= 26; page++) {
+        for (int page = 0; page <= 27; page++) {
             assertTrue(enKeys.contains("guide.templenihility.page." + page + ".title"), "Missing en_us guide page " + page);
             assertTrue(zhKeys.contains("guide.templenihility.page." + page + ".title"), "Missing zh_cn guide page " + page);
         }
         String guideSrc = Files.readString(JAVA_DIR.resolve("client/NihilityGuideClient.java"));
-        assertTrue(guideSrc.contains("page <= 26"), "NihilityGuideClient must render through page 26");
+        assertTrue(guideSrc.contains("page <= 27"), "NihilityGuideClient must render through page 27");
     }
 
     @Test
@@ -436,6 +439,9 @@ class AntiCrudenessGateTest {
         String ritualSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityRitualCategory.java"));
         assertTrue(ritualSrc.contains("WIDTH = 148"),
             "NihilityRitualCategory must keep WIDTH >= 148 with right-aligned energy label");
+        String stasisSrc = Files.readString(JAVA_DIR.resolve("compat/jei/StasisTransmutationJeiCategory.java"));
+        assertTrue(stasisSrc.contains("WIDTH = 176"),
+            "StasisTransmutationJeiCategory must keep WIDTH >= 176 to avoid bilingual overflow");
     }
 
 

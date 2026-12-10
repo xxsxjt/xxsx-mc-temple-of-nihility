@@ -35,7 +35,8 @@ public final class NihilityJeiPlugin implements IModPlugin {
         var guiHelper = registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
             new NihilityRitualCategory(guiHelper),
-            new AltarStrippingJeiCategory(guiHelper));
+            new AltarStrippingJeiCategory(guiHelper),
+            new StasisTransmutationJeiCategory(guiHelper));
     }
 
     @Override
@@ -108,12 +109,22 @@ public final class NihilityJeiPlugin implements IModPlugin {
             List.of(
                 AltarStrippingJeiCategory.StrippingRecipe.defaultZeroPendulum(),
                 AltarStrippingJeiCategory.StrippingRecipe.zeroStateImprint()));
+        registration.addItemStackInfo(new ItemStack(ModBlocks.STASIS_ANCHOR.get()),
+            Component.translatable("jei.templenihility.stasis_anchor.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.stasis_anchor.1").withStyle(ChatFormatting.GRAY));
+        registration.addItemStackInfo(new ItemStack(ModItems.STASIS_LENS.get()),
+            Component.translatable("jei.templenihility.stasis_lens.0").withStyle(ChatFormatting.WHITE),
+            Component.translatable("jei.templenihility.stasis_lens.1").withStyle(ChatFormatting.GRAY));
+        registration.addRecipes(StasisTransmutationJeiCategory.TYPE,
+            StasisTransmutationJeiCategory.allJeiRecipes());
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(NihilityRitualCategory.TYPE.get(), ModBlocks.NIHILITY_ALTAR.get());
         registration.addCraftingStation(AltarStrippingJeiCategory.TYPE, ModBlocks.NIHILITY_ALTAR.get());
+        registration.addCraftingStation(StasisTransmutationJeiCategory.TYPE, ModBlocks.STASIS_ANCHOR.get());
+        registration.addCraftingStation(StasisTransmutationJeiCategory.TYPE, ModItems.STASIS_LENS.get());
     }
 
     @Override

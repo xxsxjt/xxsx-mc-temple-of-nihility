@@ -197,6 +197,7 @@ public final class VoidStasisManager {
         LAST_SYNCED_COUNT.clear();
         DIRTY_SYNC_DIMS.clear();
         AFFECTED_PLAYERS.clear();
+        StasisTransmutationEngine.clearAll();
     }
 
     public static void levelTick(LevelTickEvent.Post event) {
@@ -224,10 +225,12 @@ public final class VoidStasisManager {
 
         Map<UUID, FrozenRecord> frozenMap = FROZEN.computeIfAbsent(dim, k -> new HashMap<>());
         if (activeZones.isEmpty() && frozenMap.isEmpty()) {
+            StasisTransmutationEngine.tickDimension(level, List.of(), now);
             return;
         }
 
         Set<UUID> touchedThisTick = new HashSet<>();
+        List<StasisTransmutationEngine.ZoneSnapshot> transmutationZones = new ArrayList<>();
         for (ActiveZone zone : activeZones) {
             if (!SpatialDistortionPolicy.doesKindApplyStasis(zone.kind)) {
                 continue;
@@ -235,6 +238,8 @@ public final class VoidStasisManager {
             if (now % 5L == 0L) {
                 emitRefractionBoundary(level, zone, now);
             }
+            List<ItemEntity> zoneItems = new ArrayList<>();
+            boolean zoneHasNonItemFrozen = false;
             AABB box = new AABB(
                 zone.center.x - zone.radius, zone.center.y - zone.radius, zone.center.z - zone.radius,
                 zone.center.x + zone.radius, zone.center.y + zone.radius, zone.center.z + zone.radius);
@@ -274,8 +279,18 @@ public final class VoidStasisManager {
                     frozenMap.put(id, record);
                 }
                 applyStasisFrame(level, entity, record, now);
+                if (entity instanceof ItemEntity itemEntity) {
+                    zoneItems.add(itemEntity);
+                } else {
+                    zoneHasNonItemFrozen = true;
+                }
             }
+            String zoneKey = StasisTransmutationPolicy.computeZoneKey(zone.center.x, zone.center.y, zone.center.z);
+            transmutationZones.add(new StasisTransmutationEngine.ZoneSnapshot(
+                zoneKey, zone.center, zone.radius, zoneItems, zoneHasNonItemFrozen));
         }
+
+        StasisTransmutationEngine.tickDimension(level, transmutationZones, now);
 
         // Release any entity that exited all stasis zones or whose zone expired/deactivated
         Iterator<Map.Entry<UUID, FrozenRecord>> it = frozenMap.entrySet().iterator();
