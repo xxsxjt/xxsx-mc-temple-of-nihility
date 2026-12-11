@@ -79,7 +79,7 @@ public class StasisLensItem extends Item {
         player.getCooldowns().addCooldown(stack, VoidStasisPolicy.LENS_COOLDOWN_TICKS);
 
         serverLevel.playSound(null, center.x, center.y, center.z,
-            ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 0.88F, overdraftResonance ? 0.90F : 1.08F);
+            ModSounds.STASIS_LOCK_ON.get(), SoundSource.PLAYERS, 0.88F, overdraftResonance ? 0.90F : 1.08F);
         NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_STASIS_LOCK_BOX,
             center.x, center.y, center.z, center.x, center.y, center.z,
             (float) radius * 0.55F, 18, (byte) 0);

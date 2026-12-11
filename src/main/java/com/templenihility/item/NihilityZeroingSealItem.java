@@ -1,5 +1,6 @@
 package com.templenihility.item;
 
+import com.templenihility.init.ModSounds;
 import com.templenihility.world.NihilityVisualEffects;
 import com.templenihility.network.LineVfxPayload;
 import com.templenihility.action.PlayerWeaponActions;
@@ -118,7 +119,7 @@ public class NihilityZeroingSealItem extends Item {
             PULSE_RADIUS, 18, SpatialDistortionPolicy.KIND_RITUAL);
         NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.ZEROING_STRIP, 0,
             strippedTargets > 0 ? "×" + strippedTargets : "");
-        serverLevel.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+        serverLevel.playSound(null, player.blockPosition(), ModSounds.EXISTENCE_ERASURE_PULSE.get(),
             SoundSource.PLAYERS, 1.0F, 0.65F);
         player.swing(hand, true);
         return InteractionResult.SUCCESS_SERVER;

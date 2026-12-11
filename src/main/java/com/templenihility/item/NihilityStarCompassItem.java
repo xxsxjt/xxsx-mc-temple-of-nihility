@@ -1,5 +1,6 @@
 package com.templenihility.item;
 
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.network.LineVfxPayload;
 import java.util.function.Consumer;
@@ -80,7 +81,7 @@ public class NihilityStarCompassItem extends NihilityTooltipItem {
             startX + br.unitDx() * 2.2, startY + 0.1, startZ + br.unitDz() * 2.2,
             startX + br.unitDx() * 2.2, startY + 0.1, startZ + br.unitDz() * 2.2,
             0.85F, 20, (byte) 0);
-        serverLevel.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+        serverLevel.playSound(null, player.blockPosition(), ModSounds.RITUAL_RESONANCE.get(),
             SoundSource.PLAYERS, 0.9F, 1.15F);
         player.getCooldowns().addCooldown(stack, StarCompassPolicy.COOLDOWN_FOUND_TICKS);
         return InteractionResult.SUCCESS_SERVER;

@@ -13,7 +13,8 @@ import com.templenihility.init.ModSounds;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.mixin.MobEffectInstanceDurationAccessor;
 import com.templenihility.network.LineVfxPayload;
-import com.templenihility.energy.VoidPower;
+import com.templenihility.world.TempleSanctuaryEvents;
+import com.templenihility.world.TempleSanctuaryPolicy;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.world.NihilityVisualEffects;
 import com.templenihility.network.StasisZoneSyncPayload;
@@ -275,7 +276,7 @@ public final class VoidStasisManager {
                 hitCenter.x, hitCenter.y, hitCenter.z, hitCenter.x, hitCenter.y, hitCenter.z,
                 Math.max(0.85F, target.getBbWidth() * 1.05F), 90, (byte) (rec.bankedHits & 7));
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.52F,
+                ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.52F,
                 Math.min(1.9F, 1.15F + rec.bankedHits * 0.12F));
             if (attacker instanceof Player player) {
                 player.sendOverlayMessage(Component.translatable(
@@ -443,7 +444,8 @@ public final class VoidStasisManager {
         boolean endgameRelic = CuriosCompat.hasCurio(player, ModItems.NIHILITY_ABYSS_MANTLE.get())
             || player.getMainHandItem().is(ModItems.COLLAPSE_SIGIL.get())
             || player.getOffhandItem().is(ModItems.COLLAPSE_SIGIL.get());
-        return VoidStasisPolicy.playerAuthorityTier(fourPc, endgameRelic, weakPhase, fullPhase, creativeOrSpec);
+        int baseTier = VoidStasisPolicy.playerAuthorityTier(fourPc, endgameRelic, weakPhase, fullPhase, creativeOrSpec);
+        return TempleSanctuaryPolicy.effectiveAuthorityTierWithSurge(baseTier, TempleSanctuaryEvents.hasSanctuarySurge(player));
     }
 
     public static boolean isInsideDomainType(ServerLevel level, Vec3 pos, DomainType type) {
@@ -512,7 +514,7 @@ public final class VoidStasisManager {
         if (deflected > 0) {
             VoidPower.add(player, deflected * 3);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.78F, 1.65F);
+                ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.78F, 1.65F);
             player.sendOverlayMessage(Component.translatable("message.templenihility.stasis_projectile_deflected", deflected));
         }
         return deflected;
@@ -855,7 +857,7 @@ public final class VoidStasisManager {
                 center.x, center.y, center.z, center.x, center.y, center.z,
                 Math.max(1.1F, living.getBbWidth() * 1.35F), 14, (byte) 0);
             level.playSound(null, living.getX(), living.getY(), living.getZ(),
-                ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 0.72F, 1.35F);
+                ModSounds.STASIS_THAW_BURST.get(), SoundSource.PLAYERS, 0.88F, 1.05F);
         }
         entity.setDeltaMovement(restoredVel);
         entity.needsSync = true;

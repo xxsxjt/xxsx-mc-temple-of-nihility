@@ -1,5 +1,6 @@
 package com.templenihility.rewind;
 
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.LineVfxPayload;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.client.SpatialDistortionPolicy;
@@ -82,9 +83,9 @@ public final class EventRewindManager {
         VoidPower.set(player, next);
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-            SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0F, 0.45F);
+            ModSounds.STASIS_THAW_BURST.get(), SoundSource.PLAYERS, 1.0F, 0.45F);
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-            SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85F, 0.55F);
+            ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.85F, 0.55F);
 
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
             player.getX(), player.getY() + 1.0, player.getZ(),

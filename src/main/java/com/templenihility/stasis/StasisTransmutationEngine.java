@@ -338,7 +338,7 @@ public final class StasisTransmutationEngine {
         }
         if (now % 16L == 0L) {
             level.playSound(null, centroid.x, centroid.y, centroid.z,
-                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS,
+                ModSounds.RITUAL_RESONANCE.get(), SoundSource.BLOCKS,
                 0.45F, 0.85F + progress * 0.65F);
         }
     }
