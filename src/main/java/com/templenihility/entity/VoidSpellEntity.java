@@ -1,5 +1,6 @@
 package com.templenihility.entity;
 
+import com.templenihility.init.ModSounds;
 import com.templenihility.init.ModEntities;
 import com.templenihility.init.ModParticles;
 import com.templenihility.network.LineVfxPayload;
@@ -379,7 +380,7 @@ public class VoidSpellEntity extends Entity {
             }
             NihilityVisualEffects.spellImpact(level, next, 0.72F);
             level.playSound(null, next.x, next.y, next.z,
-                SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 0.65F, 1.45F);
+                ModSounds.STASIS_THAW_BURST.get(), SoundSource.HOSTILE, 0.65F, 1.45F);
             discard();
             return;
         }
@@ -415,7 +416,7 @@ public class VoidSpellEntity extends Entity {
             }
             NihilityVisualEffects.spellImpact(level, next, 0.85F);
             level.playSound(null, next.x, next.y, next.z,
-                SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 0.7F, 1.25F);
+                ModSounds.STASIS_THAW_BURST.get(), SoundSource.HOSTILE, 0.7F, 1.25F);
             discard();
             return;
         }
@@ -444,7 +445,7 @@ public class VoidSpellEntity extends Entity {
                 updateRotationFromMotion(vel);
             }
             level.playSound(null, pos.x, pos.y, pos.z,
-                SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.85F, 1.45F);
+                ModSounds.DAGGER_PHASE_BLINK.get(), SoundSource.HOSTILE, 0.85F, 1.45F);
         }
         if (tickCount < 16) {
             // High-speed inward pincer clamp!
@@ -459,7 +460,7 @@ public class VoidSpellEntity extends Entity {
                     victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1, false, false));
                     NihilityVisualEffects.spellImpact(level, victim.position().add(0.0, victim.getBbHeight() * 0.5, 0.0), 1.05F);
                     level.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
-                        SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.55F, 1.55F);
+                        ModSounds.AXE_SHATTER_IMPACT.get(), SoundSource.HOSTILE, 0.55F, 1.55F);
                 }
             }
             if (tickCount % 2 == 0) {
@@ -528,7 +529,7 @@ public class VoidSpellEntity extends Entity {
                 }
                 NihilityVisualEffects.spellImpact(level, next, 1.45F);
                 level.playSound(null, next.x, next.y, next.z,
-                    SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 1.1F, 0.72F);
+                    ModSounds.STASIS_LOCK_ON.get(), SoundSource.HOSTILE, 1.1F, 0.72F);
                 entityData.set(DATA_RETURNING, true);
             }
             if (tickCount % 2 == 0) {
@@ -567,7 +568,7 @@ public class VoidSpellEntity extends Entity {
         if (!isDropping()) {
             entityData.set(DATA_DROPPING, true);
             level.playSound(null, groundTarget.x, groundTarget.y, groundTarget.z,
-                SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.1F, 1.35F);
+                ModSounds.BOSS_BEAM_FIRE.get(), SoundSource.HOSTILE, 1.1F, 1.35F);
         }
         if (!lanceImpacted) {
             Vec3 pos = position();

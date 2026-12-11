@@ -1,5 +1,6 @@
 package com.templenihility.entity;
 
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.network.LineVfxPayload;
 import com.templenihility.entity.CreatureDispositionPolicy.Disposition;
@@ -140,14 +141,14 @@ public class NihilityBeliever extends NihilityCreature {
             sigilPos = target.position().add(target.getDeltaMovement().multiply(5.0, 0.0, 5.0));
             sigilDelayTicks = 12;
             level.playSound(null, sigilPos.x, sigilPos.y, sigilPos.z,
-                SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.HOSTILE, 0.9F, 1.35F);
+                ModSounds.BOSS_BEAM_CHARGE.get(), SoundSource.HOSTILE, 0.9F, 1.35F);
         } else {
             // Launch 3-bolt curved Focus-Crystal salvo!
             entityData.set(DATA_CASTING_TICKS, 16);
             pendingBolts = 3;
             boltDelayTicks = 2;
             level.playSound(null, getX(), getY(), getZ(),
-                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.9F, 1.2F);
+                ModSounds.RITUAL_RESONANCE.get(), SoundSource.HOSTILE, 0.9F, 1.2F);
         }
     }
 
@@ -187,7 +188,7 @@ public class NihilityBeliever extends NihilityCreature {
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_RESOLVE,
             sigilPos.x, sigilPos.y + 0.1, sigilPos.z, sigilPos.x, sigilPos.y + 3.8, sigilPos.z, 1.35F, 14, (byte) 0);
         level.playSound(null, sigilPos.x, sigilPos.y, sigilPos.z,
-            SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1.0F, 0.85F);
+            ModSounds.STASIS_THAW_BURST.get(), SoundSource.HOSTILE, 1.0F, 0.85F);
     }
 
     private void triggerRepulsionPulse(ServerLevel level, LivingEntity threat) {

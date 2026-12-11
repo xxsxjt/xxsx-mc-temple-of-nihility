@@ -164,7 +164,7 @@ public class NihilityGrandEnvoy extends NihilityCreature {
             NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DEFLECT_PLANE, spawn.x, spawn.y, spawn.z, spawn.x + fwd.x, spawn.y + fwd.y, spawn.z + fwd.z, 1.0F, 12, (byte) 0);
         }
         level.playSound(null, getX(), getY(), getZ(),
-            SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.05F, 0.72F);
+            ModSounds.VOID_THRUST_PIERCE.get(), SoundSource.HOSTILE, 1.05F, 0.72F);
     }
 
     private void fireDomainPursuitBolt(ServerLevel level, LivingEntity target) {
@@ -301,6 +301,16 @@ public class NihilityGrandEnvoy extends NihilityCreature {
             }
         }
         return null;
+    }
+
+    public boolean shatterOneRitualShield() {
+        int charges = getRitualShieldCharges();
+        if (charges <= 0) {
+            return false;
+        }
+        setRitualShieldCharges(charges - 1);
+        NihilityVisualEffects.grandEnvoyShieldImpact(this, charges - 1);
+        return true;
     }
 
     private void setRitualShieldCharges(int charges) {

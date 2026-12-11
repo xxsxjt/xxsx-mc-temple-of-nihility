@@ -1,5 +1,6 @@
 package com.templenihility.entity;
 
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.network.LineVfxPayload;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
@@ -143,7 +144,7 @@ public class NihilityEnvoy extends NihilityCreature {
                 target.getX(), target.getY() + 0.9, target.getZ(),
                 target.getX(), target.getY() + 0.9, target.getZ(), 1.35F, 18, (byte) 0);
             level.playSound(null, target.getX(), target.getY(), target.getZ(),
-                SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.72F, 0.70F);
+                ModSounds.EXISTENCE_ERASURE_PULSE.get(), SoundSource.HOSTILE, 0.72F, 0.70F);
         }
     }
 
@@ -171,7 +172,7 @@ public class NihilityEnvoy extends NihilityCreature {
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
             rightFlank.x, rightFlank.y, rightFlank.z, center.x, center.y, center.z, 0.85F, 14, (byte) 0);
         level.playSound(null, center.x, center.y, center.z,
-            SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 0.9F, 1.4F);
+            ModSounds.BOSS_BEAM_CHARGE.get(), SoundSource.HOSTILE, 0.9F, 1.4F);
     }
 
     private boolean performRiftBackstab(ServerLevel level, LivingEntity target) {
@@ -213,9 +214,9 @@ public class NihilityEnvoy extends NihilityCreature {
 
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DAGGER_BACKSTAB, target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(), dest.x, dest.y + 1.0, dest.z, 1.35F, 14, (byte) 0);
         level.playSound(null, dest.x, dest.y, dest.z,
-            SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.95F, 1.3F);
+            ModSounds.DAGGER_PHASE_BLINK.get(), SoundSource.HOSTILE, 0.95F, 1.3F);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
-            SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 1.0F, 1.25F);
+            ModSounds.DAGGER_PHASE_BLINK.get(), SoundSource.HOSTILE, 1.0F, 1.25F);
         return true;
     }
 

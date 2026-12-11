@@ -1,5 +1,6 @@
 package com.templenihility.entity;
 
+import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.network.LineVfxPayload;
 import com.templenihility.action.CreatureActionPolicy.ActionType;
@@ -173,7 +174,7 @@ public class NihilityFollower extends NihilityCreature {
             getX(), getY() + 1.15, getZ(), getX() + fwd.x * 3.4, getY() + 1.15, getZ() + fwd.z * 3.4,
             3.3F, 12, (byte) 0);
         level.playSound(null, getX(), getY(), getZ(),
-            SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.1F, 0.78F);
+            ModSounds.GREATSWORD_CLEAVE.get(), SoundSource.HOSTILE, 1.1F, 0.78F);
     }
 
     private void executeCounterCleave(ServerLevel level, LivingEntity attacker) {
@@ -194,7 +195,7 @@ public class NihilityFollower extends NihilityCreature {
             attacker.getX(), attacker.getY() + 0.2, attacker.getZ(),
             attacker.getX(), attacker.getY() + 1.4, attacker.getZ(), 2.4F, 14, (byte) 0);
         level.playSound(null, getX(), getY(), getZ(),
-            SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.9F, 1.15F);
+            ModSounds.AXE_SHATTER_IMPACT.get(), SoundSource.HOSTILE, 0.9F, 1.15F);
     }
 
     @Override
@@ -207,7 +208,7 @@ public class NihilityFollower extends NihilityCreature {
         if (hurt && amount > 0.0F && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (parrying) {
                 level.playSound(null, getX(), getY(), getZ(),
-                    SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 1.0F, 0.95F);
+                    ModSounds.STASIS_LOCK_ON.get(), SoundSource.HOSTILE, 1.0F, 0.95F);
                 if (source.getEntity() instanceof LivingEntity attacker
                     && attacker != this
                     && !(attacker instanceof NihilityCreature)

@@ -394,7 +394,7 @@ public class NihilitySaint extends NihilityCreature {
             spawnPos.x + fanVelocity.x * 1.4, spawnPos.y + fanVelocity.y * 1.4, spawnPos.z + fanVelocity.z * 1.4,
             0.75F, 8, (byte) 0);
         level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
-            SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 0.45F, 1.55F + tierSlot * 0.12F);
+            ModSounds.VOID_THRUST_PIERCE.get(), SoundSource.HOSTILE, 0.45F, 1.55F + tierSlot * 0.12F);
     }
 
     private void activateWingRefractionShield(ServerLevel level, long gameTime) {
@@ -403,7 +403,7 @@ public class NihilitySaint extends NihilityCreature {
         recentBurstDamage = 0.0F;
         nextWingShieldGameTime = gameTime + 240L;
         level.playSound(null, getX(), getY(), getZ(),
-            SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 1.1F, 0.72F);
+            ModSounds.STASIS_LOCK_ON.get(), SoundSource.HOSTILE, 1.1F, 0.72F);
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
             getX(), getY() + 1.4, getZ(), getX(), getY() + 1.4, getZ(), 1.85F, 16, (byte) 0);
     }
@@ -986,7 +986,7 @@ public class NihilitySaint extends NihilityCreature {
         if (!bypass && isWingShieldActive() && amount > 0.0F) {
             wingShieldAbsorbed = Math.min(130.0F, wingShieldAbsorbed + amount * 0.55F);
             level.playSound(null, getX(), getY(), getZ(),
-                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.9F, 1.35F);
+                ModSounds.RITUAL_RESONANCE.get(), SoundSource.HOSTILE, 0.9F, 1.35F);
             amount *= 0.45F;
         }
         float beforeHp = getHealth();
