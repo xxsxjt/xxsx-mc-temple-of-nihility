@@ -1,5 +1,7 @@
 package com.templenihility;
 
+import com.templenihility.world.TempleSanctuaryEvents;
+
 import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.action.NihilityActionService;
 import com.templenihility.action.GrandEnvoyActionPolicy;
@@ -141,6 +143,12 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(NihilityRelicEffects::projectileImpact);
         NeoForge.EVENT_BUS.addListener(NihilityRelicEffects::playerLoggedOut);
         NeoForge.EVENT_BUS.addListener(NihilityRelicEffects::playerCloned);
+        NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onServerStopping);
 
         LOGGER.info("Temple of Nihility loaded");
     }

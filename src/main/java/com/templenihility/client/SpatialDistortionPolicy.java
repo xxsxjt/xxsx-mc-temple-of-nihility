@@ -271,6 +271,6 @@ public final class SpatialDistortionPolicy {
         if (sourceName == null) {
             return false;
         }
-        return !("UI".equals(sourceName) || "MASTER".equals(sourceName) || "VOICE".equals(sourceName));
+        return !("UI".equals(sourceName) || "MASTER".equals(sourceName) || "VOICE".equals(sourceName) || "MUSIC".equals(sourceName));
     }
 }

@@ -75,6 +75,8 @@ public class ModClientEvents {
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::onUseItemStop);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::renderPlayerPre);
+        NeoForge.EVENT_BUS.addListener(NihilityPlayerAnimator::onComputeCameraAngles);
+        NeoForge.EVENT_BUS.addListener(NihilityPlayerAnimator::onComputeFovModifier);
         com.templenihility.action.PlayerWeaponActions.setClientSkillListener(NihilityWeaponAnimation::handleClientSkillCallback);
         NeoForge.EVENT_BUS.addListener(NihilityClientRecipes::recipesReceived);
         NeoForge.EVENT_BUS.addListener(NihilityClientRecipes::loggingOut);
@@ -101,6 +103,8 @@ public class ModClientEvents {
         NihilityHudState.reset();
         ClientStasisZoneState.reset();
         ClientLineVfxState.reset();
+        NihilityBossMusicHandler.reset();
+        NihilityPlayerAnimator.reset();
     }
 
     private static void registerKeyMappings(RegisterKeyMappingsEvent event) {
@@ -140,29 +144,9 @@ public class ModClientEvents {
                 ClientPacketDistributor.sendToServer(OpenTerminalPayload.INSTANCE);
             }
         }
-        // One weapon-matched accent below the sightline every 24 ticks, suppressed during full phase.
         if (!minecraft.isPaused() && minecraft.player != null && minecraft.level != null) {
             NihilityHudState.clientTick();
-            var player = minecraft.player;
-            var mainItem = player.getMainHandItem().getItem();
-            boolean holdingNihilityWeapon = mainItem instanceof NihilitySword
-                || mainItem instanceof NihilityGreatsword
-                || mainItem instanceof NihilityDagger
-                || mainItem instanceof NihilityAxe;
-            long tick = minecraft.level.getGameTime();
-            if (holdingNihilityWeapon && tick % 24L == 0L && !VoidPhaseEvents.hasFullPhase(player)) {
-                var look = player.getLookAngle();
-                double horizontalLength = Math.hypot(look.x, look.z);
-                double fwdX = horizontalLength > 0.001 ? look.x / horizontalLength : 0.0;
-                double fwdZ = horizontalLength > 0.001 ? look.z / horizontalLength : 1.0;
-                double px = player.getX() + fwdX * 0.82 - fwdZ * 0.48;
-                double py = player.getY() + 0.68;
-                double pz = player.getZ() + fwdZ * 0.82 + fwdX * 0.48;
-                var particle = mainItem instanceof NihilityGreatsword ? ModParticles.ABYSS_EMBER.get()
-                    : mainItem instanceof NihilityDagger ? ModParticles.CHAOS_GLINT.get()
-                    : ModParticles.NIHILITY_MOTE.get();
-                minecraft.level.addParticle(particle, px, py, pz, 0.0, 0.008, 0.0);
-            }
+            NihilityBossMusicHandler.clientTick(minecraft);
         }
     }
 

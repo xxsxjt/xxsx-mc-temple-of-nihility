@@ -4,6 +4,20 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.13] - 2026-12-11
+
+### Apex Polish Overhaul — Custom Pure-Nihility Audio, Full-Body Player Choreography & Interactive Sanctuary/Arena Mechanics
+- **Bespoke Pure-Nihility Audio Suite & Procedural Boss Music**:
+  - Synthesized 15 studio-grade OGG Vorbis assets (12 positional 3D Mono SFX covering Void Thrust, Dagger Phase-Blink, Greatsword Boundary Cleave, Axe Shatter, Stasis Lock/Deflect/Thaw, Existence Erasure, Ritual Resonance, Boss Beam Charge/Fire, and Sanctuary Chime + 3 Stereo streaming loopable tracks for T4 Grand Envoy, T5 Nihility Saint, and Temple Sanctuary Ambience).
+  - Added dynamic crossfading `NihilityBossMusicHandler` with smooth Phase 2 Saint harmonic tension escalation and automatic vanilla music ducking; exempted `MUSIC` from spatial distortion damping so boss scores remain crystal-clear inside domains.
+  - Replaced generic vanilla placeholder sounds across weapons, stasis, rewind, transmutation, rituals, and T1–T5 creatures with the dedicated pure-Nihility acoustic palette.
+- **True Full-Body 6-Bone Player Skeletal Animation & First-Person Combat Feel**:
+  - Added `PlayerModelNihilityMixin` + `PlayerSkeletalPosePolicy` + `NihilityPlayerAnimator` driving smoothly damped torso twist, head follow-through, two-handed arm choreography, and combat lunge leg split/crouch dip across every Nihility weapon class, active skill, Blade of Zero iaido charge, and 3-hit melee combo, with full left-handed mirroring.
+  - Added bounded first-person camera combat weight (roll kick, pitch recoil, and dash FOV expansion) via NeoForge camera & FOV events and removed stray ambient billboard particles when holding Nihility weapons.
+- **Interactive Nihility Temple Architecture & Boss Arena Environmental Counterplay**:
+  - Right-clicking Chiseled Nihility Stone or Nihility Pillars resonates the temple architecture, projects 3D geometric guide rays toward nearby Altars, Stasis Anchors, Vaults, or Chests, and links 3 pillars within 30s to awaken a 2-minute **Sanctuary Resonance Surge** (`+1` Authority Tier inside domains & passive Void Power regeneration).
+  - During active T4 Grand Envoy and T5 Saint encounters, **Spatial Resonance Nodes** periodically crystallize along the arena perimeter; shattering a node fires a blazing Spatial Feedback Beam into the boss, stripping Grand Envoy ritual shield charges, dealing conceptual feedback damage + stagger, and restoring `+25` Void Power.
+
 ## [0.5.0-beta.12] - 2026-12-10
 ### Release-Baseline Whole-Mod Overhaul (VFX, Stasis Counterplay, Choreography & Equipment Polish)
 - **Universal Pure-Nihility 3D Geometric VFX**: Migrated ALL 60 methods in `NihilityVisualEffects`, all `VoidSpellEntity` trails/impacts/orbital beams, all active artifacts/rituals/altars/prisms, and all T1–T5 creature abilities onto the crisp achromatic 3D `NihilityLineVfxRenderer` (18 distinct pure-Nihility geometric motifs in bleached paper-white, cold silver-ash, and negative-space ink; zero legacy feather/particle clouds).

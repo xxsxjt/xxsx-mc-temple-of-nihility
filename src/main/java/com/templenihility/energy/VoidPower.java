@@ -4,6 +4,7 @@ import com.templenihility.TempleNihilityMod;
 import com.templenihility.compat.CuriosCompat;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.init.ModItems;
+import com.templenihility.init.ModSounds;
 import com.templenihility.item.NihilityArmor;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
@@ -155,8 +156,8 @@ public final class VoidPower {
         if (NegativeEntropyPolicy.crossedIntoNegativeDomain(power, after) && !player.level().isClientSide()) {
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.NEGATIVE_OVERDRAFT,
                 -effectiveAmount, "");
-            player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE,
-                SoundSource.PLAYERS, 0.72F, 0.56F);
+            player.level().playSound(null, player.blockPosition(), ModSounds.EXISTENCE_ERASURE_PULSE.get(),
+                SoundSource.PLAYERS, 0.72F, 0.62F);
         }
         return true;
     }

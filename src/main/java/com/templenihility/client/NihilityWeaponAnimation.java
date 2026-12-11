@@ -146,11 +146,43 @@ public final class NihilityWeaponAnimation {
         }
     }
 
+    public static PlayerSkeletalPosePolicy.SkillKind currentSkillKind() {
+        return switch (activeSkill) {
+            case BOUNDARY_BREAK -> PlayerSkeletalPosePolicy.SkillKind.BOUNDARY_BREAK;
+            case ZERO_THRUST -> PlayerSkeletalPosePolicy.SkillKind.ZERO_THRUST;
+            case ZERO_SLASH_RELEASE -> PlayerSkeletalPosePolicy.SkillKind.ZERO_SLASH_RELEASE;
+            case MISSING_STEP -> PlayerSkeletalPosePolicy.SkillKind.MISSING_STEP;
+            case AXE_SHATTER -> PlayerSkeletalPosePolicy.SkillKind.AXE_SHATTER;
+            case RIFT_CUT -> PlayerSkeletalPosePolicy.SkillKind.RIFT_CUT;
+            case ARTIFACT_CAST -> PlayerSkeletalPosePolicy.SkillKind.ARTIFACT_CAST;
+            default -> PlayerSkeletalPosePolicy.SkillKind.NONE;
+        };
+    }
+
+    public static float currentSkillAge(float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        return getActiveSkillAge(mc, activeHand, partialTick);
+    }
+
+    public static int currentMeleeCombo() {
+        return meleeComboIndex;
+    }
+
     private static void startSkill(ClientSkill skill, InteractionHand hand, int duration, long gameTime) {
         activeSkill = skill;
         activeHand = hand;
         skillDurationTicks = duration;
         skillStartTick = gameTime;
+        switch (skill) {
+            case BOUNDARY_BREAK -> NihilityPlayerAnimator.triggerCameraKick(1.9F, -1.1F, 0.032F);
+            case ZERO_THRUST -> NihilityPlayerAnimator.triggerCameraKick(0.9F, -0.5F, 0.048F);
+            case ZERO_SLASH_RELEASE -> NihilityPlayerAnimator.triggerCameraKick(-1.7F, 0.4F, 0.038F);
+            case MISSING_STEP -> NihilityPlayerAnimator.triggerCameraKick(-1.3F, -0.7F, 0.055F);
+            case AXE_SHATTER -> NihilityPlayerAnimator.triggerCameraKick(1.6F, 1.4F, 0.028F);
+            case RIFT_CUT -> NihilityPlayerAnimator.triggerCameraKick(-1.2F, 0.3F, 0.025F);
+            case ARTIFACT_CAST -> NihilityPlayerAnimator.triggerCameraKick(0.45F, -0.45F, 0.016F);
+            default -> {}
+        }
     }
 
     private static float getActiveSkillAge(Minecraft mc, InteractionHand hand, float partialTick) {
@@ -290,6 +322,9 @@ public final class NihilityWeaponAnimation {
         if (hand == InteractionHand.MAIN_HAND) {
             if (swingProcess > 0.0F && prevSwingProgress == 0.0F) {
                 meleeComboIndex = (meleeComboIndex + 1) % 3;
+                float dir = (meleeComboIndex == 1) ? -1.0F : 1.0F;
+                float w = weaponWeight(item);
+                NihilityPlayerAnimator.triggerCameraKick(dir * 0.72F * w, 0.32F * w, 0.010F * w);
             } else if (swingProcess > 0.0F && swingProcess < prevSwingProgress - 0.35F) {
                 meleeComboIndex = (meleeComboIndex + 1) % 3;
             }
