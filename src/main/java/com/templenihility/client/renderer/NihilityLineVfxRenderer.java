@@ -491,10 +491,13 @@ public final class NihilityLineVfxRenderer {
         float nx = len > 1.0E-5 ? (float) (d.x / len) : 0.0F;
         float ny = len > 1.0E-5 ? (float) (d.y / len) : 1.0F;
         float nz = len > 1.0E-5 ? (float) (d.z / len) : 0.0F;
+        float lineWidth = (r == INK_R && g == INK_G && bl == INK_B)
+            ? 2.8F
+            : ((r == PALE_R && g == PALE_G && bl == PALE_B) ? 2.4F : 1.6F);
         c.addVertex(pose, (float) a.x, (float) a.y, (float) a.z)
-            .setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz);
+            .setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz).setLineWidth(lineWidth);
         c.addVertex(pose, (float) b.x, (float) b.y, (float) b.z)
-            .setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz);
+            .setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz).setLineWidth(lineWidth);
     }
 
     private static Vec3 safeNorm(Vec3 v) {

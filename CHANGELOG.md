@@ -4,6 +4,12 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.14] - 2026-12-11
+
+### Fixed
+- **MC 26.1.2 3D Line VFX Render Crash (`Missing elements in vertex: LineWidth`)**: Fixed `NihilityLineVfxRenderer.seg(...)` to emit the mandatory `setLineWidth(float)` vertex attribute required by MC 26.1.2's `RenderTypes.linesTranslucent()` (`POSITION_COLOR_NORMAL_LINE_WIDTH`), assigning intentional calligraphic line weights (`2.8F` negative-space ink, `2.4F` bleached-white core, `1.6F` silver-ash filigree).
+- **Static Regression Guard & Third-Party Mod Hardening**: Added `LineVertexFormatGuardTest` to automatically verify every `RenderTypes.lines*()` vertex emitter declares `.setLineWidth(...)`, and hardened `NihilityPlayerAnimator` against non-finite render states from third-party preview screens.
+
 ## [0.5.0-beta.13] - 2026-12-11
 
 ### Apex Polish Overhaul — Custom Pure-Nihility Audio, Full-Body Player Choreography & Interactive Sanctuary/Arena Mechanics

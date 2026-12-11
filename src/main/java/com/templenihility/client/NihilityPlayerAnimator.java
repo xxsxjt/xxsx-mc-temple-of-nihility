@@ -77,7 +77,7 @@ public final class NihilityPlayerAnimator {
 
     public static void applyFullBodyPose(PlayerModel model, AvatarRenderState state) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || state.isSpectator || state.swimAmount > 0.1F || state.isPassenger) {
+        if (mc.level == null || state.isSpectator || state.swimAmount > 0.1F || state.isPassenger || !Float.isFinite(state.ageInTicks)) {
             return;
         }
         if (!(mc.level.getEntity(state.id) instanceof Player player)) {
