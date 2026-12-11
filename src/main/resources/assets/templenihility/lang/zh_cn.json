@@ -797,5 +797,21 @@
   "hud.templenihility.law.existence_erasure": "存在擦除",
   "hud.templenihility.law.order_viscosity": "秩序粘滞",
   "hud.templenihility.authority_compare": "权能 T%s / 域阶 T%s",
-  "message.templenihility.stasis_projectile_deflected": "时停偏折：已转向 %s 枚弹射物，解冻后将反击原目标方向"
+  "message.templenihility.stasis_projectile_deflected": "时停偏折：已转向 %s 枚弹射物，解冻后将反击原目标方向",
+  "subtitles.templenihility.void_thrust_pierce": "虚无刺击穿空",
+  "subtitles.templenihility.dagger_phase_blink": "空寂匕首相位闪烁",
+  "subtitles.templenihility.greatsword_cleave": "空寂巨剑破界重斩",
+  "subtitles.templenihility.axe_shatter_impact": "空寂战斧裂地重击",
+  "subtitles.templenihility.stasis_lock_on": "时停结界锁定",
+  "subtitles.templenihility.stasis_deflect_ping": "时停弹幕折射",
+  "subtitles.templenihility.stasis_thaw_burst": "时停解冻爆发",
+  "subtitles.templenihility.existence_erasure_pulse": "存在擦除脉冲",
+  "subtitles.templenihility.ritual_resonance": "空寂仪式共鸣",
+  "subtitles.templenihility.boss_beam_charge": "空寂光束蓄能",
+  "subtitles.templenihility.boss_beam_fire": "空寂终焉射线",
+  "subtitles.templenihility.sanctuary_chime": "空寂圣殿钟鸣",
+  "message.templenihility.sanctuary_node_linked": "圣殿石柱共鸣已链接 (%s/%s)",
+  "message.templenihility.sanctuary_surge_awakened": "圣殿共鸣潮汐觉醒：2分钟内领域权能 +1 阶并持续回复虚空之力",
+  "message.templenihility.arena_node_spawned": "战场上凝结了空间共鸣节点——挥斩击碎以反制首领！",
+  "message.templenihility.arena_node_shattered": "共鸣节点击碎！空间反噬重创首领并回复 +%s 虚空之力"
 }

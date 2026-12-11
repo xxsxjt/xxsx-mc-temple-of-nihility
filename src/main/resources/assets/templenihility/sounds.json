@@ -34,5 +34,104 @@
     "sounds": [
       "templenihility:void_collapse"
     ]
+  },
+  "void_thrust_pierce": {
+    "subtitle": "subtitles.templenihility.void_thrust_pierce",
+    "sounds": [
+      "templenihility:void_thrust_pierce"
+    ]
+  },
+  "dagger_phase_blink": {
+    "subtitle": "subtitles.templenihility.dagger_phase_blink",
+    "sounds": [
+      "templenihility:dagger_phase_blink"
+    ]
+  },
+  "greatsword_cleave": {
+    "subtitle": "subtitles.templenihility.greatsword_cleave",
+    "sounds": [
+      "templenihility:greatsword_cleave"
+    ]
+  },
+  "axe_shatter_impact": {
+    "subtitle": "subtitles.templenihility.axe_shatter_impact",
+    "sounds": [
+      "templenihility:axe_shatter_impact"
+    ]
+  },
+  "stasis_lock_on": {
+    "subtitle": "subtitles.templenihility.stasis_lock_on",
+    "sounds": [
+      "templenihility:stasis_lock_on"
+    ]
+  },
+  "stasis_deflect_ping": {
+    "subtitle": "subtitles.templenihility.stasis_deflect_ping",
+    "sounds": [
+      "templenihility:stasis_deflect_ping"
+    ]
+  },
+  "stasis_thaw_burst": {
+    "subtitle": "subtitles.templenihility.stasis_thaw_burst",
+    "sounds": [
+      "templenihility:stasis_thaw_burst"
+    ]
+  },
+  "existence_erasure_pulse": {
+    "subtitle": "subtitles.templenihility.existence_erasure_pulse",
+    "sounds": [
+      "templenihility:existence_erasure_pulse"
+    ]
+  },
+  "ritual_resonance": {
+    "subtitle": "subtitles.templenihility.ritual_resonance",
+    "sounds": [
+      "templenihility:ritual_resonance"
+    ]
+  },
+  "boss_beam_charge": {
+    "subtitle": "subtitles.templenihility.boss_beam_charge",
+    "sounds": [
+      "templenihility:boss_beam_charge"
+    ]
+  },
+  "boss_beam_fire": {
+    "subtitle": "subtitles.templenihility.boss_beam_fire",
+    "sounds": [
+      "templenihility:boss_beam_fire"
+    ]
+  },
+  "sanctuary_chime": {
+    "subtitle": "subtitles.templenihility.sanctuary_chime",
+    "sounds": [
+      "templenihility:sanctuary_chime"
+    ]
+  },
+  "music_grand_envoy": {
+    "sounds": [
+      {
+        "name": "templenihility:music_grand_envoy",
+        "stream": true,
+        "volume": 0.72
+      }
+    ]
+  },
+  "music_nihility_saint": {
+    "sounds": [
+      {
+        "name": "templenihility:music_nihility_saint",
+        "stream": true,
+        "volume": 0.78
+      }
+    ]
+  },
+  "temple_ambience": {
+    "sounds": [
+      {
+        "name": "templenihility:temple_ambience",
+        "stream": true,
+        "volume": 0.48
+      }
+    ]
   }
 }

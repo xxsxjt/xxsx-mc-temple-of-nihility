@@ -797,5 +797,21 @@
   "hud.templenihility.law.existence_erasure": "Existence Erasure",
   "hud.templenihility.law.order_viscosity": "Order Viscosity",
   "hud.templenihility.authority_compare": "Auth T%s / Field T%s",
-  "message.templenihility.stasis_projectile_deflected": "Stasis Deflect: Redirected %s projectile(s) along your sightline"
+  "message.templenihility.stasis_projectile_deflected": "Stasis Deflect: Redirected %s projectile(s) along your sightline",
+  "subtitles.templenihility.void_thrust_pierce": "Void thrust pierces air",
+  "subtitles.templenihility.dagger_phase_blink": "Nihility dagger phase-blinks",
+  "subtitles.templenihility.greatsword_cleave": "Nihility greatsword cleaves",
+  "subtitles.templenihility.axe_shatter_impact": "Nihility axe shatters ground",
+  "subtitles.templenihility.stasis_lock_on": "Time-stasis field locks",
+  "subtitles.templenihility.stasis_deflect_ping": "Frozen projectile deflected",
+  "subtitles.templenihility.stasis_thaw_burst": "Time-stasis thaws violently",
+  "subtitles.templenihility.existence_erasure_pulse": "Existence erasure pulses",
+  "subtitles.templenihility.ritual_resonance": "Nihility ritual resonates",
+  "subtitles.templenihility.boss_beam_charge": "Nihility beam charges",
+  "subtitles.templenihility.boss_beam_fire": "Nihility terminus beam fires",
+  "subtitles.templenihility.sanctuary_chime": "Nihility sanctuary chimes",
+  "message.templenihility.sanctuary_node_linked": "Temple Pillar Resonance linked (%s/%s)",
+  "message.templenihility.sanctuary_surge_awakened": "Sanctuary Resonance Surge awakened: +1 Authority Tier & passive Void Power for 2 min",
+  "message.templenihility.arena_node_spawned": "A Spatial Resonance Node crystallized — shatter it to stagger the boss!",
+  "message.templenihility.arena_node_shattered": "Resonance Node shattered! Spatial feedback staggers boss (+%s Void Power)"
 }
