@@ -27,8 +27,8 @@ class EventRewindPolicyTest {
     @Test
     void zeroEquilibriumAndReclamationBehaveDeterministically() {
         assertTrue(EventRewindPolicy.isZeroEquilibrium(0));
-        assertTrue(EventRewindPolicy.isZeroEquilibrium(-5));
-        assertFalse(EventRewindPolicy.isZeroEquilibrium(-6));
+        assertTrue(EventRewindPolicy.isZeroEquilibrium(-10));
+        assertFalse(EventRewindPolicy.isZeroEquilibrium(-11));
         assertEquals(-16, EventRewindPolicy.computeReclaimedExistence(-20, 80L));
         assertEquals(-20, EventRewindPolicy.computeReclaimedExistence(-20, 81L));
         assertEquals(0, EventRewindPolicy.computeReclaimedExistence(-2, 160L));

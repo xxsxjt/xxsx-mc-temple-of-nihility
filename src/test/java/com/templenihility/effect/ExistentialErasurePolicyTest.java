@@ -15,7 +15,22 @@ class ExistentialErasurePolicyTest {
         assertFalse(ExistentialErasurePolicy.shouldCancelHealing(false, false, 2));
 
         assertEquals(0.0F, ExistentialErasurePolicy.computeRemainingHeal(10.0F, true, false, 0), 1e-5F);
-        assertEquals(6.0F, ExistentialErasurePolicy.computeRemainingHeal(10.0F, false, false, 2), 1e-5F);
+        // 25% heal reduction per stack -> 2 stacks = 50% remaining
+        assertEquals(5.0F, ExistentialErasurePolicy.computeRemainingHeal(10.0F, false, false, 2), 1e-5F);
+        assertEquals(0.0F, ExistentialErasurePolicy.computeRemainingHeal(10.0F, false, false, 4), 1e-5F);
+    }
+
+    @Test
+    void armorErosionVulnerabilityAndFourStackCollapseScaleCleanly() {
+        assertEquals(1.0F, ExistentialErasurePolicy.armorReductionScaleForStacks(0), 1e-5F);
+        assertEquals(0.68F, ExistentialErasurePolicy.armorReductionScaleForStacks(4), 1e-5F);
+        assertEquals(1.0F, ExistentialErasurePolicy.vulnerabilityMultiplierForStacks(0), 1e-5F);
+        assertEquals(1.24F, ExistentialErasurePolicy.vulnerabilityMultiplierForStacks(4), 1e-5F);
+
+        float normalCollapse = ExistentialErasurePolicy.computeExistentialCollapseDamage(50.0F, 100.0F);
+        float bossCollapse = ExistentialErasurePolicy.computeExistentialCollapseDamage(100.0F, 560.0F);
+        assertEquals(11.5F, normalCollapse, 1e-4F);
+        assertEquals(32.0F, bossCollapse, 1e-4F);
     }
 
     @Test

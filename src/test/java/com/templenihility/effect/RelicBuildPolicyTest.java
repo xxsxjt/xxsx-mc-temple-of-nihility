@@ -24,8 +24,16 @@ class RelicBuildPolicyTest {
     @Test
     void chaosBloodScalesWithMissingHealthAndCaps() {
         assertEquals(1.0F, RelicBuildPolicy.chaosBloodDamageMultiplier(20.0F, 20.0F), 0.001F);
-        assertEquals(1.40F, RelicBuildPolicy.chaosBloodDamageMultiplier(10.0F, 20.0F), 0.001F);
-        assertEquals(1.64F, RelicBuildPolicy.chaosBloodDamageMultiplier(1.0F, 20.0F), 0.001F);
+        assertEquals(1.25F, RelicBuildPolicy.chaosBloodDamageMultiplier(10.0F, 20.0F), 0.001F);
+        assertEquals(1.35F, RelicBuildPolicy.chaosBloodDamageMultiplier(1.0F, 20.0F), 0.001F);
+    }
+
+    @Test
+    void additiveCurioBonusPoolNeverExceedsHardCap() {
+        assertEquals(1.0F, RelicBuildPolicy.combineAdditiveCurioBonus(0.0F), 0.001F);
+        assertEquals(1.0F, RelicBuildPolicy.combineAdditiveCurioBonus(-0.5F), 0.001F);
+        assertEquals(1.45F, RelicBuildPolicy.combineAdditiveCurioBonus(0.45F), 0.001F);
+        assertEquals(1.65F, RelicBuildPolicy.combineAdditiveCurioBonus(2.40F), 0.001F);
     }
 
     @Test
@@ -38,13 +46,15 @@ class RelicBuildPolicyTest {
 
     @Test
     void siphonConvertsOverhealIntoSoulShieldUpToCap() {
-        float[] fullHp = RelicBuildPolicy.computeSiphonHealAndShield(10.0F, 20.0F, 20.0F, 10.5F);
+        // 10% of 20 dmg = 2.0 rawHeal; maxHP=20 -> cap=5.0 (25%), existing 4.0 -> +1.0 shield
+        float[] fullHp = RelicBuildPolicy.computeSiphonHealAndShield(20.0F, 20.0F, 20.0F, 4.0F);
         assertEquals(0.0F, fullHp[0], 0.001F);
-        assertEquals(1.5F, fullHp[1], 0.001F);
+        assertEquals(1.0F, fullHp[1], 0.001F);
 
-        float[] partial = RelicBuildPolicy.computeSiphonHealAndShield(10.0F, 19.0F, 20.0F, 0.0F);
+        // 10% of 20 dmg = 2.0 rawHeal; missing 1.0 HP -> 1.0 direct heal + 1.0 shield
+        float[] partial = RelicBuildPolicy.computeSiphonHealAndShield(20.0F, 19.0F, 20.0F, 0.0F);
         assertEquals(1.0F, partial[0], 0.001F);
-        assertEquals(1.5F, partial[1], 0.001F);
+        assertEquals(1.0F, partial[1], 0.001F);
     }
 
     @Test
@@ -65,7 +75,7 @@ class RelicBuildPolicyTest {
         assertEquals(60.0F, RelicBuildPolicy.missingMarkExecuteBonus(500.0F), 0.001F);
 
         assertEquals(0, RelicBuildPolicy.armorSetVoidPowerBonus(1));
-        assertEquals(25, RelicBuildPolicy.armorSetVoidPowerBonus(2));
+        assertEquals(30, RelicBuildPolicy.armorSetVoidPowerBonus(2));
         assertEquals(50, RelicBuildPolicy.armorSetVoidPowerBonus(4));
     }
 
@@ -77,59 +87,59 @@ class RelicBuildPolicyTest {
 
         var t1Full = RelicBuildPolicy.tieredArmorSetBonus(4, 0, 0);
         assertEquals(1, t1Full.fourPieceTier());
-        assertEquals(30, t1Full.vpMaxBonus());
-        assertEquals(0.10, t1Full.dodgeChance(), 0.0001);
+        assertEquals(20, t1Full.vpMaxBonus());
+        assertEquals(0.08, t1Full.dodgeChance(), 0.0001);
         assertFalse(t1Full.hasZeroCounter());
 
         var t2Full = RelicBuildPolicy.tieredArmorSetBonus(0, 4, 0);
         assertEquals(2, t2Full.fourPieceTier());
-        assertEquals(55, t2Full.vpMaxBonus());
-        assertEquals(0.16, t2Full.dodgeChance(), 0.0001);
+        assertEquals(35, t2Full.vpMaxBonus());
+        assertEquals(0.12, t2Full.dodgeChance(), 0.0001);
         assertEquals(1, t2Full.autoRepairIntervalSeconds());
         assertEquals(25, t2Full.durabilityRepairAmount(1000));
 
         var t3Full = RelicBuildPolicy.tieredArmorSetBonus(0, 0, 4);
         assertEquals(3, t3Full.fourPieceTier());
-        assertEquals(80, t3Full.vpMaxBonus());
-        assertEquals(0.28, t3Full.dodgeChance(), 0.0001);
+        assertEquals(50, t3Full.vpMaxBonus());
+        assertEquals(0.16, t3Full.dodgeChance(), 0.0001);
         assertEquals(1, t3Full.autoRepairIntervalSeconds());
         assertTrue(t3Full.hasZeroCounter());
         assertTrue(t3Full.hasDebuffDecay());
-        assertEquals(0.45, t3Full.maxHealthBonus(), 0.0001);
-        assertEquals(0.20, t3Full.armorBonus(), 0.0001);
-        assertEquals(9, t3Full.voidPowerRegen(180));
-        assertEquals(27, t3Full.phaseDodgeRefund(180));
-        assertEquals(50, t3Full.voidPowerRegen(1000));
-        assertEquals(150, t3Full.phaseDodgeRefund(1000));
+        assertEquals(0.15, t3Full.maxHealthBonus(), 0.0001);
+        assertEquals(0.10, t3Full.armorBonus(), 0.0001);
+        assertEquals(3, t3Full.voidPowerRegen(150));
+        assertEquals(10, t3Full.phaseDodgeRefund(150));
+        assertEquals(3, t3Full.voidPowerRegen(1000));
+        assertEquals(10, t3Full.phaseDodgeRefund(1000));
 
         var t3Two = RelicBuildPolicy.tieredArmorSetBonus(0, 0, 2);
-        assertEquals(40, t3Two.vpMaxBonus());
-        assertEquals(0.25, t3Two.maxHealthBonus(), 0.0001);
-        assertEquals(0.20, t3Two.armorBonus(), 0.0001);
-        assertEquals(7, t3Two.voidPowerRegen(140));
-        assertEquals(0, t3Two.phaseDodgeRefund(140));
+        assertEquals(30, t3Two.vpMaxBonus());
+        assertEquals(0.08, t3Two.maxHealthBonus(), 0.0001);
+        assertEquals(0.10, t3Two.armorBonus(), 0.0001);
+        assertEquals(3, t3Two.voidPowerRegen(130));
+        assertEquals(0, t3Two.phaseDodgeRefund(130));
         assertEquals(0.0, t2Full.maxHealthBonus(), 0.0001);
         assertEquals(0.0, t2Full.armorBonus(), 0.0001);
         assertEquals(2, t2Full.voidPowerRegen(1000));
-        assertEquals(8, t2Full.phaseDodgeRefund(1000));
+        assertEquals(6, t2Full.phaseDodgeRefund(1000));
 
         // Upgrading piece-by-piece: 2 Shade + 2 Nihility -> 2pc Tier 3 regen & debuff decay, 4pc Tier 2 dodge!
         var mixed22 = RelicBuildPolicy.tieredArmorSetBonus(0, 2, 2);
         assertEquals(3, mixed22.twoPieceTier());
         assertEquals(2, mixed22.fourPieceTier());
-        assertEquals(55, mixed22.vpMaxBonus());
+        assertEquals(35, mixed22.vpMaxBonus());
         assertTrue(mixed22.hasDebuffDecay());
-        assertEquals(0.16, mixed22.dodgeChance(), 0.0001);
-        assertEquals(0.25, mixed22.maxHealthBonus(), 0.0001);
-        assertEquals(8, mixed22.voidPowerRegen(155));
-        assertEquals(8, mixed22.phaseDodgeRefund(155));
+        assertEquals(0.12, mixed22.dodgeChance(), 0.0001);
+        assertEquals(0.08, mixed22.maxHealthBonus(), 0.0001);
+        assertEquals(3, mixed22.voidPowerRegen(135));
+        assertEquals(6, mixed22.phaseDodgeRefund(135));
 
         // 3 Stillstone + 1 Shade preserves full 4pc Tier 1 set bonus while upgrading!
         var mixed31 = RelicBuildPolicy.tieredArmorSetBonus(3, 1, 0);
         assertEquals(1, mixed31.twoPieceTier());
         assertEquals(1, mixed31.fourPieceTier());
-        assertEquals(30, mixed31.vpMaxBonus());
-        assertEquals(0.10, mixed31.dodgeChance(), 0.0001);
+        assertEquals(20, mixed31.vpMaxBonus());
+        assertEquals(0.08, mixed31.dodgeChance(), 0.0001);
         assertEquals(1, mixed31.autoRepairIntervalSeconds());
         assertEquals(15, mixed31.durabilityRepairAmount(1000));
     }
@@ -209,16 +219,17 @@ class RelicBuildPolicyTest {
 
     @Test
     void siphonCapsScaleWithPlayerMaxHealthAndNeverRemoveExistingShield() {
+        // 12% per-hit cap on 400 max HP = 48.0; 25% shield cap = 100.0
         float[] cappedHeal = RelicBuildPolicy.computeSiphonHealAndShield(10000.0F, 200.0F, 400.0F, 0.0F);
-        assertEquals(100.0F, cappedHeal[0], 0.001F);
+        assertEquals(48.0F, cappedHeal[0], 0.001F);
         assertEquals(0.0F, cappedHeal[1], 0.001F);
-        float[] cappedShield = RelicBuildPolicy.computeSiphonHealAndShield(10000.0F, 400.0F, 400.0F, 220.0F);
+        float[] cappedShield = RelicBuildPolicy.computeSiphonHealAndShield(10000.0F, 400.0F, 400.0F, 80.0F);
         assertEquals(0.0F, cappedShield[0], 0.001F);
         assertEquals(20.0F, cappedShield[1], 0.001F);
-        float[] fullShield = RelicBuildPolicy.computeSiphonHealAndShield(10000.0F, 400.0F, 400.0F, 300.0F);
+        float[] fullShield = RelicBuildPolicy.computeSiphonHealAndShield(10000.0F, 400.0F, 400.0F, 120.0F);
         assertEquals(0.0F, fullShield[1], 0.001F);
         float[] negativeShield = RelicBuildPolicy.computeSiphonHealAndShield(400.0F, 400.0F, 400.0F, -5.0F);
-        assertEquals(100.0F, negativeShield[1], 0.001F);
+        assertEquals(40.0F, negativeShield[1], 0.001F);
         float[] noDamage = RelicBuildPolicy.computeSiphonHealAndShield(0.0F, 200.0F, 400.0F, 0.0F);
         assertEquals(0.0F, noDamage[0], 0.001F);
         assertEquals(0.0F, noDamage[1], 0.001F);

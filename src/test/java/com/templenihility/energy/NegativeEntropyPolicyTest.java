@@ -24,12 +24,12 @@ class NegativeEntropyPolicyTest {
     }
 
     @Test
-    void outgoingDamageScalesByDebtPercentageAndCapsAtSixtyPercent() {
-        assertEquals(1.006, NegativeEntropyPolicy.damageMultiplier(-1, 100), 1.0E-9);
-        assertEquals(1.30, NegativeEntropyPolicy.damageMultiplier(-50, 100), 1.0E-9);
-        assertEquals(1.30, NegativeEntropyPolicy.damageMultiplier(-400, 800), 1.0E-9);
-        assertEquals(1.60, NegativeEntropyPolicy.damageMultiplier(-100, 100), 1.0E-9);
-        assertEquals(1.60, NegativeEntropyPolicy.damageMultiplier(-200, 100), 1.0E-9);
+    void outgoingDamageScalesByDebtPercentageAndCapsAtFortyFivePercent() {
+        assertEquals(1.0045, NegativeEntropyPolicy.damageMultiplier(-1, 100), 1.0E-9);
+        assertEquals(1.225, NegativeEntropyPolicy.damageMultiplier(-50, 100), 1.0E-9);
+        assertEquals(1.225, NegativeEntropyPolicy.damageMultiplier(-400, 800), 1.0E-9);
+        assertEquals(1.45, NegativeEntropyPolicy.damageMultiplier(-100, 100), 1.0E-9);
+        assertEquals(1.45, NegativeEntropyPolicy.damageMultiplier(-200, 100), 1.0E-9);
     }
 
     @Test
@@ -44,10 +44,10 @@ class NegativeEntropyPolicyTest {
     @Test
     void damageMathHandlesMinimumIntegerAndNonpositiveCapacity() {
         for (int max : new int[] {100, 0, -100, Integer.MAX_VALUE}) {
-            assertEquals(1.60, NegativeEntropyPolicy.damageMultiplier(Integer.MIN_VALUE, max), 1.0E-9);
+            assertEquals(1.45, NegativeEntropyPolicy.damageMultiplier(Integer.MIN_VALUE, max), 1.0E-9);
             assertEquals(1.20, NegativeEntropyPolicy.incomingDamageMultiplier(Integer.MIN_VALUE, max), 1.0E-9);
         }
-        assertEquals(1.60, NegativeEntropyPolicy.damageMultiplier(-1, 0), 1.0E-9);
+        assertEquals(1.45, NegativeEntropyPolicy.damageMultiplier(-1, 0), 1.0E-9);
         assertEquals(1.20, NegativeEntropyPolicy.incomingDamageMultiplier(-1, -1), 1.0E-9);
     }
 
@@ -85,14 +85,14 @@ class NegativeEntropyPolicyTest {
 
     @Test
     void zeroEquilibriumBandGrantsPrecisionDamageAndArmorPierce() {
-        assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(-5));
+        assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(-10));
         assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(0));
-        assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(5));
-        assertFalse(NegativeEntropyPolicy.isZeroEquilibrium(-6));
-        assertFalse(NegativeEntropyPolicy.isZeroEquilibrium(6));
-        assertEquals(1.18, NegativeEntropyPolicy.zeroEquilibriumDamageMultiplier(0), 1.0E-9);
-        assertEquals(1.0, NegativeEntropyPolicy.zeroEquilibriumDamageMultiplier(10), 1.0E-9);
-        assertEquals(0.70F, NegativeEntropyPolicy.zeroEquilibriumArmorReductionScale(-3), 1.0E-6F);
+        assertTrue(NegativeEntropyPolicy.isZeroEquilibrium(10));
+        assertFalse(NegativeEntropyPolicy.isZeroEquilibrium(-11));
+        assertFalse(NegativeEntropyPolicy.isZeroEquilibrium(11));
+        assertEquals(1.22, NegativeEntropyPolicy.zeroEquilibriumDamageMultiplier(0), 1.0E-9);
+        assertEquals(1.0, NegativeEntropyPolicy.zeroEquilibriumDamageMultiplier(15), 1.0E-9);
+        assertEquals(0.65F, NegativeEntropyPolicy.zeroEquilibriumArmorReductionScale(-8), 1.0E-6F);
         assertEquals(1.0F, NegativeEntropyPolicy.zeroEquilibriumArmorReductionScale(12), 1.0E-6F);
         assertTrue(NegativeEntropyPolicy.crossedIntoNegativeDomain(4, -6));
         assertTrue(NegativeEntropyPolicy.crossedIntoNegativeDomain(0, -1));
