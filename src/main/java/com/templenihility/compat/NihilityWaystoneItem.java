@@ -51,7 +51,7 @@ public class NihilityWaystoneItem extends WarpStoneItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(NihilityAspect.VOID.line());
-        tooltip.accept(Component.translatable("tooltip.templenihility.nihility_waystone_1").withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.accept(Component.translatable("tooltip.templenihility.nihility_waystone_1").withStyle(ChatFormatting.GRAY));
         tooltip.accept(Component.translatable("tooltip.templenihility.nihility_waystone_2",
             WaystonesCompat.WAYSTONE_BASE_COST,
             WaystonesCompat.WAYSTONE_BASE_COST + WaystonesCompat.WAYSTONE_DIMENSIONAL_EXTRA_COST).withStyle(ChatFormatting.GRAY));

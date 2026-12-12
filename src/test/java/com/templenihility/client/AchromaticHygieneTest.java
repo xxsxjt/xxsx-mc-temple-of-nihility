@@ -55,8 +55,14 @@ class AchromaticHygieneTest {
         }
         String modEffectsSrc = Files.readString(Path.of("src/main/java/com/templenihility/init/ModEffects.java"));
         assertFalse(modEffectsSrc.contains("0xF43F5E"), "Hot-pink ZeroedEffect swirl color forbidden");
-        String guideSrc = Files.readString(Path.of("src/main/java/com/templenihility/client/NihilityGuideClient.java"));
-        assertFalse(guideSrc.contains("ChatFormatting.DARK_AQUA"), "Cyan chapter titles forbidden in NihilityGuideClient");
+        Path allJava = Path.of("src/main/java/com/templenihility");
+        try (Stream<Path> allFiles = Files.walk(allJava)) {
+            for (Path f : allFiles.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String s = Files.readString(f);
+                assertFalse(s.contains("ChatFormatting.DARK_AQUA"), "DARK_AQUA forbidden in " + f.getFileName());
+                assertFalse(s.contains("ChatFormatting.AQUA"), "AQUA forbidden in " + f.getFileName());
+            }
+        }
 
         Path mainJava = Path.of("src/main/java/com/templenihility");
         try (Stream<Path> files = Files.walk(mainJava)) {

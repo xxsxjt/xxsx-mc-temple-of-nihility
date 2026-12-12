@@ -32,7 +32,7 @@ public class NihilityGuideItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable("tooltip.templenihility.nihility_guide_use")
-            .withStyle(ChatFormatting.DARK_AQUA));
+            .withStyle(ChatFormatting.GRAY));
         tooltip.accept(Component.translatable("tooltip.templenihility.nihility_guide_scope")
             .withStyle(ChatFormatting.GRAY));
     }

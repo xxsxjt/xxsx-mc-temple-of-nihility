@@ -42,13 +42,13 @@ public final class NihilityJeiPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addItemStackInfo(new ItemStack(ModItems.NIHILITY_GUIDE.get()),
-            Component.translatable("jei.templenihility.guide.0").withStyle(ChatFormatting.DARK_AQUA),
+            Component.translatable("jei.templenihility.guide.0").withStyle(ChatFormatting.GRAY),
             Component.translatable("jei.templenihility.guide.1").withStyle(ChatFormatting.GRAY),
-            Component.translatable("jei.templenihility.guide.2").withStyle(ChatFormatting.AQUA));
+            Component.translatable("jei.templenihility.guide.2").withStyle(ChatFormatting.WHITE));
         registration.addItemStackInfo(new ItemStack(ModBlocks.NIHILITY_TRANSPORT_CORE.get()),
-            Component.translatable("jei.templenihility.transport.0").withStyle(ChatFormatting.DARK_AQUA),
+            Component.translatable("jei.templenihility.transport.0").withStyle(ChatFormatting.GRAY),
             Component.translatable("jei.templenihility.transport.1").withStyle(ChatFormatting.GRAY),
-            Component.translatable("jei.templenihility.transport.2").withStyle(ChatFormatting.AQUA));
+            Component.translatable("jei.templenihility.transport.2").withStyle(ChatFormatting.WHITE));
 
         // Zeroing Altar renewable vanilla-to-nihility transmutation & progression loop
         registration.addItemStackInfo(new ItemStack(ModBlocks.NIHILITY_ALTAR.get()),

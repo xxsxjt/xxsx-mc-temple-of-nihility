@@ -255,12 +255,12 @@ class AntiCrudenessGateTest {
         Set<String> zhKeys = extractLangKeys(Files.readString(LANG_DIR.resolve("zh_cn.json")));
         assertEquals(enKeys, zhKeys, "en_us.json and zh_cn.json must maintain 100% key parity");
 
-        for (int page = 0; page <= 27; page++) {
+        for (int page = 0; page <= 29; page++) {
             assertTrue(enKeys.contains("guide.templenihility.page." + page + ".title"), "Missing en_us guide page " + page);
             assertTrue(zhKeys.contains("guide.templenihility.page." + page + ".title"), "Missing zh_cn guide page " + page);
         }
         String guideSrc = Files.readString(JAVA_DIR.resolve("client/NihilityGuideClient.java"));
-        assertTrue(guideSrc.contains("page <= 27"), "NihilityGuideClient must render through page 27");
+        assertTrue(guideSrc.contains("page <= 29"), "NihilityGuideClient must render through page 29");
     }
 
     @Test

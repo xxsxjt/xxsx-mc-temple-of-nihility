@@ -72,7 +72,7 @@ public class NihilityTerminalItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(NihilityAspect.VOID.line());
-        tooltip.accept(Component.translatable("tooltip.templenihility.nihility_terminal").withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.accept(Component.translatable("tooltip.templenihility.nihility_terminal").withStyle(ChatFormatting.GRAY));
         readBoundPos(stack).ifPresentOrElse(
             pos -> tooltip.accept(Component.translatable("tooltip.templenihility.nihility_terminal_bound",
                 readDimension(stack), pos.getX(), pos.getY(), pos.getZ()).withStyle(ChatFormatting.WHITE)),
