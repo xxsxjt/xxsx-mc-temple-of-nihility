@@ -14,6 +14,7 @@ import com.templenihility.init.ModSounds;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -264,10 +265,19 @@ public class NihilitySaint extends NihilityCreature {
             entityData.set(DATA_ASTROLABE_CHARGE, 0);
         }
         if (isSwordLiberation() && tickCount % SaintPhase2Policy.SPATIAL_SHEAR_INTERVAL_TICKS == 0) {
-            // Colorless orthogonal spatial-shear plane markers around the collapsed Saint
-            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_RIFT_SLASH,
-                getX(), getY() + 1.6, getZ(), getX(), getY() + 1.6, getZ(),
-                3.0F, 14, (byte) (tickCount & 7));
+            // Phase 2 Sword Liberation carves REAL hostile 3D Spatial Cut planes (can be dodged OR shattered via Cut-vs-Cut Spatial Parry!)
+            LivingEntity p2Target = getTarget();
+            Vec3 anchor = (p2Target != null && p2Target.isAlive() && p2Target.distanceToSqr(this) <= 22.0 * 22.0)
+                ? p2Target.position().add(0.0, 1.15, 0.0)
+                : position().add(0.0, 1.5, 0.0);
+            double ang = (tickCount * 0.65) % (Math.PI * 2.0);
+            Vec3 axis = new Vec3(Math.cos(ang), 0.16, Math.sin(ang)).normalize();
+            Vec3 norm = new Vec3(-axis.z, 0.0, axis.x).normalize();
+            Vec3 cStart = anchor.subtract(axis.scale(2.8));
+            Vec3 cEnd = anchor.add(axis.scale(2.8));
+            SpatialSeveringManager.spawnHostileSpatialCut(level, this, cStart, cEnd, norm, 1.05F, 68);
+            level.playSound(null, anchor.x, anchor.y, anchor.z,
+                ModSounds.VOID_SLASH.get(), SoundSource.HOSTILE, 0.85F, 0.82F);
         }
         if (SaintPhase2Policy.shouldPulsePhase2Collapse(tickCount, isSwordLiberation(), combatActive)) {
             VoidStasisManager.addTimedZone(level, position().add(0.0, 1.0, 0.0),

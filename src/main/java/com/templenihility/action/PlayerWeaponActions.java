@@ -80,6 +80,10 @@ public final class PlayerWeaponActions {
     private static final String EXISTENCE_STACKS = TempleNihilityMod.MOD_ID + ".ExistenceReductionStacks";
     private static final String EXISTENCE_UNTIL = TempleNihilityMod.MOD_ID + ".ExistenceReductionUntil";
     private static final String MELEE_ENERGY_NEXT = TempleNihilityMod.MOD_ID + ".MeleeEnergyNextTick";
+    private static final String MELEE_COMBO_COUNT = TempleNihilityMod.MOD_ID + ".MeleeComboCount";
+    private static final String MELEE_COMBO_LAST = TempleNihilityMod.MOD_ID + ".MeleeComboLastTick";
+    private static final String LAST_STRUCK_ENTITY = TempleNihilityMod.MOD_ID + ".LastStruckEntityId";
+    private static final String LAST_STRUCK_TICK = TempleNihilityMod.MOD_ID + ".LastStruckTick";
 
     @FunctionalInterface
     public interface ClientSkillListener {
@@ -135,9 +139,28 @@ public final class PlayerWeaponActions {
     public static void applyExistenceReductionStacks(LivingEntity target, long gameTime, int addStacks) {
         var data = target.getPersistentData();
         int current = getExistenceStacks(target, gameTime);
-        int next = Math.max(1, Math.min(3, current + Math.max(1, addStacks)));
+        int next = Math.max(1, Math.min(ExistentialErasurePolicy.FULL_CANCEL_EXISTENCE_STACKS, current + Math.max(1, addStacks)));
         data.putInt(EXISTENCE_STACKS, next);
         data.putLong(EXISTENCE_UNTIL, gameTime + 120L);
+    }
+
+    /** Returns live Existential Erasure stacks (0..4) on the player's recently struck combat target for HUD pips. */
+    public static int getFocusedTargetExistenceStacks(ServerPlayer player) {
+        var data = player.getPersistentData();
+        long now = player.level().getGameTime();
+        long struckTick = data.getLongOr(LAST_STRUCK_TICK, -1000L);
+        if (now - struckTick > 100L) {
+            return 0;
+        }
+        int id = data.getIntOr(LAST_STRUCK_ENTITY, -1);
+        if (id < 0) {
+            return 0;
+        }
+        Entity ent = player.level().getEntity(id);
+        if (!(ent instanceof LivingEntity living) || !living.isAlive() || living.distanceToSqr(player) > 256.0) {
+            return 0;
+        }
+        return getExistenceStacks(living, now);
     }
 
     public static int getExistenceStacks(LivingEntity target, long gameTime) {
@@ -305,6 +328,33 @@ public final class PlayerWeaponActions {
                 (container, reduction) -> reduction * stackArmorScale);
             event.setAmount(event.getAmount() * ExistentialErasurePolicy.vulnerabilityMultiplierForStacks(postStacks));
         }
+        attacker.getPersistentData().putInt(LAST_STRUCK_ENTITY, target.getId());
+        attacker.getPersistentData().putLong(LAST_STRUCK_TICK, gameTime);
+
+        // Normal 3rd-hit combo finisher for Rift/Nihility weapons carves a quick diagonal 3D Spatial Cut!
+        if (target.level() instanceof ServerLevel comboSl
+            && (mainHand.getItem() instanceof NihilitySword || mainHand.getItem() instanceof RiftBlade
+                || mainHand.getItem() instanceof NihilityGreatsword || mainHand.getItem() instanceof NihilityAxe
+                || mainHand.getItem() instanceof RiftAxe || mainHand.getItem() instanceof NihilityDagger)) {
+            var aData = attacker.getPersistentData();
+            long lastComboTick = aData.getLongOr(MELEE_COMBO_LAST, -1000L);
+            int combo = (gameTime - lastComboTick <= 60L) ? aData.getIntOr(MELEE_COMBO_COUNT, 0) + 1 : 1;
+            if (combo >= 3) {
+                aData.putInt(MELEE_COMBO_COUNT, 0);
+                Vec3 tMid = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
+                Vec3 look = attacker.getLookAngle().normalize();
+                Vec3 side = new Vec3(-look.z, 0.0, look.x);
+                if (side.lengthSqr() < 1.0E-4) side = new Vec3(1.0, 0.0, 0.0);
+                else side = side.normalize();
+                Vec3 diag = side.scale(1.25).add(0.0, 0.65, 0.0);
+                SpatialSeveringManager.spawnSpatialCut(comboSl, attacker,
+                    tMid.subtract(diag), tMid.add(diag), look, 0.85F, 36, 2);
+            } else {
+                aData.putInt(MELEE_COMBO_COUNT, combo);
+            }
+            aData.putLong(MELEE_COMBO_LAST, gameTime);
+        }
+
         if (postStacks >= ExistentialErasurePolicy.FULL_CANCEL_EXISTENCE_STACKS) {
             float collapseBonus = ExistentialErasurePolicy.computeExistentialCollapseDamage(
                 target.getHealth(), target.getMaxHealth());
@@ -316,7 +366,12 @@ public final class PlayerWeaponActions {
             target.getPersistentData().putLong(EXISTENCE_UNTIL, gameTime + 120L);
             if (target.level() instanceof ServerLevel sl) {
                 NihilityVisualEffects.zeroExecuteBurst(sl, target);
+                sl.playSound(null, target.getX(), target.getY(), target.getZ(),
+                    com.templenihility.init.ModSounds.EXISTENCE_ERASURE_PULSE.get(),
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.92F, 1.15F);
             }
+            NihilityNetwork.sendCombatFeedback(attacker, CombatFeedbackPolicy.Kind.EXISTENTIAL_COLLAPSE,
+                0, String.format("%.0f", collapseBonus));
         }
         if (targetZeroed || postStacks >= ExistentialErasurePolicy.IFRAME_ERASE_EXISTENCE_STACKS) {
             float remainingAbsorb = ExistentialErasurePolicy.computeRemainingAbsorption(

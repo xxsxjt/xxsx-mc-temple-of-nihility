@@ -4,6 +4,19 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.16] - 2026-12-12
+
+### Critical Live Bug Fixes
+- **4-Stack Existential Collapse Unblocked**: Fixed `PlayerWeaponActions.applyExistenceReductionStacks` still clamping stacks to `3`, which previously made 4-stack **Existential Collapse** unreachable; now reaches full `4` stacks, strips target absorption, triggers rupture pulse SFX, and fires the `EXISTENTIAL_COLLAPSE` combat toast.
+- **Nihility Believer Packet Flood Eliminated**: Fixed `NihilityBeliever` broadcasting 12 `KIND_ZERO_EXECUTE` line packets every single tick (240 packets/sec) during its ground sigil telegraph; replaced with 1 pulsing `KIND_SPATIAL_SEAL_RING` every 6 ticks plus a single crisp detonation burst.
+
+### Combat Loop, Boss Counterplay & HUD Upgrades
+- **3rd-Hit Melee Combo Spatial Cut**: Every 3rd normal melee hit with Rift/Nihility weapons now automatically carves a compact 3D Spatial Cut (`2.6m`, `36t`), weaving Spatial Severing naturally into basic combat without needing to spam active skills.
+- **Forced Detonation ("收网")**: Activating **Nihility Zeroing Seal** or **Collapse Sigil** now forcibly snaps shut all of your active Spatial Cuts within range at `1.25×` closure damage while refunding `+4` Void Power per cut.
+- **Hostile Boss Spatial Cuts & Cut-vs-Cut Spatial Parry**: Phase 2 **Nihility Saint** sword-liberation slashes now leave real **hostile 3D Spatial Cut planes** in the arena (rendered with wider obsidian negative-space cores and serrated edge teeth). Slicing across a hostile Boss cut with your own Spatial Cut executes a **Spatial Parry** — shattering the Boss cut, refunding `+12` Void Power, and recoiling `10.0` conceptual feedback damage onto the Boss. Player cuts also shatter nearby Boss Arena Resonance Nodes on contact.
+- **Live Spatial Cut & Target Erasure HUD**: Added an achromatic 12px tactical strip directly above the Existence Scale showing active Spatial Cut count (`切面 ×N` / `交叉 ×N` when crossed) alongside 4 square pips tracking your struck target's live Existential Erasure stacks (`1–4`), plus dedicated combat micro-toasts for Spatial Shear, Cross Collapse, Existential Collapse, and Spatial Parry.
+- **Volumetric 4-Domain Archetype Visuals**: Upgraded `SpatialDistortionRenderer` with dual-pass volumetric `debugQuads` signatures so `TIME_STASIS` (suspended crystal octahedron), `EXISTENCE_ERASURE` (rising vertical stripping curtains), `COLLAPSE` (pulsing obsidian inner octahedron), and `ORDER_VISCOSITY` (outer deflection barrier panels) are immediately distinguishable on sight.
+
 ## [0.5.0-beta.15] - 2026-12-12
 
 ### Core Mechanics & Combat Overhaul

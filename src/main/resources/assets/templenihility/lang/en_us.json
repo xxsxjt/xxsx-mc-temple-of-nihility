@@ -622,7 +622,7 @@
   "tooltip.templenihility.saint_heart": "[Stillness] Dropped by the Nihility Saint; fused with a Zero-State Imprint, Nether Star, and Dragon Breath into a Stillness Catalyst.",
   "tooltip.templenihility.nihility_singularity": "[Zero-State Imprint] A lawless imprint captured from a frozen moment or 4-stage Altar Stripping; core medium for apex relics and Stillness Catalyst.",
   "tooltip.templenihility.abyssal_catalyst": "Endgame catalyst fusing Saint Heart, Zero-State Imprint, Nether Star, and Dragon Breath for apex altar forging.",
-  "tooltip.templenihility.nihility_zeroing_seal": "[Zeroing] Right-click strips buffs & momentum in 8m (-35% armor, +25% dmg taken); clears negative debt into barrier.",
+  "tooltip.templenihility.nihility_zeroing_seal": "[Zeroing · Detonate] Right-click strips buffs & momentum in 8m (-35% armor, +25% vuln), forcibly detonates all your active Spatial Cuts within 12m (+25% collapse dmg, +4 Existence/cut), and converts negative debt into barrier.",
   "tooltip.templenihility.nihility_negative_mass_charm": "[Disorder · Negative Existence] +20% Knockback Resistance when equipped; unlocks Negative Existence overdraft for up to +45% damage & +30% wider Spatial Cut planes (+20% damage taken). Zero Equilibrium (-10..+10) grants +22% damage & 35% armor bypass.",
   "block.templenihility.stasis_anchor_block": "Void Stasis Anchor",
   "item.templenihility.stasis_anchor_block": "Void Stasis Anchor",
@@ -688,7 +688,7 @@
   "item.templenihility.terminus_halo_shard": "Terminus Halo Shard",
   "tooltip.templenihility.terminus_halo_shard": "Unique T5 Nihility Saint drop: forge into the active Collapse Sigil or placeable Saint's Halo Trophy",
   "item.templenihility.collapse_sigil": "Collapse Sigil",
-  "tooltip.templenihility.collapse_sigil": "Costs 22 Void Power (natively supports Negative Existence overdraft): projects a shrinking 7.5->3.0m obsidian collapse dome pulling & dealing 10.0 (14.0 overdraft) damage",
+  "tooltip.templenihility.collapse_sigil": "Costs 22 Existence (supports Negative Existence overdraft): projects a shrinking 7.5->3.0m obsidian collapse horizon, forcibly detonating nearby Spatial Cuts while pulling & dealing 10.0 (14.0 overdraft) damage.",
   "message.templenihility.collapse_sigil_cast": "Collapse Sigil sealed: shrinking spatial horizon locked onto target.",
   "message.templenihility.collapse_sigil_overdraft": "Negative Collapse Resonance: overdrafted existence amplifies Collapse Sigil!",
   "block.templenihility.saint_halo_trophy": "Saint's Halo Trophy",
@@ -813,5 +813,11 @@
   "message.templenihility.sanctuary_node_linked": "Temple Pillar Resonance linked (%s/%s)",
   "message.templenihility.sanctuary_surge_awakened": "Sanctuary Resonance Surge awakened: +1 Authority Tier & passive Void Power for 2 min",
   "message.templenihility.arena_node_spawned": "A Spatial Resonance Node crystallized — shatter it to stagger the boss!",
-  "message.templenihility.arena_node_shattered": "Resonance Node shattered! Spatial feedback staggers boss (+%s Void Power)"
+  "message.templenihility.arena_node_shattered": "Resonance Node shattered! Spatial feedback staggers boss (+%s Void Power)",
+  "hud.templenihility.cuts": "Cuts ×%s",
+  "hud.templenihility.cuts_cross": "CROSS ×%s",
+  "hud.templenihility.feedback.spatial_shear": "Spatial Shear",
+  "hud.templenihility.feedback.cross_collapse": "Cross Collapse",
+  "hud.templenihility.feedback.existential_collapse": "Existential Collapse",
+  "hud.templenihility.feedback.spatial_parry": "Spatial Parry"
 }

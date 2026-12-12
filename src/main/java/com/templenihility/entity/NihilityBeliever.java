@@ -117,17 +117,18 @@ public class NihilityBeliever extends NihilityCreature {
             }
         }
 
-        // Delayed Ground Zero-Sigil detonation!
+        // Delayed Ground Zero-Sigil detonation! (single crisp pulsing seal telegraph, zero packet flood)
         if (sigilDelayTicks > 0) {
             sigilDelayTicks--;
-            double radius = 3.2;
-            int pts = 12;
-            double rot = tickCount * 0.25;
-            for (int i = 0; i < pts; i++) {
-                double a = rot + i * (Math.PI * 2.0 / pts);
-                NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE, sigilPos.x, sigilPos.y + 0.15, sigilPos.z, sigilPos.x, sigilPos.y + 0.15, sigilPos.z, 2.8F, 12, (byte) 0);
+            if (sigilDelayTicks % 6 == 0) {
+                NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+                    sigilPos.x, sigilPos.y + 0.15, sigilPos.z,
+                    sigilPos.x, sigilPos.y + 0.15, sigilPos.z, 3.1F, 8, (byte) 0);
             }
             if (sigilDelayTicks == 0) {
+                NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+                    sigilPos.x, sigilPos.y + 0.15, sigilPos.z,
+                    sigilPos.x, sigilPos.y + 2.4, sigilPos.z, 2.6F, 14, (byte) 0);
                 detonateZeroSigil(serverLevel);
             }
         }

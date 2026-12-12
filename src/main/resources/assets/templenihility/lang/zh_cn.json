@@ -622,7 +622,7 @@
   "tooltip.templenihility.saint_heart": "【归寂】击败虚无圣者获得；与零界残印、下界之星和龙息等材料融合为归寂触媒。",
   "tooltip.templenihility.nihility_singularity": "【零界残印】从被冻结的时空瞬间或四阶剥离仪式中拓印出的无律残痕；终阶圣物、饰品与归寂触媒的核心媒介。",
   "tooltip.templenihility.abyssal_catalyst": "融合圣灵残心、零界残印、下界之星与龙息的终阶触媒，用于终阶祭坛锻造。",
-  "tooltip.templenihility.nihility_zeroing_seal": "【归零】右键清空 8 格敌怪增益与惯性并施加 8 秒归零蚀刻（-35% 护甲、+25% 承伤）；清空自身负存在并获护膜。",
+  "tooltip.templenihility.nihility_zeroing_seal": "【归零·收网】右键 8 格剥离敌方增益与动量（-35% 护甲、+25% 易伤），强制引爆 12 格内你留下的全部空间切面（+25% 坍缩伤害、每道返还 4 刻度），并将负存在清零转为护盾。",
   "tooltip.templenihility.nihility_negative_mass_charm": "【失序·负存在】+20% 抗击退（佩戴生效）；允许透支存在刻度至负值：负值越深伤害至多 +45% 且空间切面加宽 +30%，承伤至多 +20%。零衡区间（-10~+10）享 +22% 伤害与 35% 穿甲，归零印契或空寂碑可清零回补。",
   "block.templenihility.stasis_anchor_block": "虚空静滞锚柱",
   "item.templenihility.stasis_anchor_block": "虚空静滞锚柱",
@@ -688,7 +688,7 @@
   "item.templenihility.terminus_halo_shard": "终式光环碎",
   "tooltip.templenihility.terminus_halo_shard": "T5 虚无圣者专属掉落：可锻造主动终局遗物「坍缩印玺」或基地圣碑「圣者光环圣碑」",
   "item.templenihility.collapse_sigil": "坍缩印玺",
-  "tooltip.templenihility.collapse_sigil": "消耗 22 虚无能量（支持透支进入负存在）：向准星处投射 7.5→3.0 格收缩黑曜坍缩穹顶，牵引并重创敌人（负存在增伤至 14.0）",
+  "tooltip.templenihility.collapse_sigil": "消耗 22 存在刻度（支持负域透支）：投射 7.5→3.0 格收缩黑曜坍缩视界并强制引爆附近全部空间切面，牵引并造成 10.0（透支 14.0）伤害。",
   "message.templenihility.collapse_sigil_cast": "坍缩印玺落印：收缩视界已锁死目标区域。",
   "message.templenihility.collapse_sigil_overdraft": "负存在坍缩共鸣：印玺透支存在刻度，坍缩威能增幅！",
   "block.templenihility.saint_halo_trophy": "圣者光环圣碑",
@@ -813,5 +813,11 @@
   "message.templenihility.sanctuary_node_linked": "圣殿石柱共鸣已链接 (%s/%s)",
   "message.templenihility.sanctuary_surge_awakened": "圣殿共鸣潮汐觉醒：2分钟内领域权能 +1 阶并持续回复虚空之力",
   "message.templenihility.arena_node_spawned": "战场上凝结了空间共鸣节点——挥斩击碎以反制首领！",
-  "message.templenihility.arena_node_shattered": "共鸣节点击碎！空间反噬重创首领并回复 +%s 虚空之力"
+  "message.templenihility.arena_node_shattered": "共鸣节点击碎！空间反噬重创首领并回复 +%s 虚空之力",
+  "hud.templenihility.cuts": "切面 ×%s",
+  "hud.templenihility.cuts_cross": "交叉 ×%s",
+  "hud.templenihility.feedback.spatial_shear": "空间剪切",
+  "hud.templenihility.feedback.cross_collapse": "交叉坍缩",
+  "hud.templenihility.feedback.existential_collapse": "存在坍缩",
+  "hud.templenihility.feedback.spatial_parry": "裂隙对斩"
 }
