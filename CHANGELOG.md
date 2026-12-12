@@ -4,6 +4,16 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.15] - 2026-12-12
+
+### Core Mechanics & Combat Overhaul
+- **True 3D Spatial Severing System**: Spatial slashes (Rift Blade, Rift Axe, Nihility Axe, Blade of Zero, Boundary Greatsword, Dagger Backstab) now carve persistent 3D shear planes into world space (`SpatialSeveringManager` + `SpatialCutSyncPayload`). Crossing or getting knocked/dragged through a cut triggers velocity- and drag-scaled Spatial Shear damage; enemy projectiles are physically sliced apart (+3 Existence Scale); intersecting cuts detonate via angle-weighted **Cross-Sever Collapse**; cuts inside `TIME_STASIS` freeze at peak tension and snap shut together upon thaw.
+- **Dual-Pass Volumetric VFX**: Upgraded `NihilityLineVfxRenderer` to combine translucent volumetric quads (`RenderTypes.debugQuads()`) with crisp variable-width outlines (`RenderTypes.linesTranslucent()` + `setLineWidth`), giving spatial cut planes, crescent/cleave slashes, beams, and floating octahedral Arena/Pillar monolith crystals unmistakable 3D volume.
+- **Existence Scale & 4-Stack Existential Erasure**: Tightened VP caps (Energy Mark +40, Conduit Mark +80; flat T1–T3 armor regen), widened Zero Equilibrium to `[-10, +10]` (+22% dmg, 35% armor bypass), capped Negative Existence at `+45%` dmg + `+30%` wider Spatial Cuts, and unlocked true 4-stack **Existential Collapse** (-8% armor / +6% vuln / -25% healing per stack, 4th stack strips absorption and triggers conceptual rupture).
+- **Real Domain Laws**: `EXISTENCE_ERASURE` domains visibly siphon enemy absorption with pale energy tethers; `ORDER_VISCOSITY` domains rebound non-owner projectiles off the outer wall unless severed by an active Spatial Cut.
+- **Honest Curios & T1–T5 Balance**: Replaced multiplicative Curios damage stacking with an additive `+65%` cap and de-bloated flat/base Curio attributes. **Void Rift Ring** extends Spatial Cuts by +40% and physically yanks struck enemies across your nearest active cut; **Disorder Skew Charm** genuinely deflects incoming hits/projectiles (22%, 4s CD) into volumetric spatial ricochets; smoothed T1–T5 creature HP/ATK progression and synchronized all 33 bilingual tooltips.
+- **Kinesthetics & Audio Fixes**: Physically anchored 3rd-person shoulder pivots during torso twists, moved melee combo tracking to perspective-independent `clientTick` (fixing F5 combos), and continuously suppressed vanilla BGM during Boss encounters.
+
 ## [0.5.0-beta.14] - 2026-12-11
 
 ### Fixed
