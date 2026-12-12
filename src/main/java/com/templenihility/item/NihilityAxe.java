@@ -6,6 +6,7 @@ import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.network.NihilityNetwork;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -93,6 +94,11 @@ public class NihilityAxe extends Item {
         stack.hurtAndBreak(1, player, hand);
         player.getCooldowns().addCooldown(stack, SHATTER_CLEAVE_COOLDOWN);
         VoidStasisManager.tryDeflectFrozenProjectiles(serverLevel, player);
+        Vec3 fissureStart = player.position().add(0.0, 0.95, 0.0).add(forward.scale(0.6));
+        Vec3 fissureEnd = fissureStart.add(forward.scale(4.2));
+        Vec3 sideNorm = new Vec3(-forward.z, 0.0, forward.x).normalize();
+        SpatialSeveringManager.spawnSpatialCut(serverLevel, player,
+            fissureStart, fissureEnd, sideNorm, 1.25F, 54, 3);
         NihilityVisualEffects.axeShatter(serverLevel, player.position().add(0.0, 0.25, 0.0), forward, 4.2, true);
         if (hits > 0) {
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.AXE_SHATTER, -effectiveCost, hits > 1 ? "×" + hits : "");

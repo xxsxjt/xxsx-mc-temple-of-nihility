@@ -352,6 +352,24 @@ public final class VoidStasisManager {
                     || entity instanceof FallingBlockEntity
                     || entity instanceof PrimedTnt
                     || entity instanceof ItemEntity;
+                if (domainType == DomainType.ORDER_VISCOSITY && entity instanceof Projectile proj
+                    && (zone.ownerId == null || proj.getOwner() == null || !zone.ownerId.equals(proj.getOwner().getUUID()))) {
+                    Vec3 radial = proj.position().subtract(zone.center);
+                    double rDist = radial.length();
+                    if (rDist >= zone.radius * 0.84 && !SpatialSeveringManager.hasActiveCutNear(level, proj.position(), 2.2)) {
+                        Vec3 outDir = radial.scale(1.0 / Math.max(1.0E-4, rDist));
+                        double spd = Math.max(0.95, proj.getDeltaMovement().length());
+                        proj.setDeltaMovement(outDir.scale(spd));
+                        proj.hurtMarked = true;
+                        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DEFLECT_PLANE,
+                            proj.getX(), proj.getY(), proj.getZ(),
+                            proj.getX() + outDir.x, proj.getY() + outDir.y, proj.getZ() + outDir.z,
+                            0.95F, 10, (byte) 0);
+                        level.playSound(null, proj.getX(), proj.getY(), proj.getZ(),
+                            ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.HOSTILE, 0.65F, 1.32F);
+                        continue;
+                    }
+                }
                 if (isNonLivingFrozen) {
                     FrozenRecord rec = frozenMap.computeIfAbsent(entity.getUUID(),
                         id -> captureRecord(entity, now, domainType == DomainType.TIME_STASIS));
@@ -741,7 +759,14 @@ public final class VoidStasisManager {
             }
             if (now % 15L == 0L) {
                 stripBeneficialDurations(mob, 40);
+                if (mob.getAbsorptionAmount() > 0.0F) {
+                    mob.setAbsorptionAmount(Math.max(0.0F, mob.getAbsorptionAmount() - 3.0F));
+                }
                 PlayerWeaponActions.applyExistenceReductionStacks(mob, now, 1);
+                Vec3 mp = mob.position().add(0.0, mob.getBbHeight() * 0.55, 0.0);
+                NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
+                    mp.x, mp.y, mp.z, zone.center.x, zone.center.y + 0.5, zone.center.z,
+                    0.28F, 12, (byte) 0);
             }
         }
         mob.setDeltaMovement(nextMotion);

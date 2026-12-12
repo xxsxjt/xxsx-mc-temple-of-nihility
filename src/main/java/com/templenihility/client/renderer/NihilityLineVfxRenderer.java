@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.templenihility.client.ClientLineVfxState;
 import com.templenihility.client.ClientLineVfxState.ActiveBurst;
+import com.templenihility.client.ClientSpatialCutState;
+import com.templenihility.network.SpatialCutSyncPayload.CutEntry;
 import com.templenihility.network.LineVfxPayload;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -30,7 +32,8 @@ public final class NihilityLineVfxRenderer {
         float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         double currentTick = event.getLevelRenderState().gameTime + pt;
         List<ActiveBurst> bursts = ClientLineVfxState.snapshotAndPrune(currentTick);
-        if (bursts.isEmpty()) {
+        List<CutEntry> cuts = ClientSpatialCutState.activeCuts();
+        if (bursts.isEmpty() && cuts.isEmpty()) {
             return;
         }
         Vec3 camPos = event.getLevelRenderState().cameraRenderState.pos;
@@ -39,6 +42,11 @@ public final class NihilityLineVfxRenderer {
         }
         PoseStack poseStack = event.getPoseStack();
         SubmitNodeCollector collector = event.getSubmitNodeCollector();
+
+        // Pass A: Persistent 3D Volumetric Spatial Severing Cut Planes (solid ink fissure + glowing sheared borders)
+        if (!cuts.isEmpty()) {
+            renderPersistentSpatialCuts(poseStack, collector, cuts, camPos, currentTick);
+        }
 
         for (ActiveBurst b : bursts) {
             float progress = b.progress(currentTick);
@@ -63,6 +71,11 @@ public final class NihilityLineVfxRenderer {
             Vec3 p0 = new Vec3(b.x0() - camPos.x, b.y0() - camPos.y, b.z0() - camPos.z);
             Vec3 p1 = new Vec3(b.x1() - camPos.x, b.y1() - camPos.y, b.z1() - camPos.z);
 
+            if (hasVolumetricPass(b.kind(), b.variant())) {
+                collector.order(3).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, q) -> {
+                    renderBurstVolume(pose, q, b.kind(), p0, p1, b.radius(), progress, b.variant(), pA, sA, iA);
+                });
+            }
             collector.order(4).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, c) -> {
                 switch (b.kind()) {
                     case LineVfxPayload.KIND_DAGGER_BACKSTAB ->
@@ -512,5 +525,235 @@ public final class NihilityLineVfxRenderer {
 
     private static int clampAlpha(float v) {
         return Math.max(10, Math.min(248, Math.round(v)));
+    }
+
+    private static boolean hasVolumetricPass(byte kind, byte variant) {
+        return switch (kind) {
+            case LineVfxPayload.KIND_SWORD_CRESCENT,
+                 LineVfxPayload.KIND_RIFT_SLASH,
+                 LineVfxPayload.KIND_GREATSWORD_CLEAVE,
+                 LineVfxPayload.KIND_BOSS_BEAM_RESOLVE,
+                 LineVfxPayload.KIND_SWORD_THRUST,
+                 LineVfxPayload.KIND_STASIS_RELEASE,
+                 LineVfxPayload.KIND_ZERO_EXECUTE,
+                 LineVfxPayload.KIND_SUMMON_RITUAL,
+                 LineVfxPayload.KIND_AXE_SHATTER -> true;
+            case LineVfxPayload.KIND_STASIS_LOCK_BOX -> variant == 1;
+            default -> false;
+        };
+    }
+
+    /**
+     * Renders persistent 3D Spatial Severing Cut Planes as tangible dual-pass volumetric fissures:
+     * deep obsidian-ink core blade plane + twin luminous bleached-white sheared edges + high-tension closure pulse.
+     */
+    private static void renderPersistentSpatialCuts(PoseStack poseStack, SubmitNodeCollector collector,
+                                                    List<CutEntry> cuts, Vec3 camPos, double currentTick) {
+        collector.order(3).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, q) -> {
+            for (CutEntry cut : cuts) {
+                Vec3 a = new Vec3(cut.x0() - camPos.x, cut.y0() - camPos.y, cut.z0() - camPos.z);
+                Vec3 b = new Vec3(cut.x1() - camPos.x, cut.y1() - camPos.y, cut.z1() - camPos.z);
+                Vec3 mid = a.add(b).scale(0.5);
+                if (mid.lengthSqr() > 78.0 * 78.0) {
+                    continue;
+                }
+                Vec3 dir = safeNorm(b.subtract(a));
+                Vec3 norm = safeNorm(new Vec3(cut.nx(), cut.ny(), cut.nz()));
+                Vec3 span = safeNorm(dir.cross(norm));
+                float age = cut.ageRatio();
+                // Closing snap compression in final 20% of lifetime
+                float widthScale = cut.frozenInStasis()
+                    ? 1.08F
+                    : (age > 0.80F ? Math.max(0.18F, 1.0F - (age - 0.80F) * 4.0F) : 1.0F);
+                double tremor = Math.sin(currentTick * (age > 0.72F ? 2.4 : 0.65)) * (age > 0.72F ? 0.055 : 0.018);
+                double w = Math.max(0.28, cut.halfWidth() * 0.42 * widthScale);
+                double edgeW = w * 0.24;
+                int coreAlpha = clampAlpha(cut.frozenInStasis() ? 195.0F : 178.0F * (1.0F - age * 0.25F));
+                int rimAlpha = clampAlpha(cut.frozenInStasis() ? 225.0F : (age > 0.75F ? 245.0F : 205.0F));
+
+                Vec3 jitter = norm.scale(tremor);
+                Vec3 a0 = a.add(jitter);
+                Vec3 b0 = b.add(jitter);
+                // Deep negative-space obsidian-ink fissure core quad
+                quadBoth(pose, q,
+                    a0.add(span.scale(-w)), b0.add(span.scale(-w)),
+                    b0.add(span.scale(w)), a0.add(span.scale(w)),
+                    INK_R, INK_G, INK_B, coreAlpha);
+                // Twin luminous bleached-white sheared edge ribbons
+                quadBoth(pose, q,
+                    a0.add(span.scale(w)), b0.add(span.scale(w)),
+                    b0.add(span.scale(w + edgeW)), a0.add(span.scale(w + edgeW)),
+                    PALE_R, PALE_G, PALE_B, rimAlpha);
+                quadBoth(pose, q,
+                    a0.add(span.scale(-w - edgeW)), b0.add(span.scale(-w - edgeW)),
+                    b0.add(span.scale(-w)), a0.add(span.scale(-w)),
+                    PALE_R, PALE_G, PALE_B, rimAlpha);
+                // Center fracture light seam
+                double seam = Math.max(0.035, edgeW * 0.45);
+                quadBoth(pose, q,
+                    a0.add(span.scale(-seam)).add(norm.scale(0.02)), b0.add(span.scale(-seam)).add(norm.scale(0.02)),
+                    b0.add(span.scale(seam)).add(norm.scale(0.02)), a0.add(span.scale(seam)).add(norm.scale(0.02)),
+                    PALE_R, PALE_G, PALE_B, clampAlpha(rimAlpha * 0.85F));
+            }
+        });
+
+        collector.order(4).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, c) -> {
+            for (CutEntry cut : cuts) {
+                Vec3 a = new Vec3(cut.x0() - camPos.x, cut.y0() - camPos.y, cut.z0() - camPos.z);
+                Vec3 b = new Vec3(cut.x1() - camPos.x, cut.y1() - camPos.y, cut.z1() - camPos.z);
+                Vec3 mid = a.add(b).scale(0.5);
+                if (mid.lengthSqr() > 78.0 * 78.0) {
+                    continue;
+                }
+                Vec3 dir = safeNorm(b.subtract(a));
+                Vec3 norm = safeNorm(new Vec3(cut.nx(), cut.ny(), cut.nz()));
+                Vec3 span = safeNorm(dir.cross(norm));
+                float age = cut.ageRatio();
+                float widthScale = cut.frozenInStasis()
+                    ? 1.08F
+                    : (age > 0.80F ? Math.max(0.18F, 1.0F - (age - 0.80F) * 4.0F) : 1.0F);
+                double w = Math.max(0.32, cut.halfWidth() * 0.52 * widthScale);
+                int pA = clampAlpha(cut.frozenInStasis() ? 245.0F : 232.0F);
+                int sA = clampAlpha(185.0F);
+                seg(pose, c, a.add(span.scale(w)), b.add(span.scale(w)), PALE_R, PALE_G, PALE_B, pA);
+                seg(pose, c, a.add(span.scale(-w)), b.add(span.scale(-w)), PALE_R, PALE_G, PALE_B, pA);
+                seg(pose, c, a.add(span.scale(-w)), a.add(span.scale(w)), ASH_R, ASH_G, ASH_B, sA);
+                seg(pose, c, b.add(span.scale(-w)), b.add(span.scale(w)), ASH_R, ASH_G, ASH_B, sA);
+                if (cut.frozenInStasis()) {
+                    diamond(pose, c, mid, dir, span, w * 1.15, PALE_R, PALE_G, PALE_B, pA);
+                }
+            }
+        });
+    }
+
+    private static void renderBurstVolume(PoseStack.Pose pose, VertexConsumer q, byte kind,
+                                          Vec3 p0, Vec3 p1, float radius, float progress, byte variant,
+                                          int pA, int sA, int iA) {
+        switch (kind) {
+            case LineVfxPayload.KIND_SWORD_CRESCENT, LineVfxPayload.KIND_RIFT_SLASH -> {
+                Vec3 fwd = safeNorm(p1.subtract(p0));
+                Vec3 right = safePerp(fwd);
+                Vec3 up = right.cross(fwd).normalize();
+                double rOuter = Math.min(4.8, Math.max(1.8, radius)) * (0.85 + progress * 0.28);
+                double rInner = rOuter * 0.52;
+                int segs = 12;
+                int bladeA = clampAlpha(pA * 0.58F);
+                int inkA = clampAlpha(iA * 0.72F);
+                for (int i = 0; i < segs; i++) {
+                    double a0 = ((i / (double) segs) * 2.0 - 1.0) * 1.18;
+                    double a1 = (((i + 1) / (double) segs) * 2.0 - 1.0) * 1.18;
+                    Vec3 o0 = p0.add(fwd.scale(Math.cos(a0) * rOuter)).add(right.scale(Math.sin(a0) * rOuter)).add(up.scale(Math.sin(a0) * 0.24));
+                    Vec3 o1 = p0.add(fwd.scale(Math.cos(a1) * rOuter)).add(right.scale(Math.sin(a1) * rOuter)).add(up.scale(Math.sin(a1) * 0.24));
+                    Vec3 n0 = p0.add(fwd.scale(Math.cos(a0) * rInner)).add(right.scale(Math.sin(a0) * rInner));
+                    Vec3 n1 = p0.add(fwd.scale(Math.cos(a1) * rInner)).add(right.scale(Math.sin(a1) * rInner));
+                    quadBoth(pose, q, n0, o0, o1, n1, PALE_R, PALE_G, PALE_B, bladeA);
+                    quadBoth(pose, q, n0.add(0, -0.14, 0), n1.add(0, -0.14, 0), o1.add(0, -0.14, 0), o0.add(0, -0.14, 0), INK_R, INK_G, INK_B, inkA);
+                }
+            }
+            case LineVfxPayload.KIND_GREATSWORD_CLEAVE -> {
+                Vec3 fwd = safeNorm(p1.subtract(p0));
+                Vec3 right = safePerp(fwd);
+                double halfW = Math.max(1.6, radius * 0.92);
+                double h = Math.max(1.1, radius * 0.45) * (1.0 - progress * 0.45);
+                Vec3 leftPt = p0.add(right.scale(-halfW)).add(fwd.scale(-0.55));
+                Vec3 rightPt = p0.add(right.scale(halfW)).add(fwd.scale(-0.55));
+                Vec3 crest = p0.add(fwd.scale(1.25));
+                int wallA = clampAlpha(pA * 0.48F);
+                int darkA = clampAlpha(iA * 0.68F);
+                quadBoth(pose, q, leftPt, crest, crest.add(0, h, 0), leftPt.add(0, h * 0.65, 0), PALE_R, PALE_G, PALE_B, wallA);
+                quadBoth(pose, q, crest, rightPt, rightPt.add(0, h * 0.65, 0), crest.add(0, h, 0), PALE_R, PALE_G, PALE_B, wallA);
+                quadBoth(pose, q, leftPt.add(fwd.scale(-0.22)), crest.add(fwd.scale(-0.22)),
+                    crest.add(fwd.scale(-0.22)).add(0, h * 0.85, 0), leftPt.add(fwd.scale(-0.22)).add(0, h * 0.5, 0),
+                    INK_R, INK_G, INK_B, darkA);
+                quadBoth(pose, q, crest.add(fwd.scale(-0.22)), rightPt.add(fwd.scale(-0.22)),
+                    rightPt.add(fwd.scale(-0.22)).add(0, h * 0.5, 0), crest.add(fwd.scale(-0.22)).add(0, h * 0.85, 0),
+                    INK_R, INK_G, INK_B, darkA);
+            }
+            case LineVfxPayload.KIND_BOSS_BEAM_RESOLVE, LineVfxPayload.KIND_SWORD_THRUST -> {
+                Vec3 delta = p1.subtract(p0);
+                if (delta.lengthSqr() < 1.0E-4) return;
+                Vec3 dir = delta.normalize();
+                Vec3 right = safePerp(dir);
+                Vec3 up = dir.cross(right).normalize();
+                double coreR = (kind == LineVfxPayload.KIND_BOSS_BEAM_RESOLVE ? Math.max(0.28, radius * 0.65) : 0.16) * (1.0 - progress * 0.55);
+                double shellR = coreR * 1.85;
+                int coreA = clampAlpha(pA * 0.72F);
+                int shellA = clampAlpha(iA * 0.52F);
+                // Crossed volumetric beam core + negative-space outer jacket
+                quadBoth(pose, q, p0.add(right.scale(-coreR)), p1.add(right.scale(-coreR)), p1.add(right.scale(coreR)), p0.add(right.scale(coreR)), PALE_R, PALE_G, PALE_B, coreA);
+                quadBoth(pose, q, p0.add(up.scale(-coreR)), p1.add(up.scale(-coreR)), p1.add(up.scale(coreR)), p0.add(up.scale(coreR)), PALE_R, PALE_G, PALE_B, coreA);
+                quadBoth(pose, q, p0.add(right.scale(-shellR)), p1.add(right.scale(-shellR)), p1.add(right.scale(shellR)), p0.add(right.scale(shellR)), INK_R, INK_G, INK_B, shellA);
+                quadBoth(pose, q, p0.add(up.scale(-shellR)), p1.add(up.scale(-shellR)), p1.add(up.scale(shellR)), p0.add(up.scale(shellR)), INK_R, INK_G, INK_B, shellA);
+            }
+            case LineVfxPayload.KIND_STASIS_RELEASE, LineVfxPayload.KIND_ZERO_EXECUTE, LineVfxPayload.KIND_SUMMON_RITUAL -> {
+                double rOuter = Math.max(1.2, radius) * (0.55 + progress * 1.15);
+                double rInner = rOuter * 0.72;
+                int discA = clampAlpha(pA * 0.42F);
+                int segs = 16;
+                for (int i = 0; i < segs; i++) {
+                    double a0 = (Math.PI * 2.0 * i) / segs;
+                    double a1 = (Math.PI * 2.0 * (i + 1)) / segs;
+                    Vec3 o0 = p0.add(Math.cos(a0) * rOuter, 0.12, Math.sin(a0) * rOuter);
+                    Vec3 o1 = p0.add(Math.cos(a1) * rOuter, 0.12, Math.sin(a1) * rOuter);
+                    Vec3 n0 = p0.add(Math.cos(a0) * rInner, 0.12, Math.sin(a0) * rInner);
+                    Vec3 n1 = p0.add(Math.cos(a1) * rInner, 0.12, Math.sin(a1) * rInner);
+                    quadBoth(pose, q, n0, o0, o1, n1, PALE_R, PALE_G, PALE_B, discA);
+                }
+                if (kind == LineVfxPayload.KIND_SUMMON_RITUAL || kind == LineVfxPayload.KIND_ZERO_EXECUTE) {
+                    double h = Math.max(2.6, p1.y - p0.y);
+                    double colW = Math.max(0.32, radius * 0.24) * (1.0 - progress * 0.5);
+                    int colA = clampAlpha(pA * 0.36F);
+                    quadBoth(pose, q, p0.add(-colW, 0, 0), p0.add(colW, 0, 0), p0.add(colW, h, 0), p0.add(-colW, h, 0), PALE_R, PALE_G, PALE_B, colA);
+                    quadBoth(pose, q, p0.add(0, 0, -colW), p0.add(0, 0, colW), p0.add(0, h, colW), p0.add(0, h, -colW), ASH_R, ASH_G, ASH_B, colA);
+                }
+            }
+            case LineVfxPayload.KIND_AXE_SHATTER -> {
+                Vec3 fwd = safeNorm(new Vec3(p1.x - p0.x, 0.0, p1.z - p0.z));
+                Vec3 right = new Vec3(-fwd.z, 0.0, fwd.x);
+                double reach = Math.max(2.4, radius) * (0.75 + progress * 0.35);
+                double h = 1.75 * (1.0 - progress * 0.55);
+                quadBoth(pose, q, p0, p0.add(fwd.scale(reach)), p0.add(fwd.scale(reach)).add(0, h * 0.55, 0), p0.add(0, h, 0), PALE_R, PALE_G, PALE_B, clampAlpha(pA * 0.52F));
+                quadBoth(pose, q, p0.add(right.scale(-0.45)), p0.add(right.scale(0.45)),
+                    p0.add(fwd.scale(reach)).add(right.scale(0.85)), p0.add(fwd.scale(reach)).add(right.scale(-0.85)),
+                    INK_R, INK_G, INK_B, clampAlpha(iA * 0.62F));
+            }
+            case LineVfxPayload.KIND_STASIS_LOCK_BOX -> {
+                // Variant 1: Floating Octahedral Resonance Monolith Crystal (unmistakable interactive target!)
+                double r = Math.max(0.65, radius * 0.72);
+                double h = r * 1.45;
+                Vec3 top = p0.add(0, h, 0);
+                Vec3 bot = p0.add(0, -h * 0.85, 0);
+                Vec3[] eq = new Vec3[]{
+                    p0.add(r, 0, 0), p0.add(0, 0, r), p0.add(-r, 0, 0), p0.add(0, 0, -r)
+                };
+                int crystalA = clampAlpha(pA * 0.56F);
+                int darkFaceA = clampAlpha(iA * 0.68F);
+                for (int i = 0; i < 4; i++) {
+                    Vec3 e0 = eq[i];
+                    Vec3 e1 = eq[(i + 1) & 3];
+                    int cr = (i % 2 == 0) ? PALE_R : INK_R;
+                    int cg = (i % 2 == 0) ? PALE_G : INK_G;
+                    int cb = (i % 2 == 0) ? PALE_B : INK_B;
+                    int ca = (i % 2 == 0) ? crystalA : darkFaceA;
+                    quadBoth(pose, q, top, e0, e1, top, cr, cg, cb, ca);
+                    quadBoth(pose, q, bot, e1, e0, bot, ASH_R, ASH_G, ASH_B, clampAlpha(sA * 0.45F));
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private static void quadBoth(PoseStack.Pose pose, VertexConsumer q,
+                                 Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+                                 int r, int g, int bl, int alpha) {
+        q.addVertex(pose, (float) a.x, (float) a.y, (float) a.z).setColor(r, g, bl, alpha);
+        q.addVertex(pose, (float) b.x, (float) b.y, (float) b.z).setColor(r, g, bl, alpha);
+        q.addVertex(pose, (float) c.x, (float) c.y, (float) c.z).setColor(r, g, bl, alpha);
+        q.addVertex(pose, (float) d.x, (float) d.y, (float) d.z).setColor(r, g, bl, alpha);
+
+        q.addVertex(pose, (float) d.x, (float) d.y, (float) d.z).setColor(r, g, bl, alpha);
+        q.addVertex(pose, (float) c.x, (float) c.y, (float) c.z).setColor(r, g, bl, alpha);
+        q.addVertex(pose, (float) b.x, (float) b.y, (float) b.z).setColor(r, g, bl, alpha);
+        q.addVertex(pose, (float) a.x, (float) a.y, (float) a.z).setColor(r, g, bl, alpha);
     }
 }

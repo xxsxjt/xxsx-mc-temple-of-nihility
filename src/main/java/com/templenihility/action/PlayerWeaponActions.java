@@ -21,6 +21,7 @@ import com.templenihility.item.RiftBlade;
 import com.templenihility.item.NihilityDagger;
 import com.templenihility.item.NihilityGreatsword;
 import com.templenihility.item.NihilitySword;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.stasis.VoidStasisPolicy;
 import com.templenihility.world.NihilityVisualEffects;
@@ -149,7 +150,7 @@ public final class PlayerWeaponActions {
             }
             return 0;
         }
-        return Math.max(0, Math.min(3, data.getIntOr(EXISTENCE_STACKS, 0)));
+        return Math.max(0, Math.min(ExistentialErasurePolicy.FULL_CANCEL_EXISTENCE_STACKS, data.getIntOr(EXISTENCE_STACKS, 0)));
     }
 
     public static void playerTick(PlayerTickEvent.Post event) {
@@ -233,6 +234,18 @@ public final class PlayerWeaponActions {
                 (container, reduction) -> reduction * armorScale);
             if (target.level() instanceof ServerLevel serverLevel) {
                 NihilityVisualEffects.zeroExecuteBurst(serverLevel, target);
+                long nextEqToastCheck = attacker.getPersistentData().getLongOr(ZERO_EQ_TOAST_NEXT, 0L);
+                if (gameTime >= nextEqToastCheck) {
+                    Vec3 dir = attacker.getLookAngle().normalize();
+                    Vec3 right = new Vec3(-dir.z, 0.0, dir.x);
+                    if (right.lengthSqr() < 1.0E-4) right = new Vec3(1.0, 0.0, 0.0);
+                    else right = right.normalize();
+                    Vec3 tc = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
+                    SpatialSeveringManager.spawnSpatialCut(serverLevel, attacker,
+                        tc.add(right.scale(-1.25)).add(0, -0.35, 0),
+                        tc.add(right.scale(1.25)).add(0, 0.35, 0),
+                        dir, 0.95F, 44, 2);
+                }
             }
             long nextEqToast = attacker.getPersistentData().getLongOr(ZERO_EQ_TOAST_NEXT, 0L);
             if (gameTime >= nextEqToast) {
@@ -282,9 +295,29 @@ public final class PlayerWeaponActions {
             applyExistenceReductionStacks(target, gameTime, 1);
         }
 
-        // Existential Erasure: Zeroed or >=3 Existence stacks strips absorption shields & compresses i-frames
+        // Existential Erasure: every stack erodes armor (-8%/stack) & adds conceptual vulnerability (+6%/stack);
+        // reaching 4 stacks detonates Existential Collapse (strips absorption, conceptual rupture, resets to 1 stack).
         int postStacks = getExistenceStacks(target, gameTime);
         boolean targetZeroed = target.hasEffect(ModEffects.ZEROED);
+        if (postStacks > 0) {
+            float stackArmorScale = ExistentialErasurePolicy.armorReductionScaleForStacks(postStacks);
+            event.addReductionModifier(DamageContainer.Reduction.ARMOR,
+                (container, reduction) -> reduction * stackArmorScale);
+            event.setAmount(event.getAmount() * ExistentialErasurePolicy.vulnerabilityMultiplierForStacks(postStacks));
+        }
+        if (postStacks >= ExistentialErasurePolicy.FULL_CANCEL_EXISTENCE_STACKS) {
+            float collapseBonus = ExistentialErasurePolicy.computeExistentialCollapseDamage(
+                target.getHealth(), target.getMaxHealth());
+            event.setAmount(event.getAmount() + collapseBonus);
+            if (target.getAbsorptionAmount() > 0.0F) {
+                target.setAbsorptionAmount(Math.max(0.0F, target.getAbsorptionAmount() - 12.0F));
+            }
+            target.getPersistentData().putInt(EXISTENCE_STACKS, 1);
+            target.getPersistentData().putLong(EXISTENCE_UNTIL, gameTime + 120L);
+            if (target.level() instanceof ServerLevel sl) {
+                NihilityVisualEffects.zeroExecuteBurst(sl, target);
+            }
+        }
         if (targetZeroed || postStacks >= ExistentialErasurePolicy.IFRAME_ERASE_EXISTENCE_STACKS) {
             float remainingAbsorb = ExistentialErasurePolicy.computeRemainingAbsorption(
                 target.getAbsorptionAmount(), targetZeroed, postStacks);
@@ -500,6 +533,11 @@ public final class PlayerWeaponActions {
                     player.sendOverlayMessage(Component.translatable("message.templenihility.dagger_backstab_strike"));
                 }
                 damageActionItem(player, action);
+                Vec3 stabMid = locked.position().add(0.0, locked.getBbHeight() * 0.55, 0.0);
+                Vec3 stabDir = rearDestination.subtract(origin).normalize();
+                Vec3 stabNorm = new Vec3(-stabDir.z, 0.25, stabDir.x).normalize();
+                SpatialSeveringManager.spawnSpatialCut(level, player,
+                    origin.add(0, 0.9, 0), stabMid.add(stabDir.scale(1.1)), stabNorm, 0.95F, 48, 3);
                 NihilityVisualEffects.daggerBackstab(level, origin, rearDestination, locked);
                 return;
             }
@@ -577,6 +615,11 @@ public final class PlayerWeaponActions {
             }
         }
         damageActionItem(player, action);
+        Vec3 thrustNorm = new Vec3(-dir.z, 0.0, dir.x);
+        if (thrustNorm.lengthSqr() < 1.0E-4) thrustNorm = new Vec3(1.0, 0.0, 0.0);
+        else thrustNorm = thrustNorm.normalize();
+        SpatialSeveringManager.spawnSpatialCut(level, player,
+            origin.add(0, 1.0, 0), destination.add(0, 1.0, 0), thrustNorm, 1.05F, 50, 3);
         NihilityVisualEffects.zeroThrust(level, origin, destination);
     }
 
@@ -708,6 +751,16 @@ public final class PlayerWeaponActions {
         }
 
         double waveFront = reach * ((step + 1) / totalSteps);
+        if (step == 1) {
+            Vec3 slashRight = new Vec3(-fwd.z, 0.0, fwd.x);
+            if (slashRight.lengthSqr() < 1.0E-4) slashRight = new Vec3(1.0, 0.0, 0.0);
+            else slashRight = slashRight.normalize();
+            Vec3 cutMid = action.origin.add(fwd.scale(Math.min(reach * 0.55, 4.2)));
+            double span = 1.85 + action.chargeTier * 0.45;
+            SpatialSeveringManager.spawnSpatialCut(level, player,
+                cutMid.add(slashRight.scale(-span)), cutMid.add(slashRight.scale(span)),
+                fwd, 1.15F + action.chargeTier * 0.15F, 56, 3);
+        }
         NihilityVisualEffects.zeroSlashWaveStep(level, action.origin, fwd, waveFront, reach, action.chargeTier, step);
     }
 
@@ -774,6 +827,16 @@ public final class PlayerWeaponActions {
         if (wave == 0) {
             damageActionItem(player, action);
         }
+        Vec3 bbFwd = action.direction.normalize();
+        Vec3 bbRight = new Vec3(-bbFwd.z, 0.0, bbFwd.x);
+        if (bbRight.lengthSqr() < 1.0E-4) bbRight = new Vec3(1.0, 0.0, 0.0);
+        else bbRight = bbRight.normalize();
+        Vec3 bbCenter = player.position().add(0.0, 1.1, 0.0).add(bbFwd.scale(2.2 + wave * 0.85));
+        double tilt = (wave == 0 ? 0.55 : (wave == 1 ? -0.55 : 0.0));
+        Vec3 cutSpan = wave == 2 ? bbFwd.scale(2.4) : bbRight.scale(2.35).add(0.0, tilt * 1.4, 0.0);
+        Vec3 cutNorm = wave == 2 ? bbRight : bbFwd;
+        SpatialSeveringManager.spawnSpatialCut(level, player,
+            bbCenter.subtract(cutSpan), bbCenter.add(cutSpan), cutNorm, 1.30F, 60, 3);
         NihilityVisualEffects.boundaryBreakWave(level, player.position(), action.direction, wave);
     }
 

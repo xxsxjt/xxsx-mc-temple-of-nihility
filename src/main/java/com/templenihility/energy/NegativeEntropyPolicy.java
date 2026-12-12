@@ -2,9 +2,9 @@ package com.templenihility.energy;
 
 /** Minecraft-free percentage rules for signed Void Power, Zero Equilibrium, and zeroing debt. */
 public final class NegativeEntropyPolicy {
-    public static final int ZERO_EQUILIBRIUM_BAND = 5;
-    public static final double ZERO_EQUILIBRIUM_DAMAGE_MULTIPLIER = 1.18;
-    public static final float ZERO_EQUILIBRIUM_ARMOR_REDUCTION_SCALE = 0.70F;
+    public static final int ZERO_EQUILIBRIUM_BAND = 10;
+    public static final double ZERO_EQUILIBRIUM_DAMAGE_MULTIPLIER = 1.22;
+    public static final float ZERO_EQUILIBRIUM_ARMOR_REDUCTION_SCALE = 0.65F;
 
     public static boolean isNegativeDomain(int power) {
         return power < 0;
@@ -31,7 +31,7 @@ public final class NegativeEntropyPolicy {
             return 1.0;
         }
         double ratio = Math.min(1.0, Math.abs((double) power) / Math.max(1.0, maxPower));
-        return 1.0 + ratio * 0.60;
+        return 1.0 + ratio * 0.45;
     }
 
     public static double incomingDamageMultiplier(int power, int maxPower) {

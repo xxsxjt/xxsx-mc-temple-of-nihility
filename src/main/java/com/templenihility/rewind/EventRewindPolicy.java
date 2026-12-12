@@ -47,7 +47,7 @@ public final class EventRewindPolicy {
      * Evaluates whether the player is within the Zero Equilibrium band (-5..+5).
      */
     public static boolean isZeroEquilibrium(int existence) {
-        return existence >= -5 && existence <= 5;
+        return existence >= -10 && existence <= 10;
     }
 
     /**

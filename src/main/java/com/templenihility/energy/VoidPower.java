@@ -23,8 +23,8 @@ public final class VoidPower {
     public static final String STACK_POWER_KEY = "TempleNihilityVoidPower";
     public static final String STACK_MAX_POWER_KEY = "TempleNihilityVoidPowerMax";
     public static final int BASE_MAX = 100;
-    public static final int BATTERY_ACCESSORY_BONUS = 200;
-    public static final int CONDUIT_ACCESSORY_BONUS = 500;
+    public static final int BATTERY_ACCESSORY_BONUS = 40;
+    public static final int CONDUIT_ACCESSORY_BONUS = 80;
 
     public static int get(Player player) {
         int max = getMax(player);
