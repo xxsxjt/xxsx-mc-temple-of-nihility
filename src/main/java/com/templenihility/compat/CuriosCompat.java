@@ -285,6 +285,37 @@ public final class CuriosCompat {
         }
     }
 
+    /** Allows Sentinel Eye and Disorder Skew Charm to intercept/deflect Boss VoidSpellEntity projectiles. */
+    public static boolean tryInterceptSpellWithCurios(Player player, Vec3 hitPos, Vec3 incomingVel, Entity caster) {
+        if (player == null || player.level().isClientSide() || caster == player) {
+            return false;
+        }
+        long now = player.level().getGameTime();
+        if (hasCurio(player, ModItems.NIHILITY_SENTINEL_EYE.get())
+            && ready(player, SENTINEL_DEFLECT_READY_AT, now)) {
+            player.getPersistentData().putLong(SENTINEL_DEFLECT_READY_AT, now + 200L);
+            if (player.level() instanceof ServerLevel sl) {
+                NihilityVisualEffects.sentinelDeflectBurst(sl, hitPos);
+            }
+            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.SENTINEL_DEFLECT, 0, "");
+            return true;
+        }
+        if (hasCurio(player, ModItems.NIHILITY_CHARM.get())
+            && ready(player, CHARM_DEFLECT_READY_AT, now)
+            && player.getRandom().nextFloat() < 0.22F) {
+            player.getPersistentData().putLong(CHARM_DEFLECT_READY_AT, now + 80L);
+            Vec3 reflectDir = incomingVel.lengthSqr() > 1.0E-4 ? incomingVel.normalize().scale(-1.0) : player.getLookAngle();
+            VoidPower.add(player, 6);
+            if (player.level() instanceof ServerLevel sl) {
+                NihilityVisualEffects.stasisProjectileDeflect(sl, hitPos, reflectDir);
+                fireProbabilityRicochet(sl, player, hitPos, 9.5F, caster);
+            }
+            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.FATE_CRIT, 6, "");
+            return true;
+        }
+        return false;
+    }
+
     private static void fireProbabilityRicochet(ServerLevel level, Player player, Vec3 origin,
                                                 float damage, Entity preferredTarget) {
         LivingEntity best = (preferredTarget instanceof LivingEntity living && living.isAlive()

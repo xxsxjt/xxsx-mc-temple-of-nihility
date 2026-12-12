@@ -5,7 +5,10 @@ import com.templenihility.init.ModEntities;
 import com.templenihility.init.ModParticles;
 import com.templenihility.network.LineVfxPayload;
 import com.templenihility.network.NihilityNetwork;
+import com.templenihility.compat.CuriosCompat;
+import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.world.NihilityVisualEffects;
+import net.minecraft.world.entity.player.Player;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -61,6 +64,7 @@ public class VoidSpellEntity extends Entity {
         VoidSpellEntity.class, EntityDataSerializers.BOOLEAN);
 
     private UUID ownerUuid;
+    private UUID playerDeflectorUuid;
     private int targetEntityId = -1;
     private float baseDamage = 18.0F;
     private float erosionMultiplier = 1.0F;
@@ -248,6 +252,37 @@ public class VoidSpellEntity extends Entity {
         return kind == SpellKind.WING_FEATHER || kind == SpellKind.CRYSTAL_BOLT;
     }
 
+    /** Marks this frozen spell projectile as deflected by a player so it strikes hostile targets (including its caster). */
+    public void markPlayerDeflected(Player deflector) {
+        if (deflector != null) {
+            this.playerDeflectorUuid = deflector.getUUID();
+            this.targetEntityId = -1;
+            this.maxLifeTicks = Math.max(this.maxLifeTicks, this.tickCount + 45);
+        }
+    }
+
+    private boolean isDeflectedHostileHit(ServerLevel level, Vec3 pos, Vec3 next, double inflate) {
+        if (playerDeflectorUuid == null) {
+            return false;
+        }
+        Player deflector = level.getPlayerByUUID(playerDeflectorUuid);
+        AABB box = new AABB(pos, next).inflate(inflate);
+        List<LivingEntity> foes = level.getEntitiesOfClass(LivingEntity.class, box,
+            e -> e.isAlive() && !(e instanceof Player) && (deflector == null || !deflector.isAlliedTo(e)));
+        if (foes.isEmpty()) {
+            return false;
+        }
+        LivingEntity foe = foes.get(0);
+        float dmg = Math.max(7.0F, baseDamage * 1.35F);
+        var src = deflector != null ? deflector.damageSources().indirectMagic(deflector, deflector) : level.damageSources().magic();
+        foe.hurtServer(level, src, dmg);
+        NihilityVisualEffects.spellImpact(level, next, 1.05F);
+        level.playSound(null, next.x, next.y, next.z,
+            ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.90F, 1.25F);
+        discard();
+        return true;
+    }
+
     public void setSpellKind(SpellKind kind) {
         entityData.set(DATA_KIND, (byte) kind.ordinal());
     }
@@ -373,11 +408,19 @@ public class VoidSpellEntity extends Entity {
         setDeltaMovement(vel);
         updateRotationFromMotion(vel);
 
+        if (isDeflectedHostileHit(level, pos, next, 0.85)) {
+            return;
+        }
         AABB hitBox = new AABB(pos, next).inflate(0.72, 0.72, 0.72);
         List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, hitBox,
             e -> isValidVictim(owner, e));
         if (!victims.isEmpty()) {
             LivingEntity victim = victims.get(0);
+            if (victim instanceof Player p && (NihilityRelicEffects.tryInterceptSpellWithBarrier(p, next)
+                    || CuriosCompat.tryInterceptSpellWithCurios(p, next, vel, owner))) {
+                discard();
+                return;
+            }
             if (owner.dealVoidStrike(level, victim, baseDamage, erosionMultiplier, true)) {
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 35, 0, false, false));
                 if (owner instanceof NihilitySaint saint) {
@@ -412,11 +455,19 @@ public class VoidSpellEntity extends Entity {
         setDeltaMovement(vel);
         updateRotationFromMotion(vel);
 
+        if (isDeflectedHostileHit(level, pos, next, 0.80)) {
+            return;
+        }
         AABB hitBox = new AABB(pos, next).inflate(0.65, 0.65, 0.65);
         List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, hitBox,
             e -> isValidVictim(owner, e));
         if (!victims.isEmpty()) {
             LivingEntity victim = victims.get(0);
+            if (victim instanceof Player p && (NihilityRelicEffects.tryInterceptSpellWithBarrier(p, next)
+                    || CuriosCompat.tryInterceptSpellWithCurios(p, next, vel, owner))) {
+                discard();
+                return;
+            }
             if (owner.dealVoidStrike(level, victim, baseDamage, erosionMultiplier, true)) {
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 0, false, false));
             }
@@ -613,7 +664,7 @@ public class VoidSpellEntity extends Entity {
             groundTarget.x, groundTarget.y + 0.2, groundTarget.z,
             groundTarget.x, groundTarget.y + 0.2, groundTarget.z, 2.6F, 16, (byte) 0);
         level.playSound(null, groundTarget.x, groundTarget.y, groundTarget.z,
-            SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.95F, 1.25F);
+            ModSounds.VOID_COLLAPSE.get(), SoundSource.HOSTILE, 0.95F, 1.25F);
     }
 
     private boolean isValidVictim(NihilityCreature owner, LivingEntity candidate) {

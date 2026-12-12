@@ -372,6 +372,16 @@ public final class NihilityRelicEffects {
         NihilityVisualEffects.barrierImpact(player, hit.getLocation());
     }
 
+    /** Intercepts modded Guardian/Boss severable spell projectiles with an active Barrier Core charge. */
+    public static boolean tryInterceptSpellWithBarrier(Player player, Vec3 hitPos) {
+        if (player == null || player.level().isClientSide() || !hasBarrier(player, player.level().getGameTime())) {
+            return false;
+        }
+        consumeBarrierCharge(player);
+        NihilityVisualEffects.barrierImpact(player, hitPos);
+        return true;
+    }
+
     public static void playerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         clearTransientMaps(event.getEntity().getUUID());
     }

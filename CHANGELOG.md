@@ -4,6 +4,20 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.18] - 2026-12-12
+
+### Comprehensive Polish, Tool Progression & Full Boss-Spell Interop
+- **Universal Boss Spell (`VoidSpellEntity`) Deflection & Relic Interop**:
+  - **Blade of Zero (Zero Slash)** now physically severs T5 Saint Wing Feathers & T4 Grand Envoy Crystal Bolts mid-wave (`+4` VP + deflect VFX/SFX).
+  - **Time Stasis Bat-Deflect (`VoidStasisManager`)**: Swinging a Nihility weapon inside a Time Stasis field now redirects frozen Boss Wing Feathers & Crystal Bolts back along your look vector, damaging hostile targets (including their original Boss caster) for `1.35×` deflected damage.
+  - **Barrier Core, Sentinel Eye & Disorder Skew Charm** now all genuinely intercept/deflect Boss Wing Feathers & Crystal Bolts instead of only vanilla `Projectile`s.
+- **Tier 3 Nihility Tool Progression Completed**:
+  - **Nihility Pickaxe**: Upgraded to restore `+5` VP + `6s Haste II` on ore/Nihility/Stillness blocks (`50%` chance `+2` VP on regular blocks) with crisp fracture micro-VFX (true upgrade over Tier 2 Rift Pickaxe).
+  - **Nihility Shovel**: `40%` chance `+2` VP + `3s Haste I` on digging blocks.
+  - **Nihility Hoe**: Restores `+2` VP on tilling and performs instant **3×3 Harvest & Auto-Replant** when right-clicking mature crops (`+1` VP per harvested crop).
+- **Complete Bespoke Pure-Nihility Audio Consistency**: Replaced remaining jarring vanilla placeholder sounds (`WITHER_SHOOT`, `WITHER_BREAK_BLOCK`, `GENERIC_EXPLODE`, `BEACON_ACTIVATE`, `BEACON_POWER_SELECT`, `RESPAWN_ANCHOR_DEPLETE`, `ENDERMAN_AMBIENT`, `BREEZE_WIND_CHARGE_BURST`) across creatures, spells, and combat VFX with the mod's synthesized Pure-Nihility OGG palette.
+- **Client Dimension-Transfer & Stale-Sync Hygiene**: Added 3.5-second stale-sync auto-expiry to `ClientSpatialCutState` and automatic dimension-change resets in `ModClientEvents` so Spatial Cuts, Stasis Zones, Line VFX, and Boss Music never linger across Nether/End portal transitions.
+
 ## [0.5.0-beta.17] - 2026-12-12
 
 ### Critical Live Gameplay & Consistency Fixes
