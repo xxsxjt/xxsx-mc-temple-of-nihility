@@ -4,6 +4,7 @@ import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.energy.VoidPower;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -82,6 +83,11 @@ public class RiftAxe extends Item {
         stack.hurtAndBreak(1, player, hand);
         player.getCooldowns().addCooldown(stack, SUNDER_COOLDOWN);
         VoidStasisManager.tryDeflectFrozenProjectiles(serverLevel, player);
+        Vec3 fissureStart = player.position().add(0.0, 0.95, 0.0).add(forward.scale(0.6));
+        Vec3 fissureEnd = fissureStart.add(forward.scale(3.5));
+        Vec3 sideNorm = new Vec3(-forward.z, 0.0, forward.x).normalize();
+        SpatialSeveringManager.spawnSpatialCut(serverLevel, player,
+            fissureStart, fissureEnd, sideNorm, 1.05F, 54, 2);
         NihilityVisualEffects.axeShatter(serverLevel, player.position().add(0.0, 0.25, 0.0), forward, 3.5, false);
         return InteractionResult.SUCCESS_SERVER;
     }

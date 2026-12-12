@@ -2,6 +2,7 @@ package com.templenihility.item;
 
 import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.energy.VoidPower;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -73,7 +74,13 @@ public class RiftBlade extends Item {
         player.swing(hand, true);
         stack.hurtAndBreak(1, player, hand);
         player.getCooldowns().addCooldown(stack, RIFT_CUT_COOLDOWN);
-        NihilityVisualEffects.riftSlashArc(serverLevel, player.position().add(0.0, player.getBbHeight() * 0.56, 0.0), forward, 3.8);
+        Vec3 slashOrigin = player.position().add(0.0, player.getBbHeight() * 0.56, 0.0);
+        Vec3 right = new Vec3(-forward.z, 0.0, forward.x).normalize();
+        Vec3 cutCenter = slashOrigin.add(forward.scale(2.1));
+        SpatialSeveringManager.spawnSpatialCut(serverLevel, player,
+            cutCenter.add(right.scale(-1.9)), cutCenter.add(right.scale(1.9)),
+            forward, 1.15F, 50, 2);
+        NihilityVisualEffects.riftSlashArc(serverLevel, slashOrigin, forward, 3.8);
         return InteractionResult.SUCCESS_SERVER;
     }
 

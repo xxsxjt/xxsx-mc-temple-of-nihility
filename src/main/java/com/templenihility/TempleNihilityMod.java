@@ -31,6 +31,7 @@ import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.client.ModClientEvents;
 import com.templenihility.rewind.EventRewindManager;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.stasis.VoidStasisManager;
 import net.neoforged.bus.api.EventPriority;
 import com.templenihility.world.GravityFieldManager;
@@ -116,6 +117,8 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, VoidStasisManager::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(VoidStasisManager::playerLoggedOut);
         NeoForge.EVENT_BUS.addListener(VoidStasisManager::serverStopping);
+        NeoForge.EVENT_BUS.addListener(SpatialSeveringManager::levelTick);
+        NeoForge.EVENT_BUS.addListener(SpatialSeveringManager::serverStopping);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, EventRewindManager::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(EventRewindManager::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(EventRewindManager::onPlayerLogout);

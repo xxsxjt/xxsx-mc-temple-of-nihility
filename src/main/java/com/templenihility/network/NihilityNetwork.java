@@ -21,6 +21,7 @@ public final class NihilityNetwork {
     private static volatile Consumer<CombatFeedbackPayload> clientFeedbackHandler = p -> {};
     private static volatile Consumer<StasisZoneSyncPayload> clientStasisZonesHandler = p -> {};
     private static volatile Consumer<LineVfxPayload> clientLineVfxHandler = p -> {};
+    private static volatile Consumer<SpatialCutSyncPayload> clientSpatialCutsHandler = p -> {};
 
     public static void setClientHudHandler(Consumer<NihilityHudPayload> handler) {
         clientHudHandler = handler != null ? handler : p -> {};
@@ -38,6 +39,10 @@ public final class NihilityNetwork {
         clientLineVfxHandler = handler != null ? handler : p -> {};
     }
 
+    public static void setClientSpatialCutsHandler(Consumer<SpatialCutSyncPayload> handler) {
+        clientSpatialCutsHandler = handler != null ? handler : p -> {};
+    }
+
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
             .playToServer(VaultSearchPayload.TYPE, VaultSearchPayload.CODEC, NihilityNetwork::handleVaultSearch)
@@ -45,11 +50,16 @@ public final class NihilityNetwork {
             .playToClient(NihilityHudPayload.TYPE, NihilityHudPayload.CODEC, NihilityNetwork::handleHudSync)
             .playToClient(CombatFeedbackPayload.TYPE, CombatFeedbackPayload.CODEC, NihilityNetwork::handleCombatFeedback)
             .playToClient(StasisZoneSyncPayload.TYPE, StasisZoneSyncPayload.CODEC, NihilityNetwork::handleStasisZones)
-            .playToClient(LineVfxPayload.TYPE, LineVfxPayload.CODEC, NihilityNetwork::handleLineVfx);
+            .playToClient(LineVfxPayload.TYPE, LineVfxPayload.CODEC, NihilityNetwork::handleLineVfx)
+            .playToClient(SpatialCutSyncPayload.TYPE, SpatialCutSyncPayload.CODEC, NihilityNetwork::handleSpatialCuts);
     }
 
     public static void syncStasisZones(ServerPlayer player, java.util.List<StasisZoneSyncPayload.ZoneEntry> zones) {
         PacketDistributor.sendToPlayer(player, new StasisZoneSyncPayload(zones));
+    }
+
+    public static void syncSpatialCuts(ServerPlayer player, java.util.List<SpatialCutSyncPayload.CutEntry> cuts) {
+        PacketDistributor.sendToPlayer(player, new SpatialCutSyncPayload(cuts));
     }
 
     public static void syncHud(Player player) {
@@ -96,6 +106,10 @@ public final class NihilityNetwork {
 
     private static void handleLineVfx(LineVfxPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> clientLineVfxHandler.accept(payload));
+    }
+
+    private static void handleSpatialCuts(SpatialCutSyncPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> clientSpatialCutsHandler.accept(payload));
     }
 
     public static void broadcastLineVfx(ServerLevel level, byte kind,
