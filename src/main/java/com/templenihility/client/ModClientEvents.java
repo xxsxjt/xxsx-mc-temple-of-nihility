@@ -47,6 +47,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 public class ModClientEvents {
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> lastClientDimension;
     private static final KeyMapping.Category CATEGORY =
         new KeyMapping.Category(Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "controls"));
     private static final KeyMapping OPEN_TERMINAL = new KeyMapping(
@@ -101,6 +102,7 @@ public class ModClientEvents {
     }
 
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        lastClientDimension = null;
         NihilityHudState.reset();
         ClientStasisZoneState.reset();
         ClientLineVfxState.reset();
@@ -142,6 +144,16 @@ public class ModClientEvents {
 
     private static void clientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) {
+            var dim = minecraft.level.dimension();
+            if (lastClientDimension != null && !lastClientDimension.equals(dim)) {
+                ClientStasisZoneState.reset();
+                ClientLineVfxState.reset();
+                ClientSpatialCutState.reset();
+                NihilityBossMusicHandler.reset();
+            }
+            lastClientDimension = dim;
+        }
         while (OPEN_TERMINAL.consumeClick()) {
             if (minecraft.getConnection() != null) {
                 ClientPacketDistributor.sendToServer(OpenTerminalPayload.INSTANCE);
