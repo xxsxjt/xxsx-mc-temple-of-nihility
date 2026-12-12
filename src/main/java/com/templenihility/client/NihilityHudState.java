@@ -28,6 +28,9 @@ public final class NihilityHudState {
     private static int overdriveTicks = 0;
     private static int soulShieldTenths = 0;
     private static int rewindTicks = 0;
+    private static int activeSpatialCuts = 0;
+    private static boolean hasCrossCut = false;
+    private static int targetExistenceStacks = 0;
     private static int ticksSinceChange = 999;
     private static int energyFlashTicks = 0;
     private static int edgeFlashTicks = 0;
@@ -49,7 +52,10 @@ public final class NihilityHudState {
         overdriveTicks = payload.overdriveTicks();
         soulShieldTenths = payload.soulShieldTenths();
         rewindTicks = Math.max(0, payload.rewindTicks());
-        if (counterTicks > 0 || gauntletStacks > 0 || overdriveTicks > 0 || soulShieldTenths > 0 || rewindTicks > 0 || power < 0) {
+        activeSpatialCuts = Math.max(0, payload.activeSpatialCuts());
+        hasCrossCut = payload.hasCrossCut();
+        targetExistenceStacks = Math.max(0, Math.min(4, payload.targetExistenceStacks()));
+        if (counterTicks > 0 || gauntletStacks > 0 || overdriveTicks > 0 || soulShieldTenths > 0 || rewindTicks > 0 || activeSpatialCuts > 0 || targetExistenceStacks > 0 || power < 0) {
             ticksSinceChange = 0;
         }
         hasSynced = true;
@@ -92,6 +98,9 @@ public final class NihilityHudState {
         overdriveTicks = 0;
         soulShieldTenths = 0;
         rewindTicks = 0;
+        activeSpatialCuts = 0;
+        hasCrossCut = false;
+        targetExistenceStacks = 0;
         ticksSinceChange = 999;
         energyFlashTicks = 0;
         edgeFlashTicks = 0;
@@ -132,6 +141,9 @@ public final class NihilityHudState {
     public static int overdriveTicks() { return overdriveTicks; }
     public static int soulShieldTenths() { return soulShieldTenths; }
     public static int rewindTicks() { return rewindTicks; }
+    public static int activeSpatialCuts() { return activeSpatialCuts; }
+    public static boolean hasCrossCut() { return hasCrossCut; }
+    public static int targetExistenceStacks() { return targetExistenceStacks; }
     public static int energyFlashTicks() { return energyFlashTicks; }
     public static int edgeFlashTicks() { return edgeFlashTicks; }
     public static int edgeFlashColor() { return edgeFlashColor; }

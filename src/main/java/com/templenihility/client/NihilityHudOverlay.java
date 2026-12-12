@@ -223,9 +223,36 @@ public final class NihilityHudOverlay {
             }
         }
 
+        // 1b. Live Spatial Cut counter & Target Existential Erasure 4-stack pips
+        int toastY = y - 16;
+        int cuts = NihilityHudState.activeSpatialCuts();
+        int tStacks = NihilityHudState.targetExistenceStacks();
+        if (cuts > 0 || tStacks > 0) {
+            int stripY = y - 14;
+            graphics.fill(x, stripY, x + BAR_WIDTH, stripY + 12, withAlpha(0x090B0E, (int) (alpha * 208.0F)));
+            graphics.outline(x, stripY, BAR_WIDTH, 12,
+                withAlpha(NihilityHudState.hasCrossCut() || tStacks >= 3 ? 0xF8FAFC : 0x475569, (int) (alpha * 215.0F)));
+            if (cuts > 0) {
+                String cutTag = Component.translatable(
+                    NihilityHudState.hasCrossCut() ? "hud.templenihility.cuts_cross" : "hud.templenihility.cuts", cuts).getString();
+                graphics.text(font, cutTag, x + 4, stripY + 2,
+                    withAlpha(NihilityHudState.hasCrossCut() ? 0xFFFFFF : 0xCBD5E1, (int) (alpha * 248.0F)), false);
+            }
+            if (tStacks > 0) {
+                int pipX0 = x + BAR_WIDTH - 24;
+                for (int i = 0; i < 4; i++) {
+                    int px = pipX0 + i * 5;
+                    int pc = i < tStacks
+                        ? withAlpha(tStacks >= 3 ? 0xFFFFFF : 0xCBD5E1, (int) (alpha * 255.0F))
+                        : withAlpha(0x334155, (int) (alpha * 175.0F));
+                    graphics.fill(px, stripY + 4, px + 4, stripY + 8, pc);
+                }
+            }
+            toastY = stripY - 16;
+        }
+
         // 2. Stacked coalesced combat micro-toasts directly above the energy bar (max 3)
         List<ToastEntry> toasts = NihilityHudState.toasts();
-        int toastY = y - 16;
         for (ToastEntry entry : toasts) {
             float ta = entry.alpha();
             if (ta <= 0.04F) {

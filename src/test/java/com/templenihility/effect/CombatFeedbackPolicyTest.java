@@ -106,4 +106,12 @@ class CombatFeedbackPolicyTest {
             assertTrue(k.translationKey.startsWith("hud.templenihility.feedback."));
         }
     }
+
+    @Test
+    void spatialSeveringAndParryFeedbackKindsResolveById() {
+        assertEquals(Kind.SPATIAL_SHEAR, Kind.byId(Kind.SPATIAL_SHEAR.id));
+        assertEquals(Kind.CROSS_COLLAPSE, Kind.byId(Kind.CROSS_COLLAPSE.id));
+        assertEquals(Kind.EXISTENTIAL_COLLAPSE, Kind.byId(Kind.EXISTENTIAL_COLLAPSE.id));
+        assertEquals(Kind.SPATIAL_PARRY, Kind.byId(Kind.SPATIAL_PARRY.id));
+    }
 }

@@ -8,6 +8,8 @@ import com.templenihility.energy.VoidPower;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.menu.NihilityTerminalMenu;
 import com.templenihility.rewind.EventRewindManager;
+import com.templenihility.action.PlayerWeaponActions;
+import com.templenihility.stasis.SpatialSeveringManager;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,9 +78,15 @@ public final class NihilityNetwork {
         int overdriveTicks = CuriosCompat.getOverdriveTicks(serverPlayer, now);
         int soulShieldTenths = Math.round(NihilityRelicEffects.getActiveSoulShield(serverPlayer) * 10.0F);
         int rewindTicks = EventRewindManager.remainingTicks(serverPlayer);
+        int activeCuts = (serverPlayer.level() instanceof ServerLevel sl)
+            ? SpatialSeveringManager.countActiveOwnerCuts(sl, serverPlayer.getUUID()) : 0;
+        boolean hasCross = (serverPlayer.level() instanceof ServerLevel sl)
+            && SpatialSeveringManager.hasOwnerCrossCut(sl, serverPlayer.getUUID());
+        int targetStacks = PlayerWeaponActions.getFocusedTargetExistenceStacks(serverPlayer);
         PacketDistributor.sendToPlayer(serverPlayer, new NihilityHudPayload(
             power, maxPower, pieces, counterTicks, gauntletStacks,
-            wardCooldownTicks, overdriveTicks, soulShieldTenths, rewindTicks
+            wardCooldownTicks, overdriveTicks, soulShieldTenths, rewindTicks,
+            activeCuts, hasCross, targetStacks
         ));
     }
 

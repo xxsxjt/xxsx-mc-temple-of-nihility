@@ -87,8 +87,10 @@ public final class SpatialDistortionRenderer {
     private static void renderClockworkPrismCage(PoseStack poseStack, SubmitNodeCollector collector,
                                                  float r, double camX, double camY, double camZ,
                                                  double t, int[] shellRgb, int[] ringRgb) {
-        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.045F, 0.30F));
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.045F, 0.30F);
+            emitOctahedronPrismQuads(pose, consumer, r * 0.28F, t * 0.22, ringRgb[0], ringRgb[1], ringRgb[2], 56);
+        });
 
         collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
             emitShearRing(pose, consumer, r * 1.005F, 0.0, t * 0.08, ringRgb[0], ringRgb[1], ringRgb[2], 205, 2.2F);
@@ -117,8 +119,10 @@ public final class SpatialDistortionRenderer {
     private static void renderOpticalHexAperture(PoseStack poseStack, SubmitNodeCollector collector,
                                                  float r, double camX, double camY, double camZ,
                                                  double t, int[] shellRgb, int[] ringRgb) {
-        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.048F, 0.34F));
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.048F, 0.34F);
+            emitOctahedronPrismQuads(pose, consumer, r * 0.24F, -t * 0.35, ringRgb[0], ringRgb[1], ringRgb[2], 62);
+        });
 
         collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
             double spin = t * 0.34;
@@ -150,8 +154,10 @@ public final class SpatialDistortionRenderer {
     private static void renderSanctuaryStrippingSpire(PoseStack poseStack, SubmitNodeCollector collector,
                                                       float r, double camX, double camY, double camZ,
                                                       double t, int[] shellRgb, int[] ringRgb) {
-        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.052F, 0.34F));
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.052F, 0.34F);
+            emitCylinderCurtain(pose, consumer, r * 0.86F, -0.65F, Math.max(3.2F, r * 1.1F), ringRgb[0], ringRgb[1], ringRgb[2], 42, 8);
+        });
 
         collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
             double spin = t * 0.42;
@@ -175,8 +181,11 @@ public final class SpatialDistortionRenderer {
     private static void renderObsidianEclipseFracture(PoseStack poseStack, SubmitNodeCollector collector,
                                                       float r, double camX, double camY, double camZ,
                                                       double t, int[] shellRgb, int[] ringRgb) {
-        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.055F, 0.24F));
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.055F, 0.24F);
+            float pulseCore = r * (0.20F + 0.05F * (float) Math.sin(t * 5.0));
+            emitOctahedronPrismQuads(pose, consumer, pulseCore, t * 1.15, 16, 18, 22, 168);
+        });
 
         collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
             double spin = t * 0.46;
@@ -235,8 +244,10 @@ public final class SpatialDistortionRenderer {
     private static void renderDiamondGeodesicBarrier(PoseStack poseStack, SubmitNodeCollector collector,
                                                      float r, double camX, double camY, double camZ,
                                                      double t, int[] shellRgb, int[] ringRgb) {
-        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.068F, 0.42F));
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.068F, 0.42F);
+            emitPerimeterWallFacets(pose, consumer, r * 0.96F, t * 0.20, ringRgb[0], ringRgb[1], ringRgb[2], 78);
+        });
 
         collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
             double spin = t * 0.30;
@@ -325,6 +336,38 @@ public final class SpatialDistortionRenderer {
                 consumer.addVertex(pose, (float) (radius * cosP1 * cosT1), (float) (radius * sinP1), (float) (radius * cosP1 * sinT1)).setColor(r, g, b, a);
                 consumer.addVertex(pose, (float) (radius * cosP1 * cosT0), (float) (radius * sinP1), (float) (radius * cosP1 * sinT0)).setColor(r, g, b, a);
             }
+        }
+    }
+
+    private static void emitOctahedronPrismQuads(PoseStack.Pose pose, VertexConsumer consumer,
+                                                 float s, double rot, int r, int g, int b, int a) {
+        float c0 = (float) Math.cos(rot) * s;
+        float s0 = (float) Math.sin(rot) * s;
+        float c1 = (float) Math.cos(rot + Math.PI * 0.5) * s;
+        float s1 = (float) Math.sin(rot + Math.PI * 0.5) * s;
+        float[][] eq = { { c0, s0 }, { c1, s1 }, { -c0, -s0 }, { -c1, -s1 } };
+        float h = s * 1.38F;
+        for (int i = 0; i < 4; i++) {
+            float[] p0 = eq[i];
+            float[] p1 = eq[(i + 1) % 4];
+            emitQuadBothSides(pose, consumer, p0[0], 0.0F, p0[1], p1[0], 0.0F, p1[1], 0.0F, h, 0.0F, 0.0F, h, 0.0F, r, g, b, a);
+            emitQuadBothSides(pose, consumer, p0[0], 0.0F, p0[1], p1[0], 0.0F, p1[1], 0.0F, -h, 0.0F, 0.0F, -h, 0.0F, r, g, b, a);
+        }
+    }
+
+    private static void emitPerimeterWallFacets(PoseStack.Pose pose, VertexConsumer consumer,
+                                                float r, double rot, int cr, int cg, int cb, int a) {
+        int panels = 12;
+        float halfH = Math.min(2.2F, r * 0.32F);
+        for (int i = 0; i < panels; i++) {
+            if (i % 2 != 0) continue;
+            double a0 = rot + (Math.PI * 2.0 * i) / panels;
+            double a1 = rot + (Math.PI * 2.0 * (i + 0.72)) / panels;
+            float x0 = (float) (Math.cos(a0) * r);
+            float z0 = (float) (Math.sin(a0) * r);
+            float x1 = (float) (Math.cos(a1) * r);
+            float z1 = (float) (Math.sin(a1) * r);
+            emitQuadBothSides(pose, consumer, x0, -halfH, z0, x1, -halfH, z1, x1, halfH, z1, x0, halfH, z0, cr, cg, cb, a);
         }
     }
 

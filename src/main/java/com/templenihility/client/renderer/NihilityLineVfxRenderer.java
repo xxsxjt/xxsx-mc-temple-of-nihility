@@ -565,11 +565,12 @@ public final class NihilityLineVfxRenderer {
                 float widthScale = cut.frozenInStasis()
                     ? 1.08F
                     : (age > 0.80F ? Math.max(0.18F, 1.0F - (age - 0.80F) * 4.0F) : 1.0F);
-                double tremor = Math.sin(currentTick * (age > 0.72F ? 2.4 : 0.65)) * (age > 0.72F ? 0.055 : 0.018);
-                double w = Math.max(0.28, cut.halfWidth() * 0.42 * widthScale);
-                double edgeW = w * 0.24;
-                int coreAlpha = clampAlpha(cut.frozenInStasis() ? 195.0F : 178.0F * (1.0F - age * 0.25F));
-                int rimAlpha = clampAlpha(cut.frozenInStasis() ? 225.0F : (age > 0.75F ? 245.0F : 205.0F));
+                double tremor = Math.sin(currentTick * (cut.hostile() || age > 0.72F ? 2.6 : 0.65))
+                    * (cut.hostile() ? 0.068 : (age > 0.72F ? 0.055 : 0.018));
+                double w = Math.max(0.28, cut.halfWidth() * (cut.hostile() ? 0.54 : 0.42) * widthScale);
+                double edgeW = w * (cut.hostile() ? 0.18 : 0.24);
+                int coreAlpha = clampAlpha(cut.hostile() ? 225.0F : (cut.frozenInStasis() ? 195.0F : 178.0F * (1.0F - age * 0.25F)));
+                int rimAlpha = clampAlpha(cut.hostile() ? 248.0F : (cut.frozenInStasis() ? 225.0F : (age > 0.75F ? 245.0F : 205.0F)));
 
                 Vec3 jitter = norm.scale(tremor);
                 Vec3 a0 = a.add(jitter);
@@ -619,6 +620,19 @@ public final class NihilityLineVfxRenderer {
                 seg(pose, c, a.add(span.scale(-w)), b.add(span.scale(-w)), PALE_R, PALE_G, PALE_B, pA);
                 seg(pose, c, a.add(span.scale(-w)), a.add(span.scale(w)), ASH_R, ASH_G, ASH_B, sA);
                 seg(pose, c, b.add(span.scale(-w)), b.add(span.scale(w)), ASH_R, ASH_G, ASH_B, sA);
+                if (cut.hostile()) {
+                    // Serrated inverted obsidian-ash cross-teeth along hostile Boss cuts (instant danger readability!)
+                    int teeth = 6;
+                    for (int t = 1; t < teeth; t++) {
+                        double frac = t / (double) teeth;
+                        Vec3 pt = a.lerp(b, frac);
+                        double sgn = (t % 2 == 0) ? 1.0 : -1.0;
+                        seg(pose, c, pt.add(span.scale(-w * 1.25)), pt.add(span.scale(w * 1.25)).add(dir.scale(0.18 * sgn)),
+                            INK_R, INK_G, INK_B, 230);
+                        seg(pose, c, pt.add(span.scale(-w * 1.15)).add(norm.scale(0.05)),
+                            pt.add(span.scale(w * 1.15)).add(norm.scale(-0.05)), PALE_R, PALE_G, PALE_B, pA);
+                    }
+                }
                 if (cut.frozenInStasis()) {
                     diamond(pose, c, mid, dir, span, w * 1.15, PALE_R, PALE_G, PALE_B, pA);
                 }

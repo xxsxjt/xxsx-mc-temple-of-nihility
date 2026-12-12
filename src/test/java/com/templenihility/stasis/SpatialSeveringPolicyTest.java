@@ -61,4 +61,12 @@ class SpatialSeveringPolicyTest {
         assertTrue(edge >= 3.0F);
         assertEquals(0.0F, outside, 1.0E-6F);
     }
+
+    @Test
+    void forcedDetonationAndSpatialParryConstantsAreBalancedAndPositive() {
+        assertTrue(SpatialSeveringPolicy.FORCED_DETONATION_VP_PER_CUT > 0);
+        assertTrue(SpatialSeveringPolicy.FORCED_DETONATION_BONUS_MULT > 1.0F);
+        assertTrue(SpatialSeveringPolicy.SPATIAL_PARRY_VP_REWARD >= 8);
+        assertTrue(SpatialSeveringPolicy.SPATIAL_PARRY_BOSS_RECOIL >= 6.0F);
+    }
 }
