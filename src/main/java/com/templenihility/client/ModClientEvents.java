@@ -68,6 +68,7 @@ public class ModClientEvents {
         NihilityNetwork.setClientFeedbackHandler(NihilityHudState::applyCombatFeedback);
         NihilityNetwork.setClientStasisZonesHandler(ClientStasisZoneState::applySync);
         NihilityNetwork.setClientLineVfxHandler(ClientLineVfxState::add);
+        NihilityNetwork.setClientSpatialCutsHandler(ClientSpatialCutState::applySync);
         NeoForge.EVENT_BUS.addListener(ModClientEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(SpatialDistortionRenderer::onSubmitCustomGeometry);
         NeoForge.EVENT_BUS.addListener(NihilityLineVfxRenderer::onSubmitCustomGeometry);
@@ -103,8 +104,10 @@ public class ModClientEvents {
         NihilityHudState.reset();
         ClientStasisZoneState.reset();
         ClientLineVfxState.reset();
+        ClientSpatialCutState.reset();
         NihilityBossMusicHandler.reset();
         NihilityPlayerAnimator.reset();
+        NihilityWeaponAnimation.reset();
     }
 
     private static void registerKeyMappings(RegisterKeyMappingsEvent event) {
@@ -146,6 +149,7 @@ public class ModClientEvents {
         }
         if (!minecraft.isPaused() && minecraft.player != null && minecraft.level != null) {
             NihilityHudState.clientTick();
+            NihilityWeaponAnimation.clientTick(minecraft);
             NihilityBossMusicHandler.clientTick(minecraft);
         }
     }

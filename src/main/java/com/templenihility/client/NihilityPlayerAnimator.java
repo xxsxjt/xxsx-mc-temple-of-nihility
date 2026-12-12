@@ -123,6 +123,14 @@ public final class NihilityPlayerAnimator {
         model.body.yRot = Mth.lerp(b, model.body.yRot, smooth.bodyY() * mirror);
         model.body.zRot = Mth.lerp(b, model.body.zRot, smooth.bodyZ() * mirror);
 
+        // Physically anchor shoulder pivots to twisted torso so arms never detach in 3rd-person
+        float sinBody = Mth.sin(model.body.yRot);
+        float cosBody = Mth.cos(model.body.yRot);
+        model.rightArm.z = sinBody * 5.0F;
+        model.rightArm.x = -cosBody * 5.0F;
+        model.leftArm.z = -sinBody * 5.0F;
+        model.leftArm.x = cosBody * 5.0F;
+
         // Subtle counter-stability on head so eyes remain locked onto target while torso twists!
         model.head.yRot -= smooth.bodyY() * mirror * 0.25F * b;
 

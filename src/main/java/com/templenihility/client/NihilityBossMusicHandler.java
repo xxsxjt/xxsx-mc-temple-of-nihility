@@ -97,6 +97,10 @@ public final class NihilityBossMusicHandler {
                 }
             }
         }
+        // Continuously suppress vanilla BGM while Boss theme is playing so tracks never overlap
+        if (currentTrack == Track.SAINT || currentTrack == Track.GRAND_ENVOY) {
+            mc.getMusicManager().stopPlaying();
+        }
     }
 
     public static void reset() {

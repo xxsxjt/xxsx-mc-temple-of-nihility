@@ -85,18 +85,18 @@ public abstract class NihilityCreature extends PathfinderMob {
     public static AttributeSupplier.Builder createAttributes(int tier) {
         return PathfinderMob.createMobAttributes()
             .add(Attributes.MAX_HEALTH, switch (tier) {
-                case 1 -> 60.0;
-                case 2 -> 120.0;
-                case 3 -> 200.0;
-                case 4 -> 340.0;
-                default -> 460.0;
+                case 1 -> 44.0;
+                case 2 -> 95.0;
+                case 3 -> 170.0;
+                case 4 -> 380.0;
+                default -> 560.0;
             })
             .add(Attributes.ATTACK_DAMAGE, switch (tier) {
-                case 1 -> 7.0;
-                case 2 -> 11.0;
-                case 3 -> 14.0;
+                case 1 -> 6.0;
+                case 2 -> 9.5;
+                case 3 -> 13.0;
                 case 4 -> 16.0;
-                default -> 17.0;
+                default -> 18.0;
             })
             .add(Attributes.ARMOR, switch (tier) {
                 case 1 -> 4.0;

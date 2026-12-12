@@ -16,7 +16,8 @@ public final class RelicBuildPolicy {
     public static final int CHAOS_CROWN_ENERGY_COST = 60;
     public static final int CHAOS_GAUNTLET_MAX_STACKS = 5;
     public static final long CHAOS_GAUNTLET_WINDOW_TICKS = 100L;
-    public static final float SIPHON_SHIELD_CAP = 0.60F;
+    public static final float SIPHON_SHIELD_CAP = 0.25F;
+    public static final float MAX_CURIO_OFFENSIVE_BONUS = 0.65F;
     public static final long ECLIPSE_IDLE_PHASE_TICKS = 100L;
     public static final long ECLIPSE_AMBUSH_WINDOW_TICKS = 60L;
 
@@ -40,7 +41,18 @@ public final class RelicBuildPolicy {
     }
 
     /**
-     * Chaos Blood Ring: +8% damage per 10% missing HP, capped at +64% (1.64x).
+     * Combines additive Curios offensive damage bonuses with a strict +65% (1.65x) cap
+     * so stacked accessories never explode multiplicatively.
+     */
+    public static float combineAdditiveCurioBonus(float additiveBonusPct) {
+        if (!Float.isFinite(additiveBonusPct) || additiveBonusPct <= 0.0F) {
+            return 1.0F;
+        }
+        return 1.0F + Math.min(MAX_CURIO_OFFENSIVE_BONUS, additiveBonusPct);
+    }
+
+    /**
+     * Chaos Blood Ring: +5% damage per 10% missing HP, capped at +35% (1.35x).
      */
     public static float chaosBloodDamageMultiplier(float currentHealth, float maxHealth) {
         if (maxHealth <= 0.0F) {
@@ -48,8 +60,8 @@ public final class RelicBuildPolicy {
         }
         float clampedFraction = Math.max(0.0F, Math.min(1.0F, currentHealth / maxHealth));
         float missingFraction = 1.0F - clampedFraction;
-        int steps = Math.min(8, (int) Math.floor(missingFraction * 10.0F));
-        return 1.0F + steps * 0.08F;
+        int steps = Math.min(7, (int) Math.floor(missingFraction * 10.0F));
+        return 1.0F + steps * 0.05F;
     }
 
     /**
@@ -64,15 +76,15 @@ public final class RelicBuildPolicy {
     }
 
     /**
-     * Siphon Ring: 25% lifesteal, capped at 25% player max HP per hit;
-     * overheal converts into Soul Shield capped at 60% player max HP.
+     * Siphon Ring: 10% lifesteal, capped at 12% player max HP per hit;
+     * overheal converts into Soul Shield capped at 25% player max HP.
      */
     public static float[] computeSiphonHealAndShield(float realHealthDamage, float currentHealth,
                                                      float maxHealth, float currentShield) {
         if (realHealthDamage <= 0.0F || maxHealth <= 0.0F) {
             return new float[] { 0.0F, 0.0F };
         }
-        float rawHeal = Math.min(maxHealth * 0.25F, realHealthDamage * 0.25F);
+        float rawHeal = Math.min(maxHealth * 0.12F, realHealthDamage * 0.10F);
         float missingHp = Math.max(0.0F, maxHealth - currentHealth);
         float directHeal = Math.min(rawHeal, missingHp);
         float overflow = Math.max(0.0F, rawHeal - directHeal);
@@ -152,14 +164,14 @@ public final class RelicBuildPolicy {
     }
 
     /**
-     * Nihility Armor set VoidPower capacity bonus: +25 for 2-piece, +50 for 4-piece.
+     * Nihility Armor set VoidPower capacity bonus: +30 for 2-piece, +50 for 4-piece.
      */
     public static int armorSetVoidPowerBonus(int equippedPieces) {
         if (equippedPieces >= 4) {
             return 50;
         }
         if (equippedPieces >= 2) {
-            return 25;
+            return 30;
         }
         return 0;
     }
@@ -183,19 +195,19 @@ public final class RelicBuildPolicy {
         public static final ArmorSetBonus NONE = new ArmorSetBonus(0, 0, 0, 0, 0.0, 0, 0, false, false, false);
 
         public double maxHealthBonus() {
-            return fourPieceTier == 3 ? 0.45 : (twoPieceTier == 3 ? 0.25 : 0.0);
+            return fourPieceTier == 3 ? 0.15 : (twoPieceTier == 3 ? 0.08 : 0.0);
         }
 
         public double armorBonus() {
-            return twoPieceTier == 3 ? 0.20 : 0.0;
+            return twoPieceTier == 3 ? 0.10 : 0.0;
         }
 
         public int voidPowerRegen(int maxVoidPower) {
-            return twoPieceTier == 3 ? Math.round(maxVoidPower * 0.05F) : vpRegenPerTwoSeconds;
+            return vpRegenPerTwoSeconds;
         }
 
         public int phaseDodgeRefund(int maxVoidPower) {
-            return fourPieceTier == 3 ? Math.round(maxVoidPower * 0.15F) : dodgeRefund;
+            return dodgeRefund;
         }
 
         public int durabilityRepairAmount(int maxDamage) {
@@ -237,35 +249,35 @@ public final class RelicBuildPolicy {
 
         int vpMaxBonus;
         if (fourPieceTier == 3) {
-            vpMaxBonus = 80;
+            vpMaxBonus = 50;
         } else if (fourPieceTier == 2) {
-            vpMaxBonus = 55;
+            vpMaxBonus = 35;
         } else if (fourPieceTier == 1) {
-            vpMaxBonus = 30;
+            vpMaxBonus = 20;
         } else if (twoPieceTier == 3) {
-            vpMaxBonus = 40;
+            vpMaxBonus = 30;
         } else if (twoPieceTier == 2) {
-            vpMaxBonus = 25;
+            vpMaxBonus = 20;
         } else {
-            vpMaxBonus = 15;
+            vpMaxBonus = 10;
         }
 
         int vpRegenPerTwoSeconds = switch (twoPieceTier) {
-            case 3 -> 0; // Resolved as 5% max VP by voidPowerRegen.
-            case 2 -> 2; // +1/s
-            case 1 -> 1; // +1/2s
+            case 3 -> 3; // +3 VP / 2s (tight economy, no infinite % scaling)
+            case 2 -> 2; // +2 VP / 2s
+            case 1 -> 1; // +1 VP / 2s
             default -> 0;
         };
         double dodgeChance = switch (fourPieceTier) {
-            case 3 -> 0.28;
-            case 2 -> 0.16;
-            case 1 -> 0.10;
+            case 3 -> 0.16;
+            case 2 -> 0.12;
+            case 1 -> 0.08;
             default -> 0.0;
         };
         int dodgeRefund = switch (fourPieceTier) {
-            case 3 -> 0; // Resolved as 15% max VP by phaseDodgeRefund.
-            case 2 -> 8;
-            case 1 -> 5;
+            case 3 -> 10;
+            case 2 -> 6;
+            case 1 -> 4;
             default -> 0;
         };
         int autoRepairIntervalSeconds;

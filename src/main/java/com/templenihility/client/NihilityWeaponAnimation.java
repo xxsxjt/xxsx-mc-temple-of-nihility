@@ -168,6 +168,37 @@ public final class NihilityWeaponAnimation {
         return meleeComboIndex;
     }
 
+    /** Perspective-independent melee combo & camera-kick tracking so F5 3rd-person matches 1st-person! */
+    public static void clientTick(Minecraft mc) {
+        if (mc.player == null || mc.level == null) {
+            prevSwingProgress = 0.0F;
+            return;
+        }
+        Item item = mc.player.getMainHandItem().getItem();
+        if (!isAnimatedWeapon(item)) {
+            prevSwingProgress = mc.player.getAttackAnim(0.0F);
+            return;
+        }
+        float swing = mc.player.getAttackAnim(0.0F);
+        if (swing > 0.0F && prevSwingProgress == 0.0F) {
+            meleeComboIndex = (meleeComboIndex + 1) % 3;
+            float dir = (meleeComboIndex == 1) ? -1.0F : 1.0F;
+            float w = weaponWeight(item);
+            NihilityPlayerAnimator.triggerCameraKick(dir * 0.72F * w, 0.32F * w, 0.010F * w);
+        } else if (swing > 0.0F && swing < prevSwingProgress - 0.35F) {
+            meleeComboIndex = (meleeComboIndex + 1) % 3;
+        }
+        prevSwingProgress = swing;
+    }
+
+    public static void reset() {
+        activeSkill = ClientSkill.NONE;
+        skillStartTick = -1L;
+        skillDurationTicks = 0;
+        prevSwingProgress = 0.0F;
+        meleeComboIndex = 0;
+    }
+
     private static void startSkill(ClientSkill skill, InteractionHand hand, int duration, long gameTime) {
         activeSkill = skill;
         activeHand = hand;
@@ -319,17 +350,7 @@ public final class NihilityWeaponAnimation {
         InteractionHand hand = (arm == player.getMainArm()) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         float side = (arm == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
 
-        if (hand == InteractionHand.MAIN_HAND) {
-            if (swingProcess > 0.0F && prevSwingProgress == 0.0F) {
-                meleeComboIndex = (meleeComboIndex + 1) % 3;
-                float dir = (meleeComboIndex == 1) ? -1.0F : 1.0F;
-                float w = weaponWeight(item);
-                NihilityPlayerAnimator.triggerCameraKick(dir * 0.72F * w, 0.32F * w, 0.010F * w);
-            } else if (swingProcess > 0.0F && swingProcess < prevSwingProgress - 0.35F) {
-                meleeComboIndex = (meleeComboIndex + 1) % 3;
-            }
-            prevSwingProgress = swingProcess;
-        }
+        // Melee combo & camera kick are tracked in clientTick() for both 1st-person and F5!
 
         float weight = weaponWeight(item);
         float clock = (player.tickCount + partialTick) * 0.05F;

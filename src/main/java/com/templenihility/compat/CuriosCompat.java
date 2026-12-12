@@ -8,6 +8,7 @@ import com.templenihility.effect.EntityDamageSafety;
 import com.templenihility.effect.RelicBuildPolicy;
 import com.templenihility.effect.VoidPhaseStateResolver;
 import com.templenihility.network.NihilityNetwork;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModEffects;
 import com.templenihility.init.ModItems;
@@ -69,6 +70,7 @@ public final class CuriosCompat {
     private static final String WARD_MEMBRANE_READY_AT = STATE_PREFIX + "WardMembraneReadyAt";
     private static final String SLIPSTEP_READY_AT = STATE_PREFIX + "SlipstepReadyAt";
     private static final String SENTINEL_DEFLECT_READY_AT = STATE_PREFIX + "SentinelDeflectReadyAt";
+    private static final String CHARM_DEFLECT_READY_AT = STATE_PREFIX + "CharmDeflectReadyAt";
     private static final String MANTLE_READY_AT = STATE_PREFIX + "MantleReadyAt";
     private static final String ECLIPSE_LAST_COMBAT_TICK = STATE_PREFIX + "EclipseLastCombatTick";
     private static final String ECLIPSE_AMBUSH_UNTIL = STATE_PREFIX + "EclipseAmbushUntil";
@@ -262,6 +264,51 @@ public final class CuriosCompat {
                 NihilityVisualEffects.sentinelDeflectBurst(sl, hit.getLocation());
             }
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.SENTINEL_DEFLECT, 0, "");
+            return;
+        }
+        // Disorder Skew Charm: 22% chance (4s CD) to truly deflect incoming projectile & ricochet conceptual shear
+        if (hasCurio(player, ModItems.NIHILITY_CHARM.get())
+            && ready(player, CHARM_DEFLECT_READY_AT, now)
+            && player.getRandom().nextFloat() < 0.22F) {
+            player.getPersistentData().putLong(CHARM_DEFLECT_READY_AT, now + 80L);
+            Vec3 hitPos = hit.getLocation();
+            Vec3 incoming = event.getProjectile().getDeltaMovement();
+            Vec3 reflectDir = incoming.lengthSqr() > 1.0E-4 ? incoming.normalize().scale(-1.0) : player.getLookAngle();
+            event.setCanceled(true);
+            event.getProjectile().discard();
+            VoidPower.add(player, 6);
+            if (player.level() instanceof ServerLevel sl) {
+                NihilityVisualEffects.stasisProjectileDeflect(sl, hitPos, reflectDir);
+                fireProbabilityRicochet(sl, player, hitPos, 8.0F, event.getProjectile().getOwner());
+            }
+            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.FATE_CRIT, 6, "");
+        }
+    }
+
+    private static void fireProbabilityRicochet(ServerLevel level, Player player, Vec3 origin,
+                                                float damage, Entity preferredTarget) {
+        LivingEntity best = (preferredTarget instanceof LivingEntity living && living.isAlive()
+            && living != player && !player.isAlliedTo(living) && living.distanceToSqr(player) <= 100.0)
+            ? living : null;
+        if (best == null) {
+            double bestDistSq = 100.0;
+            for (Entity candidate : level.getEntities(player, player.getBoundingBox().inflate(10.0),
+                    e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())) {
+                if (candidate instanceof LivingEntity living && !player.isAlliedTo(living)) {
+                    double dSq = living.distanceToSqr(origin);
+                    if (dSq < bestDistSq) {
+                        bestDistSq = dSq;
+                        best = living;
+                    }
+                }
+            }
+        }
+        if (best != null && EntityDamageSafety.canSafelyHurt(best)) {
+            Vec3 targetCenter = best.position().add(0.0, best.getBbHeight() * 0.55, 0.0);
+            NihilityVisualEffects.spellTrail(level, origin, targetCenter, 0.28F, (byte) 0);
+            NihilityVisualEffects.spellImpact(level, targetCenter, 0.75F);
+            best.hurtServer(level, player.damageSources().indirectMagic(player, player),
+                Math.max(4.0F, Math.min(16.0F, damage)));
         }
     }
 
@@ -340,32 +387,55 @@ public final class CuriosCompat {
             return;
         }
 
-        // Void Cloak: -20% projectile damage
-        if (hasCurio(player, ModItems.NIHILITY_CLOAK.get())
-            && event.getSource().is(DamageTypeTags.IS_PROJECTILE)) {
-            event.setAmount(event.getAmount() * 0.80F);
+        // Disorder Skew Charm: 22% probability deflection (4s CD) reduces incoming hit by 55% and ricochets 55% [4..16]
+        if (hasCurio(player, ModItems.NIHILITY_CHARM.get())
+            && event.getSource().getEntity() instanceof LivingEntity attackerEntity
+            && attackerEntity != player
+            && ready(player, CHARM_DEFLECT_READY_AT, now)
+            && player.getRandom().nextFloat() < 0.22F) {
+            player.getPersistentData().putLong(CHARM_DEFLECT_READY_AT, now + 80L);
+            float rebound = Math.max(4.0F, Math.min(16.0F, event.getAmount() * 0.55F));
+            event.setAmount(event.getAmount() * 0.45F);
+            VoidPower.add(player, 6);
+            if (player.level() instanceof ServerLevel sl) {
+                Vec3 deflectPos = player.position().add(0.0, player.getBbHeight() * 0.55, 0.0);
+                Vec3 dir = attackerEntity.position().subtract(player.position());
+                NihilityVisualEffects.stasisProjectileDeflect(sl, deflectPos,
+                    dir.lengthSqr() > 1.0E-4 ? dir.normalize() : player.getLookAngle());
+                if (EntityDamageSafety.canReflectDamage(event.getSource(), player, attackerEntity, rebound)) {
+                    fireProbabilityRicochet(sl, player, deflectPos, rebound, attackerEntity);
+                }
+            }
+            NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.FATE_CRIT, 6, "");
         }
 
-        if (hasCurio(player, ModItems.NIHILITY_CROWN.get())) {
-            event.setAmount(event.getAmount() * 0.80F);
+        // Void Cloak: -18% projectile damage
+        if (hasCurio(player, ModItems.NIHILITY_CLOAK.get())
+            && event.getSource().is(DamageTypeTags.IS_PROJECTILE)) {
+            event.setAmount(event.getAmount() * 0.82F);
         }
+
+        // Disorder Diadem: -10% direct DR
+        if (hasCurio(player, ModItems.NIHILITY_CROWN.get())) {
+            event.setAmount(event.getAmount() * 0.90F);
+        }
+        // Stillness Mantle: -10% direct DR + 20% emergency heal at <=50% HP (30s CD)
         if (hasCurio(player, ModItems.NIHILITY_ABYSS_MANTLE.get())) {
-            event.setAmount(event.getAmount() * 0.80F);
-            // Emergency recovery at <=50% projected HP, with a 20s cooldown.
+            event.setAmount(event.getAmount() * 0.90F);
             if (player.getHealth() - event.getAmount() <= player.getMaxHealth() * 0.50F
                 && ready(player, MANTLE_READY_AT, now)) {
-                player.getPersistentData().putLong(MANTLE_READY_AT, now + 400L);
-                player.heal(player.getMaxHealth() * 0.35F);
+                player.getPersistentData().putLong(MANTLE_READY_AT, now + 600L);
+                player.heal(player.getMaxHealth() * 0.20F);
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.HEAL);
             }
         }
 
-        // Nihility Ward: -15% direct DR + 12s Zero Membrane halving next hit & +4 VoidPower
+        // Nihility Ward: -8% direct DR + 14s Zero Membrane reducing next hit by 40% & +4 VoidPower
         if (hasCurio(player, ModItems.NIHILITY_WARD.get())) {
-            event.setAmount(event.getAmount() * 0.85F);
+            event.setAmount(event.getAmount() * 0.92F);
             if (ready(player, WARD_MEMBRANE_READY_AT, now)) {
-                player.getPersistentData().putLong(WARD_MEMBRANE_READY_AT, now + 240L);
-                event.setAmount(event.getAmount() * 0.50F);
+                player.getPersistentData().putLong(WARD_MEMBRANE_READY_AT, now + 280L);
+                event.setAmount(event.getAmount() * 0.60F);
                 VoidPower.add(player, 4);
                 Vec3 srcPos = event.getSource().getEntity() != null ? event.getSource().getEntity().position() : event.getSource().getSourcePosition();
                 NihilityVisualEffects.wardMembraneFlash(player, srcPos);
@@ -383,39 +453,39 @@ public final class CuriosCompat {
             NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.PHASE);
         }
 
-        // Abyss Mantle: reflect 45% of incoming non-explosion damage and ignite a live entity attacker.
+        // Stillness Mantle: reflect 30% (capped at 10.0) of incoming non-explosion damage and ignite live attacker.
         if (hasCurio(player, ModItems.NIHILITY_ABYSS_MANTLE.get())
             && event.getSource().getEntity() instanceof LivingEntity attackerEntity
             && player.level() instanceof ServerLevel serverLevel) {
-            float reflect = event.getAmount() * 0.45F;
+            float reflect = Math.min(10.0F, event.getAmount() * 0.30F);
             if (EntityDamageSafety.canReflectDamage(event.getSource(), player, attackerEntity, reflect)) {
-                attackerEntity.igniteForSeconds(4.0F);
+                attackerEntity.igniteForSeconds(3.0F);
                 attackerEntity.hurtServer(serverLevel, player.damageSources().thorns(player), reflect);
             }
         }
 
-        // Nihility Aegis Charm: 16s CD, <=60% HP -> -65% damage, +35% HP shield, +25% HP heal, 2s phase
+        // Nihility Aegis Charm: 24s CD, <=50% HP -> -40% damage, +20% HP shield, +15% HP heal, 5s phase
         if (hasCurio(player, ModItems.NIHILITY_AEGIS_CHARM.get())
-            && player.getHealth() - event.getAmount() <= player.getMaxHealth() * 0.60F
+            && player.getHealth() - event.getAmount() <= player.getMaxHealth() * 0.50F
             && ready(player, AEGIS_READY_AT, now)) {
-            player.getPersistentData().putLong(AEGIS_READY_AT, now + 20L * 16L);
-            event.setAmount(event.getAmount() * 0.35F);
-            NihilityRelicEffects.grantSoulShield(player, player.getMaxHealth() * 0.35F, 20 * 14);
-            player.heal(player.getMaxHealth() * 0.25F);
-            player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 140, 0, true, false, true));
+            player.getPersistentData().putLong(AEGIS_READY_AT, now + 20L * 24L);
+            event.setAmount(event.getAmount() * 0.60F);
+            NihilityRelicEffects.grantSoulShield(player, player.getMaxHealth() * 0.20F, 20 * 12);
+            player.heal(player.getMaxHealth() * 0.15F);
+            player.addEffect(new MobEffectInstance(ModEffects.INTO_NIHILITY, 100, 0, true, false, true));
             knockbackNearby(player, 5.0, 0.62, 0.0F, false);
             NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.BARRIER);
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.AEGIS_SHIELD, 0, "");
         }
 
-        // Abyss Recovery Orb: 60s CD when <=35% HP -> +8 HP, +8 Soul Shield, -65% dmg, 6-block knockback + 6s suppress
+        // Abyss Recovery Orb: 60s CD when <=35% HP -> +6 HP, +6 Soul Shield, -45% dmg, 6-block knockback + 6s suppress
         if (hasCurio(player, ModItems.NIHILITY_RECOVERY_ORB.get())
             && player.getHealth() - event.getAmount() <= player.getMaxHealth() * 0.35F
             && ready(player, RECOVERY_READY_AT, now)) {
             player.getPersistentData().putLong(RECOVERY_READY_AT, now + 20L * 60L);
-            player.heal(8.0F);
-            event.setAmount(event.getAmount() * 0.35F);
-            NihilityRelicEffects.grantSoulShield(player, 8.0F, 20 * 20);
+            player.heal(6.0F);
+            event.setAmount(event.getAmount() * 0.55F);
+            NihilityRelicEffects.grantSoulShield(player, 6.0F, 20 * 16);
             knockbackNearby(player, 6.0, 0.72, 0.0F, true);
             NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.HEAL);
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.RECOVERY_ORB, 0, "");
@@ -424,24 +494,26 @@ public final class CuriosCompat {
 
     private static void applyOffensiveCurios(Player attacker, LivingEntity target,
                                              LivingIncomingDamageEvent event, long now) {
-        float multiplier = 1.0F;
+        // Additive offensive bonus pool hard-capped at +65% (1.65x) so stacked Curios never snowball multiplicatively.
+        float additiveBonus = 0.0F;
         float flatBonus = 0.0F;
 
-        // Chaos Crown Overdrive: +40% damage
+        // Disorder Diadem Overdrive: +25% additive damage
         if (isChaosOverdriveActive(attacker)) {
-            multiplier *= 1.40F;
+            additiveBonus += 0.25F;
         }
 
+        // Disorder Diadem passive: +10% additive damage
         if (hasCurio(attacker, ModItems.NIHILITY_CROWN.get())) {
-            multiplier *= 1.20F;
+            additiveBonus += 0.10F;
         }
 
-        // Chaos Blood Ring: up to +64% based on missing HP
+        // Disorder Rift Ring: up to +35% additive based on missing HP
         if (hasCurio(attacker, ModItems.NIHILITY_RING.get())) {
-            multiplier *= RelicBuildPolicy.chaosBloodDamageMultiplier(attacker.getHealth(), attacker.getMaxHealth());
+            additiveBonus += (RelicBuildPolicy.chaosBloodDamageMultiplier(attacker.getHealth(), attacker.getMaxHealth()) - 1.0F);
         }
 
-        // Chaos Gauntlet: +12% per stack, 5th hit adds 6% target max HP + CD trim
+        // Disorder Fracture Gauntlet: +6% additive per stack (max +30%), 5th hit adds 4% target max HP (cap 14) + CD trim
         if (hasCurio(attacker, ModItems.NIHILITY_GAUNTLET.get())) {
             var data = attacker.getPersistentData();
             int prevStacks = data.getIntOr(GAUNTLET_STACKS, 0);
@@ -449,9 +521,9 @@ public final class CuriosCompat {
             int nextStacks = RelicBuildPolicy.nextChaosGauntletStacks(prevStacks, now - lastHit);
             data.putInt(GAUNTLET_STACKS, nextStacks);
             data.putLong(GAUNTLET_LAST_HIT, now);
-            multiplier *= 1.0F + nextStacks * 0.12F;
+            additiveBonus += nextStacks * 0.06F;
             if (nextStacks == RelicBuildPolicy.CHAOS_GAUNTLET_MAX_STACKS) {
-                flatBonus += target.getMaxHealth() * 0.06F;
+                flatBonus += Math.min(14.0F, target.getMaxHealth() * 0.04F);
                 for (int i = 0; i < 10; i++) {
                     attacker.getCooldowns().tick();
                 }
@@ -468,50 +540,38 @@ public final class CuriosCompat {
             }
         }
 
-        // Chaos Fate Charm: 18% Fate Crit -> 1.65x dmg + +6 VoidPower
-        if (hasCurio(attacker, ModItems.NIHILITY_CHARM.get()) && attacker.getRandom().nextFloat() < 0.18F) {
-            multiplier *= 1.65F;
-            VoidPower.add(attacker, 6);
-            NihilityNetwork.sendCombatFeedback(attacker, CombatFeedbackPolicy.Kind.FATE_CRIT, 6, "");
-        }
-
-        // Abyss Regenerator: +15% damage while Soul Shield is active
+        // Abyss Regenerator: +10% additive damage while Soul Shield is active
         if (hasCurio(attacker, ModItems.NIHILITY_REGENERATOR.get())
             && NihilityRelicEffects.hasSoulShield(attacker)) {
-            multiplier *= 1.15F;
+            additiveBonus += 0.10F;
         }
 
-        // Void Rift Ring: +25% Spatial Rend against Echoed or Beaconed targets
-        if (hasCurio(attacker, ModItems.NIHILITY_RIFT_RING.get())
-            && (NihilityRelicEffects.isEchoed(target, now) || NihilityRelicEffects.isBeaconed(target, now))) {
-            multiplier *= 1.25F;
-        }
-
-        // Void Star Compass: +25% Starlight Snipe beyond 6 blocks
+        // Void Star Compass: +15% additive Starlight Snipe beyond 6 blocks
         if (hasCurio(attacker, ModItems.NIHILITY_STAR_COMPASS.get())
             && attacker.distanceToSqr(target) > 36.0) {
-            multiplier *= 1.25F;
+            additiveBonus += 0.15F;
         }
 
-        // Void Sentinel Eye: 35% armor pierce against Beaconed targets
+        // Void Sentinel Eye: 25% armor pierce against Beaconed targets
         if (hasCurio(attacker, ModItems.NIHILITY_SENTINEL_EYE.get())
             && NihilityRelicEffects.isBeaconed(target, now)) {
-            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> reduction * 0.65F);
+            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> reduction * 0.75F);
         }
 
-        // Nihility Eclipse Amulet: one Eclipse Ambush (+60% damage and +20% max VoidPower)
+        // Nihility Eclipse Amulet: one Eclipse Ambush (+35% additive damage and +15 VoidPower)
         if (hasCurio(attacker, ModItems.NIHILITY_ECLIPSE_AMULET.get())) {
             long ambushUntil = attacker.getPersistentData().getLongOr(ECLIPSE_AMBUSH_UNTIL, 0L);
             if (ambushUntil > 0L && ambushUntil >= now) {
                 attacker.getPersistentData().remove(ECLIPSE_AMBUSH_UNTIL);
-                multiplier *= 1.60F;
-                int refund = Math.round(VoidPower.getMax(attacker) * 0.20F);
+                additiveBonus += 0.35F;
+                int refund = 15;
                 VoidPower.add(attacker, refund);
                 NihilityVisualEffects.itemUse(attacker, NihilityVisualEffects.Burst.SHADOW);
                 NihilityNetwork.sendCombatFeedback(attacker, CombatFeedbackPolicy.Kind.ECLIPSE_AMBUSH, refund, "");
             }
         }
 
+        float multiplier = RelicBuildPolicy.combineAdditiveCurioBonus(additiveBonus);
         if (flatBonus > 0.0F || multiplier != 1.0F) {
             event.setAmount(event.getAmount() * multiplier + flatBonus);
         }
@@ -568,15 +628,31 @@ public final class CuriosCompat {
             NihilityVisualEffects.itemUse(attacker, NihilityVisualEffects.Burst.CHAOS);
         }
 
-        // Void Rift Ring: pull + Echo mark (60 ticks) + +3 VoidPower every 0.5s
+        // Void Rift Ring: extends Spatial Cut duration (+40%) and yanks struck enemies RIGHT ACROSS your nearest active 3D Spatial Cut!
         if (hasCurio(attacker, ModItems.NIHILITY_RIFT_RING.get())
             && ready(attacker, RIFT_RING_LAST_HIT, now)) {
-            attacker.getPersistentData().putLong(RIFT_RING_LAST_HIT, now + 10L);
-            Vec3 pull = attacker.position().subtract(target.position());
-            if (pull.lengthSqr() > 0.04) {
-                target.setDeltaMovement(target.getDeltaMovement().scale(0.65)
-                    .add(pull.normalize().scale(0.32)));
-                target.hurtMarked = true;
+            attacker.getPersistentData().putLong(RIFT_RING_LAST_HIT, now + 20L);
+            Vec3 cutMid = (attacker.level() instanceof ServerLevel sl)
+                ? SpatialSeveringManager.findNearestOwnerCutMidpoint(sl, attacker.getUUID(), target.position(), 12.0)
+                : null;
+            if (cutMid != null && attacker.level() instanceof ServerLevel sl) {
+                Vec3 toCut = cutMid.subtract(target.position());
+                Vec3 flat = new Vec3(toCut.x, 0.0, toCut.z);
+                if (flat.lengthSqr() > 0.02) {
+                    // Drive target past the cut plane so SpatialSeveringManager triggers real plane-crossing shear!
+                    Vec3 impulse = flat.normalize().scale(Math.min(0.95, 0.48 + flat.length() * 0.14));
+                    target.setDeltaMovement(impulse.x, Math.max(0.08, target.getDeltaMovement().y * 0.4), impulse.z);
+                    target.hurtMarked = true;
+                    NihilityVisualEffects.spellTrail(sl,
+                        target.position().add(0.0, target.getBbHeight() * 0.5, 0.0), cutMid, 0.24F, (byte) 0);
+                }
+            } else {
+                Vec3 pull = attacker.position().subtract(target.position());
+                if (pull.lengthSqr() > 0.04) {
+                    target.setDeltaMovement(target.getDeltaMovement().scale(0.65)
+                        .add(pull.normalize().scale(0.32)));
+                    target.hurtMarked = true;
+                }
             }
             NihilityRelicEffects.markEcho(target, 60);
             VoidPower.add(attacker, 3);
@@ -732,12 +808,12 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.MAX_HEALTH,
-                        new AttributeModifier(id("nihility_ring_health"), 0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_ring_health"), 2.0, AttributeModifier.Operation.ADD_VALUE),
                         "ring"
                     )
                     .withModifierAdded(
                         Attributes.ATTACK_DAMAGE,
-                        new AttributeModifier(id("nihility_ring_damage"), 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_ring_damage"), 1.0, AttributeModifier.Operation.ADD_VALUE),
                         "ring"
                     );
             }
@@ -890,8 +966,8 @@ public final class CuriosCompat {
                 if (entity.level().isClientSide() || entity.getHealth() >= entity.getMaxHealth()) {
                     return;
                 }
-                if (entity.tickCount % 40 == 0) {
-                    float fraction = entity.getHealth() < entity.getMaxHealth() * 0.50F ? 0.10F : 0.06F;
+                if (entity.tickCount % 60 == 0) {
+                    float fraction = entity.getHealth() < entity.getMaxHealth() * 0.50F ? 0.06F : 0.04F;
                     entity.heal(entity.getMaxHealth() * fraction);
                 }
             }
@@ -900,7 +976,7 @@ public final class CuriosCompat {
             public CurioAttributeModifiers getDefaultCurioAttributeModifiers(ItemStack stack) {
                 return CurioAttributeModifiers.EMPTY.withModifierAdded(
                     Attributes.MAX_ABSORPTION,
-                    new AttributeModifier(id("nihility_regenerator_absorption"), 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                    new AttributeModifier(id("nihility_regenerator_absorption"), 2.0, AttributeModifier.Operation.ADD_VALUE),
                     "ring"
                 );
             }
@@ -933,12 +1009,12 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.ARMOR,
-                        new AttributeModifier(id("nihility_ward_armor"), 0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_ward_armor"), 2.0, AttributeModifier.Operation.ADD_VALUE),
                         "charm"
                     )
                     .withModifierAdded(
                         Attributes.KNOCKBACK_RESISTANCE,
-                        new AttributeModifier(id("nihility_ward_knockback"), 0.25, AttributeModifier.Operation.ADD_VALUE),
+                        new AttributeModifier(id("nihility_ward_knockback"), 0.20, AttributeModifier.Operation.ADD_VALUE),
                         "charm"
                     );
             }
@@ -952,12 +1028,12 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.ATTACK_DAMAGE,
-                        new AttributeModifier(id("nihility_gauntlet_damage"), 0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_gauntlet_damage"), 1.5, AttributeModifier.Operation.ADD_VALUE),
                         "hands"
                     )
                     .withModifierAdded(
                         Attributes.ATTACK_SPEED,
-                        new AttributeModifier(id("nihility_gauntlet_speed"), 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_gauntlet_speed"), 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
                         "hands"
                     )
                     .withModifierAdded(
@@ -1054,12 +1130,12 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.ATTACK_DAMAGE,
-                        new AttributeModifier(id("nihility_rift_ring_damage"), 0.18, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_rift_ring_damage"), 1.0, AttributeModifier.Operation.ADD_VALUE),
                         "ring"
                     )
                     .withModifierAdded(
                         Attributes.MOVEMENT_SPEED,
-                        new AttributeModifier(id("nihility_rift_ring_speed"), 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_rift_ring_speed"), 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
                         "ring"
                     );
             }
@@ -1102,17 +1178,17 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.ARMOR,
-                        new AttributeModifier(id("nihility_aegis_armor"), 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_aegis_armor"), 2.5, AttributeModifier.Operation.ADD_VALUE),
                         "charm"
                     )
                     .withModifierAdded(
                         Attributes.MAX_HEALTH,
-                        new AttributeModifier(id("nihility_aegis_health"), 0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_aegis_health"), 2.0, AttributeModifier.Operation.ADD_VALUE),
                         "charm"
                     )
                     .withModifierAdded(
                         Attributes.KNOCKBACK_RESISTANCE,
-                        new AttributeModifier(id("nihility_aegis_knockback"), 0.30, AttributeModifier.Operation.ADD_VALUE),
+                        new AttributeModifier(id("nihility_aegis_knockback"), 0.25, AttributeModifier.Operation.ADD_VALUE),
                         "charm"
                     );
             }
@@ -1195,7 +1271,7 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.MAX_HEALTH,
-                        new AttributeModifier(id("nihility_crown_health"), 0.35, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_crown_health"), 4.0, AttributeModifier.Operation.ADD_VALUE),
                         "head"
                     )
                     .withModifierAdded(
@@ -1205,7 +1281,7 @@ public final class CuriosCompat {
                     )
                     .withModifierAdded(
                         Attributes.KNOCKBACK_RESISTANCE,
-                        new AttributeModifier(id("nihility_crown_knockback"), 0.25, AttributeModifier.Operation.ADD_VALUE),
+                        new AttributeModifier(id("nihility_crown_knockback"), 0.20, AttributeModifier.Operation.ADD_VALUE),
                         "head"
                     );
             }
@@ -1268,22 +1344,22 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.MAX_HEALTH,
-                        new AttributeModifier(id("nihility_abyss_mantle_health"), 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_abyss_mantle_health"), 3.0, AttributeModifier.Operation.ADD_VALUE),
                         "back"
                     )
                     .withModifierAdded(
                         Attributes.FALL_DAMAGE_MULTIPLIER,
-                        new AttributeModifier(id("nihility_abyss_mantle_fall"), -0.8, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_abyss_mantle_fall"), -0.65, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
                         "back"
                     )
                     .withModifierAdded(
                         Attributes.MOVEMENT_SPEED,
-                        new AttributeModifier(id("nihility_abyss_mantle_speed"), 0.06, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_abyss_mantle_speed"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
                         "back"
                     )
                     .withModifierAdded(
                         Attributes.KNOCKBACK_RESISTANCE,
-                        new AttributeModifier(id("nihility_abyss_mantle_knockback"), 0.20, AttributeModifier.Operation.ADD_VALUE),
+                        new AttributeModifier(id("nihility_abyss_mantle_knockback"), 0.15, AttributeModifier.Operation.ADD_VALUE),
                         "back"
                     );
             }
@@ -1297,7 +1373,7 @@ public final class CuriosCompat {
                 return CurioAttributeModifiers.EMPTY
                     .withModifierAdded(
                         Attributes.ATTACK_DAMAGE,
-                        new AttributeModifier(id("nihility_siphon_ring_damage"), 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+                        new AttributeModifier(id("nihility_siphon_ring_damage"), 1.0, AttributeModifier.Operation.ADD_VALUE),
                         "ring"
                     )
                     .withModifierAdded(

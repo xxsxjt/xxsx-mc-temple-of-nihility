@@ -114,9 +114,9 @@ public final class TempleSanctuaryEvents {
             blockCenter.x, blockCenter.y + 0.52, blockCenter.z,
             1.15F, 20, (byte) 0);
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
-            blockCenter.x, blockCenter.y, blockCenter.z,
-            blockCenter.x, blockCenter.y, blockCenter.z,
-            0.68F, 22, (byte) 0);
+            blockCenter.x, blockCenter.y + 0.85, blockCenter.z,
+            blockCenter.x, blockCenter.y + 0.85, blockCenter.z,
+            0.72F, 26, (byte) 1);
         level.playSound(null, pos, ModSounds.RITUAL_RESONANCE.get(), SoundSource.BLOCKS,
             0.78F, 0.92F + Math.min(3, count) * 0.14F);
 
@@ -186,6 +186,21 @@ public final class TempleSanctuaryEvents {
                             surge.center.x, surge.center.y + 0.15, surge.center.z,
                             2.4F, 18, (byte) 0);
                     }
+                }
+            }
+        }
+
+        // 1b. Keep linked Temple Resonance Pillars visibly lit with floating volumetric monoliths
+        ResonanceChain activeChain = PLAYER_CHAINS.get(player.getUUID());
+        if (activeChain != null && now % 20L == 0L) {
+            if (!level.dimension().equals(activeChain.dimension)
+                || now - activeChain.firstTick > TempleSanctuaryPolicy.RESONANCE_WINDOW_TICKS) {
+                PLAYER_CHAINS.remove(player.getUUID());
+            } else {
+                for (BlockPos linked : activeChain.nodes) {
+                    Vec3 c = Vec3.atCenterOf(linked);
+                    NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
+                        c.x, c.y + 0.85, c.z, c.x, c.y + 0.85, c.z, 0.62F, 22, (byte) 1);
                 }
             }
         }
@@ -431,7 +446,7 @@ public final class TempleSanctuaryEvents {
         Vec3 p = node.position;
         Vec3 bossCore = boss.position().add(0.0, boss.getBbHeight() * 0.55, 0.0);
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_LOCK_BOX,
-            p.x, p.y, p.z, p.x, p.y, p.z, 0.85F, 12, (byte) 0);
+            p.x, p.y, p.z, p.x, p.y, p.z, 0.92F, 12, (byte) 1);
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
             p.x, p.y - 0.65, p.z, p.x, p.y - 0.65, p.z, 1.35F, 12, (byte) 1);
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
