@@ -2,6 +2,7 @@ package com.templenihility.stasis;
 
 import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.compat.CuriosCompat;
+import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModItems;
@@ -10,6 +11,7 @@ import com.templenihility.network.LineVfxPayload;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.network.SpatialCutSyncPayload;
 import com.templenihility.network.SpatialCutSyncPayload.CutEntry;
+import com.templenihility.world.TempleSanctuaryEvents;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -20,6 +22,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +35,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Server-side runtime authority for persistent 3D Spatial Severing cut planes.
- * Handles plane-crossing shear physics, projectile severing, TIME_STASIS tension freezing,
+ * Handles plane-crossing shear physics, projectile severing, hostile Boss spatial cuts,
+ * Cut-vs-Cut Spatial Parry, TIME_STASIS tension freezing, forced seal detonation,
  * and synchronized Cross-Sever collapse detonations.
  */
 public final class SpatialSeveringManager {
@@ -73,12 +77,51 @@ public final class SpatialSeveringManager {
         long now = level.getGameTime();
         ActiveCut created = new ActiveCut(
             owner != null ? owner.getUUID() : null,
+            false,
             start, end, safeNorm, halfWidth,
             now, duration, ownerAtk, zeroEq, (byte) Math.max(1, Math.min(3, tier))
         );
 
-        // Check if this new cut forms an X-Cross intersection with an existing cut!
-        int intersections = countIntersections(list, created);
+        // Cut-vs-Cut Spatial Parry: slicing through a hostile Boss Spatial Cut shatters it for VP + recoil!
+        int parried = 0;
+        if (owner != null) {
+            Iterator<ActiveCut> it = list.iterator();
+            while (it.hasNext()) {
+                ActiveCut existing = it.next();
+                if (existing.hostile && cutsIntersect(created, existing)) {
+                    it.remove();
+                    parried++;
+                    Vec3 pMid = existing.midpoint();
+                    NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
+                        pMid.x, pMid.y, pMid.z, pMid.x, pMid.y, pMid.z, 1.95F, 16, (byte) 0);
+                    level.playSound(null, pMid.x, pMid.y, pMid.z,
+                        ModSounds.STASIS_THAW_BURST.get(), SoundSource.PLAYERS, 0.95F, 1.38F);
+                    if (existing.ownerId != null) {
+                        Entity bossEnt = level.getEntity(existing.ownerId);
+                        if (bossEnt instanceof LivingEntity boss && boss.isAlive()) {
+                            Vec3 bCore = boss.position().add(0.0, boss.getBbHeight() * 0.55, 0.0);
+                            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPELL_TRAIL,
+                                pMid.x, pMid.y, pMid.z, bCore.x, bCore.y, bCore.z, 0.42F, 14, (byte) 0);
+                            boss.hurtServer(level, owner.damageSources().indirectMagic(owner, owner),
+                                SpatialSeveringPolicy.SPATIAL_PARRY_BOSS_RECOIL);
+                        }
+                    }
+                }
+            }
+            if (parried > 0) {
+                int reward = parried * SpatialSeveringPolicy.SPATIAL_PARRY_VP_REWARD;
+                VoidPower.add(owner, reward);
+                NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.SPATIAL_PARRY,
+                    reward, parried > 1 ? "×" + parried : "");
+            }
+        }
+
+        // Spatial Cuts automatically slice nearby Boss Arena Resonance Nodes!
+        if (owner instanceof ServerPlayer sp) {
+            TempleSanctuaryEvents.tryShatterArenaNodeNear(level, sp, created.midpoint(), halfWidth + 1.65);
+        }
+
+        int intersections = countFriendlyIntersections(list, created);
         list.add(created);
         DIRTY.put(dim, Boolean.TRUE);
 
@@ -92,8 +135,104 @@ public final class SpatialSeveringManager {
     }
 
     /**
-     * Locates the nearest active spatial cut belonging to a player (used by Rift Ring to drag enemies across cuts).
+     * Spawns a hostile 3D Spatial Cut plane carved by T5 Nihility Saint in Phase 2.
+     * Forces players to weave around the fissure OR shatter it via Cut-vs-Cut Spatial Parry!
      */
+    public static void spawnHostileSpatialCut(ServerLevel level, LivingEntity boss,
+                                              Vec3 start, Vec3 end, Vec3 planeNormal,
+                                              float halfWidth, int durationTicks) {
+        if (level == null || boss == null || start == null || end == null) {
+            return;
+        }
+        Vec3 dir = end.subtract(start);
+        if (dir.lengthSqr() < 0.04) {
+            return;
+        }
+        Vec3 safeNorm = (planeNormal != null && planeNormal.lengthSqr() > 1.0E-5)
+            ? planeNormal.normalize()
+            : defaultNormal(dir.normalize());
+        ResourceKey<Level> dim = level.dimension();
+        List<ActiveCut> list = CUTS.computeIfAbsent(dim, k -> new ArrayList<>());
+        if (list.size() >= SpatialSeveringPolicy.MAX_CUTS_PER_LEVEL) {
+            list.remove(0);
+        }
+        float bossAtk = (float) Math.max(8.0, boss.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        list.add(new ActiveCut(
+            boss.getUUID(), true, start, end, safeNorm, Math.max(0.75F, halfWidth),
+            level.getGameTime(), Math.max(24, durationTicks), bossAtk, false, (byte) 3
+        ));
+        DIRTY.put(dim, Boolean.TRUE);
+    }
+
+    /**
+     * Actively snaps shut ALL of the player's lingering Spatial Cuts within radius
+     * (invoked by Zeroing Seal & Collapse Sigil to complete the set-up -> pull -> detonate loop!).
+     */
+    public static int forceDetonateOwnerCuts(ServerLevel level, Player owner, Vec3 center, double radius) {
+        if (level == null || owner == null || center == null) {
+            return 0;
+        }
+        ResourceKey<Level> dim = level.dimension();
+        List<ActiveCut> list = CUTS.get(dim);
+        if (list == null || list.isEmpty()) {
+            return 0;
+        }
+        double rSq = radius * radius;
+        List<ActiveCut> detonating = new ArrayList<>();
+        for (ActiveCut cut : list) {
+            if (!cut.hostile && owner.getUUID().equals(cut.ownerId)
+                && cut.midpoint().distanceToSqr(center) <= rSq) {
+                detonating.add(cut);
+            }
+        }
+        if (detonating.isEmpty()) {
+            return 0;
+        }
+        long now = level.getGameTime();
+        for (ActiveCut cut : detonating) {
+            resolveSpatialClosure(level, list, cut, now, SpatialSeveringPolicy.FORCED_DETONATION_BONUS_MULT);
+        }
+        list.removeAll(detonating);
+        DIRTY.put(dim, Boolean.TRUE);
+        int vpRefund = detonating.size() * SpatialSeveringPolicy.FORCED_DETONATION_VP_PER_CUT;
+        VoidPower.add(owner, vpRefund);
+        NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.CROSS_COLLAPSE,
+            vpRefund, "×" + detonating.size());
+        return detonating.size();
+    }
+
+    public static int countActiveOwnerCuts(ServerLevel level, UUID ownerId) {
+        List<ActiveCut> list = CUTS.get(level.dimension());
+        if (list == null || list.isEmpty() || ownerId == null) {
+            return 0;
+        }
+        int count = 0;
+        for (ActiveCut cut : list) {
+            if (!cut.hostile && ownerId.equals(cut.ownerId)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public static boolean hasOwnerCrossCut(ServerLevel level, UUID ownerId) {
+        List<ActiveCut> list = CUTS.get(level.dimension());
+        if (list == null || list.size() < 2 || ownerId == null) {
+            return false;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            ActiveCut a = list.get(i);
+            if (a.hostile || !ownerId.equals(a.ownerId)) continue;
+            for (int j = i + 1; j < list.size(); j++) {
+                ActiveCut b = list.get(j);
+                if (!b.hostile && ownerId.equals(b.ownerId) && cutsIntersect(a, b)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static Vec3 findNearestOwnerCutMidpoint(ServerLevel level, UUID ownerId, Vec3 nearPos, double maxRange) {
         List<ActiveCut> list = CUTS.get(level.dimension());
         if (list == null || list.isEmpty() || ownerId == null) {
@@ -102,7 +241,7 @@ public final class SpatialSeveringManager {
         double bestDistSq = maxRange * maxRange;
         Vec3 best = null;
         for (ActiveCut cut : list) {
-            if (!ownerId.equals(cut.ownerId)) {
+            if (cut.hostile || !ownerId.equals(cut.ownerId)) {
                 continue;
             }
             Vec3 mid = cut.midpoint();
@@ -115,9 +254,6 @@ public final class SpatialSeveringManager {
         return best;
     }
 
-    /**
-     * Checks if a point is currently intersected by a player-owned Spatial Cut (e.g., to sever a Grand Envoy domain wall).
-     */
     public static boolean hasActiveCutNear(ServerLevel level, Vec3 pos, double radius) {
         List<ActiveCut> list = CUTS.get(level.dimension());
         if (list == null || list.isEmpty()) {
@@ -125,6 +261,7 @@ public final class SpatialSeveringManager {
         }
         double rSq = radius * radius;
         for (ActiveCut cut : list) {
+            if (cut.hostile) continue;
             double dSq = SpatialSeveringPolicy.pointToSegmentDistanceSq(
                 pos.x, pos.y, pos.z,
                 cut.start.x, cut.start.y, cut.start.z,
@@ -146,6 +283,7 @@ public final class SpatialSeveringManager {
             if (Boolean.TRUE.equals(DIRTY.remove(dim))) {
                 syncToPlayers(level, List.of());
             }
+            PREV_ENTITY_POS.remove(dim);
             return;
         }
 
@@ -156,80 +294,109 @@ public final class SpatialSeveringManager {
         for (ActiveCut cut : list) {
             Vec3 mid = cut.midpoint();
             boolean inStasis = VoidStasisManager.isInsideDomainType(level, mid, VoidStasisPolicy.DomainType.TIME_STASIS);
+            boolean thawedNow = cut.frozenInStasis && !inStasis;
             cut.frozenInStasis = inStasis;
             if (!inStasis) {
                 cut.elapsedTicks++;
             }
+            if (thawedNow) {
+                cut.elapsedTicks = cut.durationTicks;
+            }
 
-            // 1. Physically sever hostile projectiles crossing the 3D cut plane
-            AABB cutBox = new AABB(cut.start, cut.end).inflate(cut.halfWidth + 0.8);
-            List<Projectile> projectiles = level.getEntitiesOfClass(Projectile.class, cutBox, Projectile::isAlive);
-            for (Projectile proj : projectiles) {
-                if (cut.ownerId != null && proj.getOwner() != null && cut.ownerId.equals(proj.getOwner().getUUID())) {
-                    continue;
-                }
-                Vec3 p = proj.position();
-                double dSq = SpatialSeveringPolicy.pointToSegmentDistanceSq(
-                    p.x, p.y, p.z,
-                    cut.start.x, cut.start.y, cut.start.z,
-                    cut.end.x, cut.end.y, cut.end.z);
-                double planeDist = Math.abs(SpatialSeveringPolicy.signedPlaneDistance(
-                    p.x, p.y, p.z, mid.x, mid.y, mid.z, cut.normal.x, cut.normal.y, cut.normal.z));
-                if (dSq <= (cut.halfWidth + 0.5) * (cut.halfWidth + 0.5)
-                    && planeDist <= SpatialSeveringPolicy.SHEAR_PLANE_THICKNESS) {
-                    proj.discard();
-                    NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DEFLECT_PLANE,
-                        p.x, p.y, p.z, p.x + cut.normal.x, p.y + cut.normal.y, p.z + cut.normal.z,
-                        0.75F, 10, (byte) 0);
-                    level.playSound(null, p.x, p.y, p.z,
-                        ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.72F, 1.55F);
-                    Player owner = cut.ownerId != null ? level.getPlayerByUUID(cut.ownerId) : null;
-                    if (owner != null) {
-                        VoidPower.add(owner, SpatialSeveringPolicy.PROJECTILE_SEVER_VP_REFUND);
+            AABB cutBox = new AABB(cut.start, cut.end).inflate(cut.halfWidth + 1.0);
+            Player owner = (!cut.hostile && cut.ownerId != null) ? level.getPlayerByUUID(cut.ownerId) : null;
+
+            // 1. Player cuts physically sever hostile projectiles & refund +3 Existence Scale
+            if (!cut.hostile) {
+                List<Projectile> projectiles = level.getEntitiesOfClass(Projectile.class, cutBox,
+                    p -> p.isAlive() && (cut.ownerId == null || p.getOwner() == null || !cut.ownerId.equals(p.getOwner().getUUID())));
+                for (Projectile proj : projectiles) {
+                    Vec3 pp = proj.position();
+                    double distSq = SpatialSeveringPolicy.pointToSegmentDistanceSq(
+                        pp.x, pp.y, pp.z,
+                        cut.start.x, cut.start.y, cut.start.z,
+                        cut.end.x, cut.end.y, cut.end.z);
+                    double signed = Math.abs(SpatialSeveringPolicy.signedPlaneDistance(
+                        pp.x, pp.y, pp.z, mid.x, mid.y, mid.z, cut.normal.x, cut.normal.y, cut.normal.z));
+                    if (distSq <= (cut.halfWidth + 0.55) * (cut.halfWidth + 0.55) && signed <= 0.85) {
+                        proj.discard();
+                        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DEFLECT_PLANE,
+                            pp.x, pp.y, pp.z, pp.x + cut.normal.x, pp.y + cut.normal.y, pp.z + cut.normal.z,
+                            0.75F, 8, (byte) 0);
+                        level.playSound(null, pp.x, pp.y, pp.z,
+                            ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.72F, 1.32F);
+                        if (owner != null) {
+                            VoidPower.add(owner, SpatialSeveringPolicy.PROJECTILE_SEVER_VP_REFUND);
+                        }
                     }
                 }
             }
 
-            // 2. Real Spatial Shear physics when living targets cross or are dragged across the plane
-            int crossCount = countIntersections(list, cut);
-            List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, cutBox.inflate(0.5), LivingEntity::isAlive);
-            Player owner = cut.ownerId != null ? level.getPlayerByUUID(cut.ownerId) : null;
-            for (LivingEntity target : nearby) {
-                if (cut.ownerId != null && cut.ownerId.equals(target.getUUID())) {
-                    continue;
-                }
-                Vec3 currPos = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
-                Vec3 prevPos = prevMap.getOrDefault(target.getUUID(), currPos.subtract(target.getDeltaMovement()));
-                double prevSigned = SpatialSeveringPolicy.signedPlaneDistance(
-                    prevPos.x, prevPos.y, prevPos.z, mid.x, mid.y, mid.z, cut.normal.x, cut.normal.y, cut.normal.z);
-                double currSigned = SpatialSeveringPolicy.signedPlaneDistance(
-                    currPos.x, currPos.y, currPos.z, mid.x, mid.y, mid.z, cut.normal.x, cut.normal.y, cut.normal.z);
-                double axisDistSq = SpatialSeveringPolicy.pointToSegmentDistanceSq(
-                    currPos.x, currPos.y, currPos.z,
-                    cut.start.x, cut.start.y, cut.start.z,
-                    cut.end.x, cut.end.y, cut.end.z);
-                double moveDist = currPos.distanceTo(prevPos);
-                double speed = Math.max(moveDist, target.getDeltaMovement().length());
+            // 2. Plane-crossing & drag-through spatial shear damage
+            if (!inStasis) {
+                List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, cutBox, LivingEntity::isAlive);
+                int crossCount = countFriendlyIntersections(list, cut);
+                for (LivingEntity target : nearby) {
+                    if (cut.ownerId != null && cut.ownerId.equals(target.getUUID())) {
+                        continue;
+                    }
+                    if (!cut.hostile && owner != null && owner.isAlliedTo(target)) {
+                        continue;
+                    }
+                    if (cut.hostile && !(target instanceof Player)) {
+                        continue;
+                    }
+                    if (target instanceof ServerPlayer sp && (sp.isCreative() || sp.isSpectator())) {
+                        continue;
+                    }
+                    long lastHit = cut.entityLastShearTick.getOrDefault(target.getUUID(), -100L);
+                    if (now - lastHit < SpatialSeveringPolicy.SHEAR_COOLDOWN_TICKS) {
+                        continue;
+                    }
+                    Vec3 currPos = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
+                    Vec3 prevPos = prevMap.getOrDefault(target.getUUID(), currPos.subtract(target.getDeltaMovement()));
+                    double prevSigned = SpatialSeveringPolicy.signedPlaneDistance(
+                        prevPos.x, prevPos.y, prevPos.z, mid.x, mid.y, mid.z, cut.normal.x, cut.normal.y, cut.normal.z);
+                    double currSigned = SpatialSeveringPolicy.signedPlaneDistance(
+                        currPos.x, currPos.y, currPos.z, mid.x, mid.y, mid.z, cut.normal.x, cut.normal.y, cut.normal.z);
+                    double distAxisSq = SpatialSeveringPolicy.pointToSegmentDistanceSq(
+                        currPos.x, currPos.y, currPos.z,
+                        cut.start.x, cut.start.y, cut.start.z,
+                        cut.end.x, cut.end.y, cut.end.z);
+                    double moveDist = currPos.distanceTo(prevPos);
+                    double speed = Math.max(moveDist, target.getDeltaMovement().length());
 
-                long readyTick = cut.lastShearTick.getOrDefault(target.getUUID(), -100L);
-                if (now >= readyTick && SpatialSeveringPolicy.didTraverseCutPlane(
-                        prevSigned, currSigned, axisDistSq, cut.halfWidth, Math.max(moveDist, speed))) {
-                    cut.lastShearTick.put(target.getUUID(), now + SpatialSeveringPolicy.SHEAR_COOLDOWN_TICKS);
+                    if (!SpatialSeveringPolicy.didTraverseCutPlane(prevSigned, currSigned, distAxisSq, cut.halfWidth, moveDist)) {
+                        continue;
+                    }
+
+                    cut.entityLastShearTick.put(target.getUUID(), now);
                     float shearDmg = SpatialSeveringPolicy.computeShearDamage(
                         speed, moveDist, crossCount, cut.ownerAtk, cut.zeroEquilibrium);
-                    var dmgSrc = owner != null ? owner.damageSources().indirectMagic(owner, owner) : level.damageSources().magic();
+                    if (cut.hostile) {
+                        shearDmg = Math.min(12.0F, shearDmg * 0.58F);
+                    }
+                    var dmgSrc = owner != null
+                        ? owner.damageSources().indirectMagic(owner, owner)
+                        : level.damageSources().magic();
                     if (target.hurtServer(level, dmgSrc, shearDmg)) {
-                        PlayerWeaponActions.applyExistenceReductionStacks(target, now, 1);
-                        // Momentum severing: cuts arrest rapid hostile charges/dashes
-                        if (speed > 0.35) {
-                            target.setDeltaMovement(target.getDeltaMovement().scale(0.22));
+                        if (!cut.hostile) {
+                            PlayerWeaponActions.applyExistenceReductionStacks(target, now, 1);
+                            if (owner != null) {
+                                NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.SPATIAL_SHEAR,
+                                    0, String.format("%.0f", shearDmg));
+                            }
+                        }
+                        Vec3 vel = target.getDeltaMovement();
+                        if (vel.horizontalDistanceSqr() > 0.09) {
+                            target.setDeltaMovement(vel.scale(0.18));
                             target.hurtMarked = true;
                         }
                         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_CUT,
                             currPos.x, currPos.y, currPos.z, currPos.x, currPos.y, currPos.z,
-                            1.15F, 10, (byte) (crossCount > 0 ? 1 : 0));
+                            1.25F, 11, (byte) (crossCount > 0 ? 1 : 0));
                         level.playSound(null, currPos.x, currPos.y, currPos.z,
-                            ModSounds.VOID_SLASH.get(), SoundSource.PLAYERS, 0.62F, 1.42F + crossCount * 0.12F);
+                            ModSounds.VOID_SLASH.get(), SoundSource.PLAYERS, 0.68F, 1.42F + crossCount * 0.12F);
                     }
                 }
             }
@@ -239,7 +406,6 @@ public final class SpatialSeveringManager {
             }
         }
 
-        // Update tracked positions for nearby entities cleanly
         if (prevMap.size() > 256) {
             prevMap.clear();
         }
@@ -250,28 +416,27 @@ public final class SpatialSeveringManager {
             }
         }
 
-        // 3. Delayed Spatial Snap & Cross-Sever Collapse Detonation!
         if (!expiring.isEmpty()) {
             for (ActiveCut closing : expiring) {
-                resolveSpatialClosure(level, list, closing, now);
+                resolveSpatialClosure(level, list, closing, now, 1.0F);
             }
             list.removeAll(expiring);
             DIRTY.put(dim, Boolean.TRUE);
         }
 
-        // 4. Sync active 3D cut planes to clients
         if (now % 2L == 0L || Boolean.TRUE.equals(DIRTY.remove(dim))) {
             syncToPlayers(level, list);
         }
     }
 
-    private static void resolveSpatialClosure(ServerLevel level, List<ActiveCut> allCuts, ActiveCut closing, long now) {
+    private static void resolveSpatialClosure(ServerLevel level, List<ActiveCut> allCuts, ActiveCut closing,
+                                              long now, float bonusMult) {
         Vec3 mid = closing.midpoint();
         Vec3 dirA = closing.end.subtract(closing.start);
         int intersecting = 0;
         double maxSinAngle = 0.0;
         for (ActiveCut other : allCuts) {
-            if (other == closing) {
+            if (other == closing || other.hostile != closing.hostile) {
                 continue;
             }
             if (cutsIntersect(closing, other)) {
@@ -285,24 +450,31 @@ public final class SpatialSeveringManager {
             }
         }
 
-        Player owner = closing.ownerId != null ? level.getPlayerByUUID(closing.ownerId) : null;
+        Player owner = (!closing.hostile && closing.ownerId != null) ? level.getPlayerByUUID(closing.ownerId) : null;
         var dmgSrc = owner != null ? owner.damageSources().indirectMagic(owner, owner) : level.damageSources().magic();
         AABB box = new AABB(closing.start, closing.end).inflate(SpatialSeveringPolicy.CLOSURE_SQUEEZE_RADIUS);
         List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive);
 
-        boolean crossCollapse = intersecting > 0;
+        boolean crossCollapse = intersecting > 0 || bonusMult > 1.01F;
         if (crossCollapse) {
             NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
                 mid.x, mid.y, mid.z, mid.x, mid.y, mid.z, 1.85F, 16, (byte) 0);
             level.playSound(null, mid.x, mid.y, mid.z,
-                ModSounds.STASIS_THAW_BURST.get(), SoundSource.PLAYERS, 0.82F, 1.28F);
+                ModSounds.STASIS_THAW_BURST.get(), SoundSource.PLAYERS, 0.85F, 1.28F);
         } else {
             NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_ARTIFACT_PULSE,
                 mid.x, mid.y, mid.z, mid.x, mid.y, mid.z, 0.95F, 10, (byte) 0);
         }
 
+        int hitCount = 0;
         for (LivingEntity victim : victims) {
             if (closing.ownerId != null && closing.ownerId.equals(victim.getUUID())) {
+                continue;
+            }
+            if (closing.hostile && !(victim instanceof Player)) {
+                continue;
+            }
+            if (victim instanceof ServerPlayer sp && (sp.isCreative() || sp.isSpectator())) {
                 continue;
             }
             Vec3 vp = victim.position().add(0.0, victim.getBbHeight() * 0.5, 0.0);
@@ -313,12 +485,17 @@ public final class SpatialSeveringManager {
             if (dist > SpatialSeveringPolicy.CLOSURE_SQUEEZE_RADIUS) {
                 continue;
             }
-            float dmg = crossCollapse
+            float dmg = (intersecting > 0
                 ? SpatialSeveringPolicy.computeCrossCollapseDamage(intersecting + 1, maxSinAngle, closing.ownerAtk)
-                : SpatialSeveringPolicy.computeClosureSqueezeDamage(dist, closing.ownerAtk);
+                : SpatialSeveringPolicy.computeClosureSqueezeDamage(dist, closing.ownerAtk)) * bonusMult;
+            if (closing.hostile) {
+                dmg = Math.min(13.0F, dmg * 0.55F);
+            }
             if (dmg > 0.0F && victim.hurtServer(level, dmgSrc, dmg)) {
-                PlayerWeaponActions.applyExistenceReductionStacks(victim, now, crossCollapse ? 2 : 1);
-                // Spatial closure violently pulls target inward toward the collapsing seam!
+                hitCount++;
+                if (!closing.hostile) {
+                    PlayerWeaponActions.applyExistenceReductionStacks(victim, now, crossCollapse ? 2 : 1);
+                }
                 Vec3 pull = mid.subtract(vp);
                 if (pull.lengthSqr() > 0.04) {
                     victim.setDeltaMovement(victim.getDeltaMovement().add(pull.normalize().scale(crossCollapse ? 0.42 : 0.24)));
@@ -326,12 +503,16 @@ public final class SpatialSeveringManager {
                 }
             }
         }
+        if (hitCount > 0 && owner != null && intersecting > 0 && bonusMult <= 1.01F) {
+            NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.CROSS_COLLAPSE,
+                0, "×" + hitCount);
+        }
     }
 
-    private static int countIntersections(List<ActiveCut> list, ActiveCut subject) {
+    private static int countFriendlyIntersections(List<ActiveCut> list, ActiveCut subject) {
         int count = 0;
         for (ActiveCut other : list) {
-            if (other != subject && cutsIntersect(subject, other)) {
+            if (other != subject && other.hostile == subject.hostile && cutsIntersect(subject, other)) {
                 count++;
             }
         }
@@ -365,7 +546,7 @@ public final class SpatialSeveringManager {
                         cut.start.x, cut.start.y, cut.start.z,
                         cut.end.x, cut.end.y, cut.end.z,
                         (float) cut.normal.x, (float) cut.normal.y, (float) cut.normal.z,
-                        cut.halfWidth, ageRatio, cut.frozenInStasis, cut.tier
+                        cut.halfWidth, ageRatio, cut.frozenInStasis, cut.hostile, cut.tier
                     ));
                     if (nearby.size() >= SpatialSeveringPolicy.MAX_SYNCED_CUTS) {
                         break;
@@ -389,27 +570,29 @@ public final class SpatialSeveringManager {
 
     private static final class ActiveCut {
         final UUID ownerId;
+        final boolean hostile;
         final Vec3 start;
         final Vec3 end;
         final Vec3 normal;
         final float halfWidth;
-        final long createdAt;
+        final long createdTick;
         final int durationTicks;
         final float ownerAtk;
         final boolean zeroEquilibrium;
         final byte tier;
-        int elapsedTicks = 0;
-        boolean frozenInStasis = false;
-        final Map<UUID, Long> lastShearTick = new HashMap<>();
+        int elapsedTicks;
+        boolean frozenInStasis;
+        final Map<UUID, Long> entityLastShearTick = new HashMap<>();
 
-        ActiveCut(UUID ownerId, Vec3 start, Vec3 end, Vec3 normal, float halfWidth,
-                  long createdAt, int durationTicks, float ownerAtk, boolean zeroEquilibrium, byte tier) {
+        ActiveCut(UUID ownerId, boolean hostile, Vec3 start, Vec3 end, Vec3 normal, float halfWidth,
+                  long createdTick, int durationTicks, float ownerAtk, boolean zeroEquilibrium, byte tier) {
             this.ownerId = ownerId;
+            this.hostile = hostile;
             this.start = start;
             this.end = end;
             this.normal = normal;
             this.halfWidth = halfWidth;
-            this.createdAt = createdAt;
+            this.createdTick = createdTick;
             this.durationTicks = durationTicks;
             this.ownerAtk = ownerAtk;
             this.zeroEquilibrium = zeroEquilibrium;

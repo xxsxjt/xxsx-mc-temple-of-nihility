@@ -358,6 +358,54 @@ public final class TempleSanctuaryEvents {
         return true;
     }
 
+    /** Allows 3D Spatial Cuts carved through a Boss Arena Resonance Node to shatter it directly! */
+    public static boolean tryShatterArenaNodeNear(ServerLevel level, ServerPlayer player, Vec3 pos, double radius) {
+        Map<UUID, ArenaNode> activeNodes = ARENA_NODES.get(level.dimension());
+        if (activeNodes == null || activeNodes.isEmpty() || pos == null) {
+            return false;
+        }
+        double rSq = radius * radius;
+        UUID matchedBossId = null;
+        ArenaNode matchedNode = null;
+        for (Map.Entry<UUID, ArenaNode> entry : activeNodes.entrySet()) {
+            if (entry.getValue().position.distanceToSqr(pos) <= rSq) {
+                matchedBossId = entry.getKey();
+                matchedNode = entry.getValue();
+                break;
+            }
+        }
+        if (matchedBossId == null || matchedNode == null) {
+            return false;
+        }
+        activeNodes.remove(matchedBossId);
+        Entity bossEntity = level.getEntity(matchedBossId);
+        if (!(bossEntity instanceof NihilityCreature boss) || !boss.isAlive()) {
+            return false;
+        }
+        Vec3 nodePos = matchedNode.position;
+        Vec3 bossCore = boss.position().add(0.0, boss.getBbHeight() * 0.55, 0.0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
+            nodePos.x, nodePos.y, nodePos.z, nodePos.x, nodePos.y, nodePos.z, 1.6F, 16, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_RESOLVE,
+            nodePos.x, nodePos.y, nodePos.z, bossCore.x, bossCore.y, bossCore.z, 0.55F, 18, (byte) 1);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_ZERO_EXECUTE,
+            bossCore.x, bossCore.y, bossCore.z, bossCore.x, bossCore.y + 2.2, bossCore.z, 1.9F, 22, (byte) 0);
+        level.playSound(null, nodePos.x, nodePos.y, nodePos.z,
+            ModSounds.STASIS_THAW_BURST.get(), SoundSource.PLAYERS, 0.95F, 1.18F);
+        level.playSound(null, bossCore.x, bossCore.y, bossCore.z,
+            ModSounds.EXISTENCE_ERASURE_PULSE.get(), SoundSource.HOSTILE, 0.90F, 0.92F);
+        if (boss instanceof NihilityGrandEnvoy grandEnvoy) {
+            grandEnvoy.shatterOneRitualShield();
+        }
+        float damage = TempleSanctuaryPolicy.feedbackDamageForBossTier(boss.getTier());
+        boss.hurtServer(level, player.damageSources().magic(), damage);
+        boss.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, TempleSanctuaryPolicy.ARENA_NODE_STAGGER_TICKS, 1, false, true));
+        VoidPower.add(player, TempleSanctuaryPolicy.ARENA_NODE_VP_REWARD);
+        player.sendOverlayMessage(Component.translatable("message.templenihility.arena_node_shattered",
+            TempleSanctuaryPolicy.ARENA_NODE_VP_REWARD));
+        return true;
+    }
+
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
         PLAYER_CHAINS.remove(id);

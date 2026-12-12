@@ -10,6 +10,7 @@ import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.stasis.SpatialSeveringManager;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
@@ -111,6 +112,7 @@ public class CollapseSigilItem extends Item {
             hitCount++;
         }
 
+        SpatialSeveringManager.forceDetonateOwnerCuts(serverLevel, player, center, BossProgressionPolicy.COLLAPSE_SIGIL_START_RADIUS + 4.5);
         NihilityVisualEffects.saintCollapse(serverLevel, center, BossProgressionPolicy.COLLAPSE_SIGIL_START_RADIUS);
         serverLevel.playSound(null, center.x, center.y, center.z,
             ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 1.0F, overdraft ? 0.82F : 0.98F);

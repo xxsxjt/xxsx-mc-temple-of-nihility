@@ -22,6 +22,7 @@ public record SpatialCutSyncPayload(List<CutEntry> cuts) implements CustomPacket
         float halfWidth,
         float ageRatio,
         boolean frozenInStasis,
+        boolean hostile,
         byte tier
     ) {
     }
@@ -47,6 +48,7 @@ public record SpatialCutSyncPayload(List<CutEntry> cuts) implements CustomPacket
                 buf.writeFloat(e.halfWidth);
                 buf.writeFloat(e.ageRatio);
                 buf.writeBoolean(e.frozenInStasis);
+                buf.writeBoolean(e.hostile);
                 buf.writeByte(e.tier);
             }
         },
@@ -58,7 +60,8 @@ public record SpatialCutSyncPayload(List<CutEntry> cuts) implements CustomPacket
                     buf.readDouble(), buf.readDouble(), buf.readDouble(),
                     buf.readDouble(), buf.readDouble(), buf.readDouble(),
                     buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                    buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readByte()
+                    buf.readFloat(), buf.readFloat(), buf.readBoolean(),
+                    buf.readBoolean(), buf.readByte()
                 ));
             }
             return new SpatialCutSyncPayload(List.copyOf(list));

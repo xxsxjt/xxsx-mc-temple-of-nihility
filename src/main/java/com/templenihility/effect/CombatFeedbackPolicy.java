@@ -38,7 +38,11 @@ public final class CombatFeedbackPolicy {
         ZERO_EQUILIBRIUM(20, 0xFFE2E8F0, 30, false, "归零平衡", "hud.templenihility.feedback.zero_equilibrium"),
         STRIPPING_COMPLETE(21, 0xFFF8FAFC, 52, true, "仪轨归零", "hud.templenihility.feedback.stripping_complete"),
         SPATIAL_COLLAPSE(22, 0xFFF8FAFC, 56, true, "空间坍缩", "hud.templenihility.feedback.spatial_collapse"),
-        RELIC_BARRIER(23, 0xFFE2E8F0, 34, false, "折射屏障", "hud.templenihility.feedback.relic_barrier");
+        RELIC_BARRIER(23, 0xFFE2E8F0, 34, false, "折射屏障", "hud.templenihility.feedback.relic_barrier"),
+        SPATIAL_SHEAR(24, 0xFFF8FAFC, 26, false, "空间剪切", "hud.templenihility.feedback.spatial_shear"),
+        CROSS_COLLAPSE(25, 0xFFFFFFFF, 38, true, "交叉坍缩", "hud.templenihility.feedback.cross_collapse"),
+        EXISTENTIAL_COLLAPSE(26, 0xFFFFFFFF, 40, true, "存在坍缩", "hud.templenihility.feedback.existential_collapse"),
+        SPATIAL_PARRY(27, 0xFFFFFFFF, 36, true, "裂隙对斩", "hud.templenihility.feedback.spatial_parry");
 
         public final int id;
         public final int accentArgb;

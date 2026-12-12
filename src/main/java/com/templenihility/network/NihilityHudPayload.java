@@ -15,7 +15,10 @@ public record NihilityHudPayload(
     int wardCooldownTicks,
     int overdriveTicks,
     int soulShieldTenths,
-    int rewindTicks
+    int rewindTicks,
+    int activeSpatialCuts,
+    boolean hasCrossCut,
+    int targetExistenceStacks
 ) implements CustomPacketPayload {
     public static final Type<NihilityHudPayload> TYPE = new Type<>(
         Identifier.fromNamespaceAndPath(TempleNihilityMod.MOD_ID, "nihility_hud"));
@@ -31,6 +34,9 @@ public record NihilityHudPayload(
             buf.writeVarInt(value.overdriveTicks);
             buf.writeVarInt(value.soulShieldTenths);
             buf.writeVarInt(value.rewindTicks);
+            buf.writeVarInt(value.activeSpatialCuts);
+            buf.writeBoolean(value.hasCrossCut);
+            buf.writeVarInt(value.targetExistenceStacks);
         },
         buf -> new NihilityHudPayload(
             buf.readVarInt(),
@@ -41,6 +47,9 @@ public record NihilityHudPayload(
             buf.readVarInt(),
             buf.readVarInt(),
             buf.readVarInt(),
+            buf.readVarInt(),
+            buf.readVarInt(),
+            buf.readBoolean(),
             buf.readVarInt()
         )
     );
