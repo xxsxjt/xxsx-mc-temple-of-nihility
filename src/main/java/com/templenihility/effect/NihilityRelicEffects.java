@@ -7,6 +7,7 @@ import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModBlocks;
 import com.templenihility.init.ModEffects;
 import com.templenihility.item.NihilityZeroingSealItem;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -163,12 +164,24 @@ public final class NihilityRelicEffects {
         }
     }
 
-    public static void createRift(Player player) {
+    public static Vec3 createRift(Player player) {
+        Vec3 center = player.getEyePosition().add(player.getLookAngle().normalize().scale(6.5));
         if (!(player.level() instanceof ServerLevel level)) {
-            return;
+            return center;
         }
-        Vec3 center = player.getEyePosition().add(player.getLookAngle().normalize().scale(7.0));
         RIFT_FIELDS.put(player.getUUID(), new RiftField(level, center, player.getUUID()));
+        // Carve a persistent vertical 3D Spatial Cut right through the snare center so dragged targets get sheared!
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 side = look.cross(new Vec3(0.0, 1.0, 0.0));
+        if (side.lengthSqr() < 1.0E-4) {
+            side = new Vec3(1.0, 0.0, 0.0);
+        } else {
+            side = side.normalize();
+        }
+        Vec3 cutStart = center.add(0.0, -1.5, 0.0);
+        Vec3 cutEnd = center.add(0.0, 1.7, 0.0);
+        SpatialSeveringManager.spawnSpatialCut(level, player, cutStart, cutEnd, side, 1.05F, 120, 0);
+        return center;
     }
 
     public static void activateDrum(Player player, int durationTicks) {

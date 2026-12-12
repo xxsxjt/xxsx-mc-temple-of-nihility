@@ -1,5 +1,7 @@
 package com.templenihility.item;
 
+import com.templenihility.network.LineVfxPayload;
+import com.templenihility.network.NihilityNetwork;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -33,6 +35,9 @@ public class AshenSword extends Item {
         if (vulnerable && attacker instanceof Player player && target.level() instanceof ServerLevel serverLevel) {
             target.invulnerableTime = 0;
             target.hurtServer(serverLevel, player.damageSources().magic(), 2.5F);
+            double cy = target.getY() + target.getBbHeight() * 0.55;
+            NihilityNetwork.broadcastLineVfx(serverLevel, LineVfxPayload.KIND_ZERO_EXECUTE,
+                target.getX(), cy, target.getZ(), target.getX(), cy, target.getZ(), 0.72F, 9, (byte) 0);
         }
     }
 
@@ -40,6 +45,6 @@ public class AshenSword extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable("tooltip.templenihility.tier_1_badge").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.translatable("tooltip.templenihility.ashen_sword_desc").withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.accept(Component.translatable("tooltip.templenihility.ashen_sword_desc").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -9,6 +9,7 @@ import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.init.ModParticles;
 import com.templenihility.network.NihilityNetwork;
 import com.templenihility.stasis.VoidStasisManager;
+import com.templenihility.stasis.VoidStasisPolicy;
 import com.templenihility.world.NihilityVisualEffects;
 import net.minecraft.server.level.ServerLevel;
 import java.util.function.Consumer;
@@ -282,10 +283,9 @@ public class NihilityEffectItem extends Item {
         RIFT_SNARE(20 * 8, "message.templenihility.nihility_rift_snare", UseCost.DAMAGE_ONE) {
             @Override
             int apply(Player player) {
-                NihilityRelicEffects.createRift(player);
+                Vec3 center = NihilityRelicEffects.createRift(player);
                 if (player.level() instanceof ServerLevel serverLevel) {
-                    Vec3 anchor = player.position().add(player.getLookAngle().scale(4.0)).add(0.0, 0.8, 0.0);
-                    VoidStasisManager.addTimedZone(serverLevel, anchor, 4.5, 50, SpatialDistortionPolicy.KIND_LENS);
+                    VoidStasisManager.addTimedZone(serverLevel, center, 4.8, 120, SpatialDistortionPolicy.KIND_LENS, player.getUUID(), VoidStasisPolicy.defaultDomainTierForKind(SpatialDistortionPolicy.KIND_LENS, false));
                 }
                 NihilityVisualEffects.itemUse(player, NihilityVisualEffects.Burst.RIFT);
                 return 1;

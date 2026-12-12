@@ -759,6 +759,15 @@ public class NihilitySaint extends NihilityCreature {
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1, false, false));
             }
         }
+        // Leave a long hostile Spatial Cut fissure down the Erasure Line corridor for live zoning & Spatial Parry!
+        Vec3 fissureStart = lockedActionOrigin.add(0.0, 1.05, 0.0);
+        Vec3 fissureEnd = fissureStart.add(lockedActionDirection.scale(10.0));
+        Vec3 fissureNormal = new Vec3(-lockedActionDirection.z, 0.0, lockedActionDirection.x);
+        if (fissureNormal.lengthSqr() < 1.0E-5) {
+            fissureNormal = new Vec3(0.0, 1.0, 0.0);
+        }
+        SpatialSeveringManager.spawnHostileSpatialCut(
+            level, this, fissureStart, fissureEnd, fissureNormal.normalize(), 1.05F, 60);
         NihilityVisualEffects.saintErasureLineResolve(
             this, lockedActionOrigin, lockedActionDirection, anyHit);
     }

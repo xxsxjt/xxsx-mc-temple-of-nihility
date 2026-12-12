@@ -42,6 +42,6 @@ public class AshenPickaxe extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         tooltip.accept(Component.translatable("tooltip.templenihility.tier_1_badge").withStyle(ChatFormatting.GRAY));
-        tooltip.accept(Component.translatable("tooltip.templenihility.ashen_pickaxe_desc").withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.accept(Component.translatable("tooltip.templenihility.ashen_pickaxe_desc").withStyle(ChatFormatting.GRAY));
     }
 }

@@ -9,6 +9,7 @@ import com.templenihility.action.CreatureProjectileDefensePolicy;
 import com.templenihility.init.ModParticles;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.stasis.VoidStasisPolicy;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.EnumSet;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -213,6 +214,19 @@ public class NihilityEnvoy extends NihilityCreature {
         hurtMarked = true;
 
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DAGGER_BACKSTAB, target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(), dest.x, dest.y + 1.0, dest.z, 1.35F, 14, (byte) 0);
+        // Carve a short-lived hostile 3D Spatial Cut along the Rift Backstab path (parryable via Cut-vs-Cut Spatial Parry!)
+        Vec3 cutA = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
+        Vec3 cutB = dest.add(0.0, 1.0, 0.0);
+        Vec3 cutDir = cutB.subtract(cutA);
+        if (cutDir.lengthSqr() < 1.0) {
+            cutB = cutA.add(behindDir.scale(2.6)).add(0.0, 0.6, 0.0);
+            cutDir = cutB.subtract(cutA);
+        }
+        Vec3 cutNormal = cutDir.cross(new Vec3(0.0, 1.0, 0.0));
+        if (cutNormal.lengthSqr() < 1.0E-5) {
+            cutNormal = new Vec3(0.0, 1.0, 0.0);
+        }
+        SpatialSeveringManager.spawnHostileSpatialCut(level, this, cutA, cutB, cutNormal.normalize(), 0.90F, 44);
         level.playSound(null, dest.x, dest.y, dest.z,
             ModSounds.DAGGER_PHASE_BLINK.get(), SoundSource.HOSTILE, 0.95F, 1.3F);
         level.playSound(null, target.getX(), target.getY(), target.getZ(),

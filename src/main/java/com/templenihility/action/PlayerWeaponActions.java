@@ -1,5 +1,7 @@
 package com.templenihility.action;
 
+import com.templenihility.entity.NihilityGrandEnvoy;
+
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.effect.RelicBuildPolicy;
@@ -361,6 +363,9 @@ public final class PlayerWeaponActions {
             event.setAmount(event.getAmount() + collapseBonus);
             if (target.getAbsorptionAmount() > 0.0F) {
                 target.setAbsorptionAmount(Math.max(0.0F, target.getAbsorptionAmount() - 12.0F));
+            }
+            if (target instanceof NihilityGrandEnvoy grand) {
+                grand.shatterOneRitualShield();
             }
             target.getPersistentData().putInt(EXISTENCE_STACKS, 1);
             target.getPersistentData().putLong(EXISTENCE_UNTIL, gameTime + 120L);
