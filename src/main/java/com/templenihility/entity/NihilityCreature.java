@@ -505,14 +505,14 @@ public abstract class NihilityCreature extends PathfinderMob {
     protected SoundEvent getAmbientSound() {
         return switch (getTier()) {
             case 1, 2, 3 -> SoundEvents.AMETHYST_BLOCK_CHIME;
-            case 4 -> SoundEvents.BEACON_AMBIENT;
-            default -> SoundEvents.ENDERMAN_AMBIENT;
+            case 4 -> ModSounds.PRISM_PULSE.get();
+            default -> ModSounds.SANCTUARY_CHIME.get();
         };
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return getTier() <= 2 ? SoundEvents.AMETHYST_BLOCK_HIT : SoundEvents.RESPAWN_ANCHOR_DEPLETE.value();
+        return getTier() <= 2 ? SoundEvents.AMETHYST_BLOCK_HIT : ModSounds.EXISTENCE_ERASURE_PULSE.get();
     }
 
     @Override

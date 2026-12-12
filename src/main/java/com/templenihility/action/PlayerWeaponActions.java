@@ -1,6 +1,11 @@
 package com.templenihility.action;
 
+import com.templenihility.init.ModSounds;
+import com.templenihility.network.LineVfxPayload;
+import net.minecraft.sounds.SoundSource;
+
 import com.templenihility.entity.NihilityGrandEnvoy;
+import com.templenihility.entity.VoidSpellEntity;
 
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.effect.NihilityRelicEffects;
@@ -749,6 +754,18 @@ public final class PlayerWeaponActions {
                     VoidPower.add(player, 4);
                     action.zeroSlashProcessed++;
                 }
+                continue;
+            }
+            if (entity instanceof VoidSpellEntity spell && spell.isSeverableSpellProjectile()) {
+                action.hitEntityIds.add(spell.getId());
+                Vec3 sp = spell.position();
+                spell.discard();
+                VoidPower.add(player, 4);
+                action.zeroSlashProcessed++;
+                NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DEFLECT_PLANE,
+                    sp.x, sp.y, sp.z, sp.x + fwd.x, sp.y + fwd.y, sp.z + fwd.z, 0.90F, 10, (byte) 1);
+                level.playSound(null, sp.x, sp.y, sp.z,
+                    ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.82F, 1.35F);
                 continue;
             }
 

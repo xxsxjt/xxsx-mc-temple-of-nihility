@@ -127,7 +127,7 @@ public final class NihilityVisualEffects {
         float radius = saint ? 4.4F : 3.2F;
         lineVfx(level, LineVfxPayload.KIND_SUMMON_RITUAL, center, center.add(0.0, height, 0.0),
             radius, saint ? 36 : 28, (byte) (saint ? 1 : 0));
-        sound(level, BlockPos.containing(center), SoundEvents.BEACON_ACTIVATE, 0.95F, saint ? 0.65F : 0.88F);
+        sound(level, BlockPos.containing(center), ModSounds.BOSS_DOMAIN_SHIFT.get(), 0.95F, saint ? 0.65F : 0.88F);
         sound(level, BlockPos.containing(center), ModSounds.STASIS_DEFLECT_PING.get(), 0.90F, saint ? 0.72F : 1.08F);
     }
 
@@ -189,7 +189,7 @@ public final class NihilityVisualEffects {
     public static void zeroExecuteBurst(ServerLevel level, LivingEntity target) {
         Vec3 c = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0);
         lineVfx(level, LineVfxPayload.KIND_ZERO_EXECUTE, c, c, (float) Math.max(1.15, target.getBbHeight() * 0.75), 16, (byte) 0);
-        sound(level, target.blockPosition(), SoundEvents.WITHER_BREAK_BLOCK, 0.48F, 1.55F);
+        sound(level, target.blockPosition(), ModSounds.AXE_SHATTER_IMPACT.get(), 0.48F, 1.55F);
         sound(level, target.blockPosition(), ModSounds.STASIS_DEFLECT_PING.get(), 0.85F, 0.72F);
     }
 
@@ -202,7 +202,7 @@ public final class NihilityVisualEffects {
         lineVfx(level, LineVfxPayload.KIND_GREATSWORD_CLEAVE, center, tip, (float) halfWidth, 16, (byte) wave);
         lineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING, center, center, (float) (1.45 + wave * 0.45), 12, (byte) 0);
         sound(level, BlockPos.containing(center),
-            SoundEvents.GENERIC_EXPLODE.value(), 0.48F + wave * 0.08F, 0.82F - wave * 0.08F);
+            ModSounds.VOID_COLLAPSE.get(), 0.48F + wave * 0.08F, 0.82F - wave * 0.08F);
     }
 
     public static void itemUse(Player player, Burst burst) {
@@ -229,7 +229,7 @@ public final class NihilityVisualEffects {
             case BARRIER -> {
                 lineVfx(level, LineVfxPayload.KIND_ARTIFACT_PULSE, center, center, 1.35F, 16, (byte) 1);
                 lineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING, player.position().add(0, 0.14, 0), center, 1.45F, 14, (byte) 0);
-                sound(level, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, 0.75F, 1.05F);
+                sound(level, player.blockPosition(), ModSounds.RITUAL_RESONANCE.get(), 0.75F, 1.05F);
             }
             case PHASE -> {
                 lineVfx(level, LineVfxPayload.KIND_DAGGER_DASH, center.subtract(look.scale(1.4)), center.add(look.scale(2.2)), 0.45F, 11, (byte) 1);
@@ -255,7 +255,7 @@ public final class NihilityVisualEffects {
             }
             case STASIS -> {
                 lineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING, center, center, 2.2F, 16, (byte) 1);
-                sound(level, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, 0.55F, 0.65F);
+                sound(level, player.blockPosition(), ModSounds.RITUAL_RESONANCE.get(), 0.55F, 0.65F);
             }
             case RIFT -> {
                 lineVfx(level, LineVfxPayload.KIND_RIFT_SLASH, center, center.add(look.scale(2.8)), 2.2F, 12, (byte) 0);
@@ -263,7 +263,7 @@ public final class NihilityVisualEffects {
             }
             case VOID_BEACON -> {
                 lineVfx(level, LineVfxPayload.KIND_SUMMON_RITUAL, player.position(), player.position().add(0, 4.0, 0), 2.6F, 20, (byte) 0);
-                sound(level, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.45F);
+                sound(level, player.blockPosition(), ModSounds.RITUAL_RESONANCE.get(), 0.8F, 1.45F);
             }
             case CHAOS -> {
                 lineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE, center, center, 1.8F, 14, (byte) 0);
@@ -399,7 +399,7 @@ public final class NihilityVisualEffects {
         if (!(saint.level() instanceof ServerLevel level)) return;
         Vec3 c = Vec3.atBottomCenterOf(origin);
         lineVfx(level, LineVfxPayload.KIND_SUMMON_RITUAL, c, c.add(0, 8.5, 0), 5.2F, 36, (byte) 1);
-        sound(level, origin, SoundEvents.BEACON_ACTIVATE, 1.0F, 0.62F);
+        sound(level, origin, ModSounds.BOSS_DOMAIN_SHIFT.get(), 1.0F, 0.62F);
     }
 
     public static void saintChallengeDeclarationPulse(NihilityCreature saint) {
@@ -432,7 +432,7 @@ public final class NihilityVisualEffects {
         if (!(saint.level() instanceof ServerLevel level)) return;
         Vec3 end = origin.add(direction.normalize().scale(anyHit ? 24.0 : 20.0));
         lineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_RESOLVE, origin, end, 1.35F, 18, (byte) 1);
-        sound(level, BlockPos.containing(origin), SoundEvents.WITHER_SHOOT, 0.9F, 0.62F);
+        sound(level, BlockPos.containing(origin), ModSounds.BOSS_BEAM_FIRE.get(), 0.9F, 0.62F);
         sound(level, BlockPos.containing(origin), SoundEvents.AMETHYST_BLOCK_BREAK, 1.0F, 0.55F);
     }
 
@@ -450,7 +450,7 @@ public final class NihilityVisualEffects {
         for (Vec3 c : centers) {
             if (c != null) {
                 lineVfx(level, LineVfxPayload.KIND_ZERO_EXECUTE, c.add(0, 1.2, 0), c, 2.4F, 18, (byte) 0);
-                sound(level, BlockPos.containing(c), SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 0.72F, 0.72F);
+                sound(level, BlockPos.containing(c), ModSounds.EXISTENCE_ERASURE_PULSE.get(), 0.72F, 0.72F);
             }
         }
     }
@@ -473,7 +473,7 @@ public final class NihilityVisualEffects {
         if (!(saint.level() instanceof ServerLevel level)) return;
         lineVfx(level, LineVfxPayload.KIND_BOSS_BEAM_RESOLVE, center.add(0, 14.0, 0), center, 3.2F, 26, (byte) 1);
         lineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE, center.add(0, 1.0, 0), center, 6.2F, 24, (byte) 1);
-        sound(level, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 0.55F);
+        sound(level, BlockPos.containing(center), ModSounds.VOID_COLLAPSE.get(), 1.0F, 0.55F);
         sound(level, BlockPos.containing(center), ModSounds.EXISTENCE_ERASURE_PULSE.get(), 0.95F, 0.58F);
     }
 
@@ -486,7 +486,7 @@ public final class NihilityVisualEffects {
         if (!(envoy.level() instanceof ServerLevel level)) return;
         Vec3 c = Vec3.atBottomCenterOf(origin);
         lineVfx(level, LineVfxPayload.KIND_SUMMON_RITUAL, c, c.add(0, 6.0, 0), 4.6F, 28, (byte) 0);
-        sound(level, origin, SoundEvents.BEACON_POWER_SELECT, 0.95F, 0.72F);
+        sound(level, origin, ModSounds.RITUAL_RESONANCE.get(), 0.95F, 0.72F);
     }
 
     public static void grandEnvoyDomainPulse(ServerLevel level, Vec3 center, double radius) {
@@ -569,7 +569,7 @@ public final class NihilityVisualEffects {
     public static void vaultUpgrade(ServerLevel level, BlockPos pos) {
         Vec3 c = Vec3.atCenterOf(pos);
         lineVfx(level, LineVfxPayload.KIND_SUMMON_RITUAL, c.add(0, -0.4, 0), c.add(0, 1.8, 0), 1.25F, 18, (byte) 0);
-        sound(level, pos, SoundEvents.BEACON_POWER_SELECT, 0.65F, 1.35F);
+        sound(level, pos, ModSounds.RITUAL_RESONANCE.get(), 0.65F, 1.35F);
     }
 
     public static void barrierPulse(Player player, int charges) {
@@ -652,7 +652,7 @@ public final class NihilityVisualEffects {
     public static void abyssSlamWave(ServerLevel level, Player player) {
         Vec3 c = player.position().add(0, 0.16, 0);
         lineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE, c, c, 4.4F, 18, (byte) 0);
-        sound(level, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), 0.72F, 0.75F);
+        sound(level, player.blockPosition(), ModSounds.VOID_COLLAPSE.get(), 0.72F, 0.75F);
     }
 
     public static void sentinelDeflectBurst(ServerLevel level, Vec3 hitLoc) {

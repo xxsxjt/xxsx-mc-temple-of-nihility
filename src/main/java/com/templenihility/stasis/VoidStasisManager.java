@@ -506,10 +506,12 @@ public final class VoidStasisManager {
                 continue;
             }
             Entity entity = level.getEntity(entry.getKey());
-            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) {
+            boolean isProj = entity instanceof Projectile;
+            boolean isSpell = entity instanceof VoidSpellEntity spell && spell.isSeverableSpellProjectile();
+            if ((!isProj && !isSpell) || !entity.isAlive()) {
                 continue;
             }
-            Vec3 toProj = projectile.position().subtract(eye);
+            Vec3 toProj = entity.position().subtract(eye);
             double distSq = toProj.lengthSqr();
             if (distSq > maxDistSq) {
                 continue;
@@ -526,12 +528,16 @@ public final class VoidStasisManager {
             float newPitch = (float) (Math.atan2(newVel[1], Math.max(1e-5, horiz)) * (180.0 / Math.PI));
             rec.savedYRot = VoidStasisPolicy.sanitizeFrozenRotation(newYaw);
             rec.savedXRot = VoidStasisPolicy.sanitizeFrozenRotation(newPitch);
-            projectile.setOwner(player);
-            projectile.setYRot(rec.savedYRot);
-            projectile.setXRot(rec.savedXRot);
-            projectile.yRotO = rec.savedYRot;
-            projectile.xRotO = rec.savedXRot;
-            NihilityVisualEffects.stasisProjectileDeflect(level, projectile.position(), look);
+            if (entity instanceof Projectile projectile) {
+                projectile.setOwner(player);
+            } else if (entity instanceof VoidSpellEntity spell) {
+                spell.markPlayerDeflected(player);
+            }
+            entity.setYRot(rec.savedYRot);
+            entity.setXRot(rec.savedXRot);
+            entity.yRotO = rec.savedYRot;
+            entity.xRotO = rec.savedXRot;
+            NihilityVisualEffects.stasisProjectileDeflect(level, entity.position(), look);
             deflected++;
         }
         if (deflected > 0) {

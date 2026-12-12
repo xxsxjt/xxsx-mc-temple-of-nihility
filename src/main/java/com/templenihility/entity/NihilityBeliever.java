@@ -216,7 +216,7 @@ public class NihilityBeliever extends NihilityCreature {
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
             getX(), getY() + 0.85, getZ(), getX(), getY() + 0.85, getZ(), 2.8F, 14, (byte) 0);
         level.playSound(null, getX(), getY(), getZ(),
-            SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 0.85F, 1.35F);
+            ModSounds.EXISTENCE_ERASURE_PULSE.get(), SoundSource.HOSTILE, 0.85F, 1.35F);
     }
 
     private static final class BelieverCasterGoal extends Goal {
