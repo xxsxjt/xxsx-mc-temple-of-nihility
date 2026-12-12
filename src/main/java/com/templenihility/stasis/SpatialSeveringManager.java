@@ -1,5 +1,8 @@
 package com.templenihility.stasis;
 
+import com.templenihility.entity.NihilityGrandEnvoy;
+import com.templenihility.entity.VoidSpellEntity;
+
 import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.compat.CuriosCompat;
 import com.templenihility.effect.CombatFeedbackPolicy;
@@ -330,6 +333,30 @@ public final class SpatialSeveringManager {
                         }
                     }
                 }
+                List<VoidSpellEntity> spellProjectiles = level.getEntitiesOfClass(VoidSpellEntity.class, cutBox,
+                    s -> s.isAlive() && s.isSeverableSpellProjectile());
+                for (VoidSpellEntity spell : spellProjectiles) {
+                    Vec3 sp = spell.position();
+                    double distSq = SpatialSeveringPolicy.pointToSegmentDistanceSq(
+                        sp.x, sp.y, sp.z,
+                        cut.start.x, cut.start.y, cut.start.z,
+                        cut.end.x, cut.end.y, cut.end.z);
+                    double signed = Math.abs(SpatialSeveringPolicy.signedPlaneDistance(
+                        sp.x, sp.y, sp.z, mid.x, mid.y, mid.z, cut.normal.x, cut.normal.y, cut.normal.z));
+                    if (distSq <= (cut.halfWidth + 0.65) * (cut.halfWidth + 0.65) && signed <= 0.95) {
+                        spell.discard();
+                        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_DEFLECT_PLANE,
+                            sp.x, sp.y, sp.z, sp.x + cut.normal.x, sp.y + cut.normal.y, sp.z + cut.normal.z,
+                            0.85F, 10, (byte) 1);
+                        level.playSound(null, sp.x, sp.y, sp.z,
+                            ModSounds.STASIS_DEFLECT_PING.get(), SoundSource.PLAYERS, 0.78F, 1.38F);
+                        if (owner != null) {
+                            VoidPower.add(owner, SpatialSeveringPolicy.PROJECTILE_SEVER_VP_REFUND);
+                            NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.SPATIAL_SHEAR,
+                                SpatialSeveringPolicy.PROJECTILE_SEVER_VP_REFUND, "");
+                        }
+                    }
+                }
             }
 
             // 2. Plane-crossing & drag-through spatial shear damage
@@ -493,6 +520,9 @@ public final class SpatialSeveringManager {
             }
             if (dmg > 0.0F && victim.hurtServer(level, dmgSrc, dmg)) {
                 hitCount++;
+                if (crossCollapse && !closing.hostile && victim instanceof NihilityGrandEnvoy grand) {
+                    grand.shatterOneRitualShield();
+                }
                 if (!closing.hostile) {
                     PlayerWeaponActions.applyExistenceReductionStacks(victim, now, crossCollapse ? 2 : 1);
                 }

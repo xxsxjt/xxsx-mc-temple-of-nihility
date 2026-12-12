@@ -7,6 +7,7 @@ import com.templenihility.compat.CuriosCompat;
 import com.templenihility.effect.VoidPhaseEvents;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.entity.NihilityCreature;
+import com.templenihility.entity.VoidSpellEntity;
 import com.templenihility.init.ModItems;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
@@ -347,13 +348,17 @@ public final class VoidStasisManager {
                     continue;
                 }
 
-                // Projectiles, FallingBlocks, PrimedTnt, and ItemEntities always freeze in all stasis/order/erasure domains
+                // Projectiles, severable Guardian/Boss spells, FallingBlocks, PrimedTnt, and ItemEntities freeze in domains
+                boolean isSeverableSpell = entity instanceof VoidSpellEntity spell && spell.isSeverableSpellProjectile();
                 boolean isNonLivingFrozen = entity instanceof Projectile
+                    || isSeverableSpell
                     || entity instanceof FallingBlockEntity
                     || entity instanceof PrimedTnt
                     || entity instanceof ItemEntity;
-                if (domainType == DomainType.ORDER_VISCOSITY && entity instanceof Projectile proj
-                    && (zone.ownerId == null || proj.getOwner() == null || !zone.ownerId.equals(proj.getOwner().getUUID()))) {
+                if (domainType == DomainType.ORDER_VISCOSITY && (entity instanceof Projectile || isSeverableSpell)
+                    && (!(entity instanceof Projectile pOwnerCheck)
+                        || zone.ownerId == null || pOwnerCheck.getOwner() == null || !zone.ownerId.equals(pOwnerCheck.getOwner().getUUID()))) {
+                    Entity proj = entity;
                     Vec3 radial = proj.position().subtract(zone.center);
                     double rDist = radial.length();
                     if (rDist >= zone.radius * 0.84 && !SpatialSeveringManager.hasActiveCutNear(level, proj.position(), 2.2)) {

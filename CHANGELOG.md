@@ -4,6 +4,19 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.17] - 2026-12-12
+
+### Critical Live Gameplay & Consistency Fixes
+- **Boss & Guardian Spell Severing / Stasis Freeze (`VoidSpellEntity`)**: Fixed a major gap where `SpatialSeveringManager` and `VoidStasisManager` only matched vanilla `Projectile` subclasses, completely ignoring modded `VoidSpellEntity` projectiles. Player 3D Spatial Cuts now physically slice T5 Saint Wing Feathers and T4 Grand Envoy Crystal Bolts out of midair (`+3` Existence Scale + `SPATIAL_SHEAR` feedback), while `TIME_STASIS` and `ORDER_VISCOSITY` domains genuinely freeze and rebound them without desyncing tethered boss armaments.
+- **Rift Snare Coordinate & Duration Desync Fixed + Spatial Cut Synergy**: Fixed `RIFT_SNARE` rendering its visual sphere at `4.0m / 50t` while the actual pulling `RiftField` spawned at `7.0m / 120t`. Both now lock to the exact same `6.5m / 120t` anchor and carve a persistent central vertical 3D Spatial Cut so dragged enemies are physically sheared across the cut.
+- **T3–T5 Spatial Cut & Shield Counterplay**:
+  - **T3 Nihility Envoy**: `performRiftBackstab` now carves a 44-tick hostile 3D Spatial Cut along its blink path, introducing **Cut-vs-Cut Spatial Parry** naturally in mid-game before T5 Saint.
+  - **T4 Grand Envoy**: Triggering **Cross-Sever Collapse** or **4-Stack Existential Collapse** on a shielded Grand Envoy directly shatters 1 Ritual Shield charge.
+  - **T5 Nihility Saint**: **Erasure Line** now leaves a `10m / 60t` hostile 3D Spatial Cut fissure down its beam corridor for active zoning and immediate Spatial Parry counterplay.
+- **Tier 1 Weapon Onboarding (`AshenSword` / `AshenAxe`)**: Added real `2s` Armor Shatter (`-40%` armor) on `AshenAxe` vs armored targets and crisp achromatic `KIND_ZERO_EXECUTE` / `KIND_AXE_SHATTER` micro-VFX on both Tier 1 weapons.
+- **Pure-Nihility Achromatic Tooltip Purge & Global Regression Guard**: Eliminated all 14 remaining `ChatFormatting.DARK_AQUA` / `AQUA` tooltip color leaks across items, functional blocks, Waystones, and JEI info panels, and expanded `AchromaticHygieneTest` to forbid `DARK_AQUA` and `AQUA` globally across `src/main/java/com/templenihility`.
+- **In-Game Guidebook (`《虚无圣典》`) Synchronized & Expanded**: Fixed outdated `beta.14` Existence Scale numbers on Page 22 and added Pages 28–29 covering Spatial Severing, 4-Stack Existential Collapse, Forced Detonation, Cut-vs-Cut Spatial Parry, Grand Envoy Shield Shattering, and the 4 Domain Laws (825 bilingual lang keys, 100% parity).
+
 ## [0.5.0-beta.16] - 2026-12-12
 
 ### Critical Live Bug Fixes

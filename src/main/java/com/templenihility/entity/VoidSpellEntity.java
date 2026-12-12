@@ -242,6 +242,12 @@ public class VoidSpellEntity extends Entity {
         return SpellKind.byId(entityData.get(DATA_KIND));
     }
 
+    /** True for free-flying hostile spell projectiles that Spatial Cuts & Stasis Domains can sever/freeze cleanly. */
+    public boolean isSeverableSpellProjectile() {
+        SpellKind kind = getSpellKind();
+        return kind == SpellKind.WING_FEATHER || kind == SpellKind.CRYSTAL_BOLT;
+    }
+
     public void setSpellKind(SpellKind kind) {
         entityData.set(DATA_KIND, (byte) kind.ordinal());
     }
