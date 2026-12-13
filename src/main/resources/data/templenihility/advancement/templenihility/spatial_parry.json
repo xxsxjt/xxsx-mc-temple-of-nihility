@@ -1,0 +1,23 @@
+{
+  "parent": "templenihility:templenihility/rift_adept",
+  "display": {
+    "icon": {
+      "id": "templenihility:rift_blade"
+    },
+    "title": {
+      "translate": "advancement.templenihility.spatial_parry.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.spatial_parry.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "trigger_spatial_parry": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 120
+  }
+}

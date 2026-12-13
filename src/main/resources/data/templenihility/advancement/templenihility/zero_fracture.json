@@ -1,0 +1,23 @@
+{
+  "parent": "templenihility:templenihility/stasis_field",
+  "display": {
+    "icon": {
+      "id": "templenihility:stasis_lens"
+    },
+    "title": {
+      "translate": "advancement.templenihility.zero_fracture.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.zero_fracture.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "trigger_zero_fracture": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 150
+  }
+}

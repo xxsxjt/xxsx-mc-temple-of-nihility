@@ -1,0 +1,23 @@
+{
+  "parent": "templenihility:templenihility/nihility_regalia",
+  "display": {
+    "icon": {
+      "id": "templenihility:nihility_sword"
+    },
+    "title": {
+      "translate": "advancement.templenihility.existential_collapse.title"
+    },
+    "description": {
+      "translate": "advancement.templenihility.existential_collapse.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "trigger_existential_collapse": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

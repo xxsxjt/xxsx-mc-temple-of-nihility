@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '0.5.0-beta.18'
+version = '0.5.0-beta.19'
 group = 'com.templenihility'
 base.archivesName = 'temple-of-nihility-neoforge-26.1.2'
 
@@ -350,7 +350,7 @@ def verifyAdvancementDefinitions = tasks.register('verifyAdvancementDefinitions'
         'build_altar', 'refine_crystal', 'inscribe_rune', 'void_vault_network',
         'forge_nihility_core', 'stillstone_initiate', 'rift_adept', 'nihility_regalia',
         'defeat_grand_envoy', 'vanquish_saint', 'abyssal_catalyst',
-        'stasis_field', 'zero_pendulum', 'stripping_ritual'
+        'stasis_field', 'zero_pendulum', 'stripping_ritual', 'spatial_parry', 'existential_collapse', 'zero_fracture'
     ]
     def advancementDirectory = file('src/main/resources/data/templenihility/advancement/templenihility')
     def advancementFiles = advancementIds.collect { id -> new File(advancementDirectory, "${id}.json") }

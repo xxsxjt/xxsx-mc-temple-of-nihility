@@ -4,6 +4,18 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.19] - 2026-12-12
+
+### Combat Mastery & Endgame Boss Choreography
+- **Zero-Point Fracture ("零界崩裂")**: Landing heavy spatial strikes (**Zero Slash**, **Boundary Greatsword Cleave**, **Nihility Axe Shatter**, **Zeroing Seal**, or **Collapse Sigil**) onto a `TIME_STASIS` dome holding frozen Spatial Cuts now prematurely shatters the entire dome — amplifying banked stasis damage by `1.25×`, snapping all frozen cuts shut at `1.45×` closure damage, and refunding `+8` Existence Scale with dual shockwave VFX.
+- **Weapon-Class Signature Synergies**:
+  - **Nihility Dagger ("折影断斩" / Phantom Blink)**: Blinking through any active Spatial Cut during **Missing Step** immediately refunds `40%` cooldown, restores `+4` VP, and carves an intersecting bonus Spatial Cut.
+  - **Nihility Axe ("断界牵砸" / Spatial Drag-Slam)**: **Shatter Cleave** physically slams struck enemies toward your nearest active Spatial Cut within `10m` to trigger instant velocity-scaled Spatial Shear.
+- **Boss Choreography Escalation**:
+  - **T4 Grand Envoy Phase 2 ("秩序收束")**: Below `50%` HP, Aegis Shield barrages weave an X-shaped hostile Spatial Cut Lattice around the target; **Spatial Parrying** a lattice cut shatters 1 Ritual Shield charge directly.
+  - **T5 Nihility Saint Final Act ("终末归零")**: At `<= 25%` HP, Saint triggers a 5-second **Zero-Point Convergence** and forces an **Arena Resonance Node** to crystallize nearby; shattering the node interrupts the cast and exposes Saint to `4s` of `+35%` **Staggered Vulnerability**.
+- **3 New Combat Mastery Advancements**: Added **Blade Against Void (`spatial_parry`)**, **Existential Collapse (`existential_collapse`)**, and **Zero-Point Fracture (`zero_fracture`)**, fully integrated with `verifyAdvancementDefinitions`, bilingual lang files (837 keys, 100% parity), and the updated 30-page 《虚无圣典》.
+
 ## [0.5.0-beta.18] - 2026-12-12
 
 ### Comprehensive Polish, Tool Progression & Full Boss-Spell Interop
