@@ -12,6 +12,7 @@ import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.effect.RelicBuildPolicy;
 import com.templenihility.effect.VoidPhaseEvents;
 import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.effect.NihilityAdvancements;
 import com.templenihility.effect.ExistentialErasurePolicy;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.energy.VoidPower;
@@ -382,6 +383,9 @@ public final class PlayerWeaponActions {
             }
             NihilityNetwork.sendCombatFeedback(attacker, CombatFeedbackPolicy.Kind.EXISTENTIAL_COLLAPSE,
                 0, String.format("%.0f", collapseBonus));
+            if (attacker instanceof ServerPlayer sp) {
+                NihilityAdvancements.award(sp, "existential_collapse");
+            }
         }
         if (targetZeroed || postStacks >= ExistentialErasurePolicy.IFRAME_ERASE_EXISTENCE_STACKS) {
             float remainingAbsorb = ExistentialErasurePolicy.computeRemainingAbsorption(
@@ -601,8 +605,20 @@ public final class PlayerWeaponActions {
                 Vec3 stabMid = locked.position().add(0.0, locked.getBbHeight() * 0.55, 0.0);
                 Vec3 stabDir = rearDestination.subtract(origin).normalize();
                 Vec3 stabNorm = new Vec3(-stabDir.z, 0.25, stabDir.x).normalize();
+                Vec3 blinkMid = origin.add(rearDestination).scale(0.5).add(0.0, 0.9, 0.0);
+                boolean phantomPass = SpatialSeveringManager.hasActiveCutNear(level, blinkMid, 2.8);
                 SpatialSeveringManager.spawnSpatialCut(level, player,
                     origin.add(0, 0.9, 0), stabMid.add(stabDir.scale(1.1)), stabNorm, 0.95F, 48, 3);
+                if (phantomPass) {
+                    int reducedCd = Math.max(4, Math.round(MISSING_STEP_COOLDOWN * (1.0F - com.templenihility.stasis.SpatialSeveringPolicy.DAGGER_PHANTOM_CD_REFUND_RATIO)));
+                    player.getCooldowns().addCooldown(player.getItemInHand(action.hand), reducedCd);
+                    VoidPower.add(player, com.templenihility.stasis.SpatialSeveringPolicy.DAGGER_PHANTOM_BLINK_VP);
+                    Vec3 crossNorm = new Vec3(stabDir.x, 0.85, stabDir.z).normalize();
+                    SpatialSeveringManager.spawnSpatialCut(level, player,
+                        blinkMid.add(stabNorm.scale(-1.5)), blinkMid.add(stabNorm.scale(1.5)), crossNorm, 0.85F, 36, 3);
+                    NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.PHANTOM_BLINK,
+                        com.templenihility.stasis.SpatialSeveringPolicy.DAGGER_PHANTOM_BLINK_VP, "");
+                }
                 NihilityVisualEffects.daggerBackstab(level, origin, rearDestination, locked);
                 return;
             }
@@ -839,6 +855,7 @@ public final class PlayerWeaponActions {
                 fwd, 1.15F + action.chargeTier * 0.15F, 56, 3);
         }
         NihilityVisualEffects.zeroSlashWaveStep(level, action.origin, fwd, waveFront, reach, action.chargeTier, step);
+        SpatialSeveringManager.tryTriggerZeroFracture(level, player, action.origin.add(fwd.scale(waveFront)), 3.2);
     }
 
     /**
@@ -915,6 +932,9 @@ public final class PlayerWeaponActions {
         SpatialSeveringManager.spawnSpatialCut(level, player,
             bbCenter.subtract(cutSpan), bbCenter.add(cutSpan), cutNorm, 1.30F, 60, 3);
         NihilityVisualEffects.boundaryBreakWave(level, player.position(), action.direction, wave);
+        if (wave >= 2) {
+            SpatialSeveringManager.tryTriggerZeroFracture(level, player, player.position().add(action.direction.scale(3.6)), 3.6);
+        }
     }
 
     private static void stripBeneficialEffects(LivingEntity target) {

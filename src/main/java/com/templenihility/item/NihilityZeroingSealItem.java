@@ -116,6 +116,7 @@ public class NihilityZeroingSealItem extends Item {
             player.getX(), player.getY() + 1.0, player.getZ(),
             player.getX(), player.getY() + 1.0, player.getZ(), 2.1F, 18, (byte) 1);
         // Project a crisp 0.9s 3D alabaster refraction pulse dome matching the conceptual strip radius
+        SpatialSeveringManager.tryTriggerZeroFracture(serverLevel, player, player.position().add(0.0, 1.0, 0.0), 8.0);
         SpatialSeveringManager.forceDetonateOwnerCuts(serverLevel, player, player.position(), PULSE_RADIUS + 4.0);
         VoidStasisManager.addTimedZone(serverLevel, player.position().add(0.0, 1.0, 0.0),
             PULSE_RADIUS, 18, SpatialDistortionPolicy.KIND_RITUAL);

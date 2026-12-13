@@ -6,6 +6,7 @@ import com.templenihility.entity.VoidSpellEntity;
 import com.templenihility.action.PlayerWeaponActions;
 import com.templenihility.compat.CuriosCompat;
 import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.effect.NihilityAdvancements;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.init.ModItems;
@@ -107,6 +108,9 @@ public final class SpatialSeveringManager {
                                 pMid.x, pMid.y, pMid.z, bCore.x, bCore.y, bCore.z, 0.42F, 14, (byte) 0);
                             boss.hurtServer(level, owner.damageSources().indirectMagic(owner, owner),
                                 SpatialSeveringPolicy.SPATIAL_PARRY_BOSS_RECOIL);
+                            if (boss instanceof NihilityGrandEnvoy grand) {
+                                grand.shatterOneRitualShield();
+                            }
                         }
                     }
                 }
@@ -116,6 +120,9 @@ public final class SpatialSeveringManager {
                 VoidPower.add(owner, reward);
                 NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.SPATIAL_PARRY,
                     reward, parried > 1 ? "×" + parried : "");
+                if (owner instanceof ServerPlayer sp) {
+                    NihilityAdvancements.award(sp, "spatial_parry");
+                }
             }
         }
 
@@ -202,6 +209,71 @@ public final class SpatialSeveringManager {
         NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.CROSS_COLLAPSE,
             vpRefund, "×" + detonating.size());
         return detonating.size();
+    }
+
+    /**
+     * Zero-Point Fracture ("零界崩裂"): Heavy strikes landing on a Time Stasis field holding at least
+     * one frozen Spatial Cut prematurely shatter the entire stasis dome, snapping all frozen cuts shut
+     * at 1.45x damage, amplifying banked stasis damage, and refunding +8 Existence Scale!
+     */
+    public static int tryTriggerZeroFracture(ServerLevel level, Player owner, Vec3 center, double radius) {
+        if (owner == null || center == null) {
+            return 0;
+        }
+        ResourceKey<Level> dim = level.dimension();
+        List<ActiveCut> list = CUTS.get(dim);
+        if (list == null || list.isEmpty()) {
+            return 0;
+        }
+        boolean hasFrozenCut = false;
+        double rSq = (radius + 4.5) * (radius + 4.5);
+        for (ActiveCut cut : list) {
+            if (!cut.hostile && owner.getUUID().equals(cut.ownerId)
+                    && cut.frozenInStasis && cut.midpoint().distanceToSqr(center) <= rSq) {
+                hasFrozenCut = true;
+                break;
+            }
+        }
+        if (!hasFrozenCut) {
+            return 0;
+        }
+        Vec3 domeCenter = VoidStasisManager.shatterTimeStasisNear(level, center, radius);
+        if (domeCenter == null) {
+            return 0;
+        }
+        long now = level.getGameTime();
+        List<ActiveCut> snapList = new ArrayList<>();
+        for (ActiveCut cut : list) {
+            if (!cut.hostile && owner.getUUID().equals(cut.ownerId)
+                    && cut.midpoint().distanceToSqr(domeCenter) <= 8.5 * 8.5) {
+                snapList.add(cut);
+            }
+        }
+        if (snapList.isEmpty()) {
+            return 0;
+        }
+        for (ActiveCut cut : snapList) {
+            resolveSpatialClosure(level, list, cut, now, SpatialSeveringPolicy.ZERO_FRACTURE_BONUS_MULT);
+        }
+        list.removeAll(snapList);
+        DIRTY.put(dim, Boolean.TRUE);
+        VoidPower.add(owner, SpatialSeveringPolicy.ZERO_FRACTURE_VP_REWARD);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
+            domeCenter.x, domeCenter.y, domeCenter.z, domeCenter.x, domeCenter.y, domeCenter.z,
+            3.2F, 22, (byte) 0);
+        NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_ZERO_EXECUTE,
+            domeCenter.x, domeCenter.y, domeCenter.z, domeCenter.x, domeCenter.y + 2.4, domeCenter.z,
+            2.4F, 22, (byte) 1);
+        level.playSound(null, domeCenter.x, domeCenter.y, domeCenter.z,
+            ModSounds.VOID_COLLAPSE.get(), SoundSource.PLAYERS, 1.0F, 1.12F);
+        level.playSound(null, domeCenter.x, domeCenter.y, domeCenter.z,
+            ModSounds.STASIS_THAW_BURST.get(), SoundSource.PLAYERS, 0.95F, 1.25F);
+        NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.ZERO_FRACTURE,
+            SpatialSeveringPolicy.ZERO_FRACTURE_VP_REWARD, "×" + snapList.size());
+        if (owner instanceof ServerPlayer sp) {
+            NihilityAdvancements.award(sp, "zero_fracture");
+        }
+        return snapList.size();
     }
 
     public static int countActiveOwnerCuts(ServerLevel level, UUID ownerId) {

@@ -82,8 +82,15 @@ public class NihilityAxe extends Item {
                 if (living instanceof Mob mob) {
                     mob.getNavigation().stop();
                 }
-                Vec3 pushDir = dist > 0.1 ? flatTo.normalize() : forward;
-                living.setDeltaMovement(living.getDeltaMovement().add(pushDir.scale(0.72).add(0.0, 0.28, 0.0)));
+                Vec3 nearCut = SpatialSeveringManager.findNearestOwnerCutMidpoint(serverLevel, player.getUUID(), living.position(), 10.0);
+                Vec3 pushDir;
+                if (nearCut != null) {
+                    Vec3 toCut = nearCut.subtract(living.position()).multiply(1.0, 0.0, 1.0);
+                    pushDir = toCut.lengthSqr() > 0.04 ? toCut.normalize() : (dist > 0.1 ? flatTo.normalize() : forward);
+                } else {
+                    pushDir = dist > 0.1 ? flatTo.normalize() : forward;
+                }
+                living.setDeltaMovement(living.getDeltaMovement().add(pushDir.scale(0.88).add(0.0, 0.28, 0.0)));
                 living.hurtMarked = true;
                 NihilityVisualEffects.weaponHitBurst(serverLevel, living, NihilityVisualEffects.WeaponAction.BOUNDARY_BREAK);
                 hits++;
@@ -99,6 +106,7 @@ public class NihilityAxe extends Item {
         Vec3 sideNorm = new Vec3(-forward.z, 0.0, forward.x).normalize();
         SpatialSeveringManager.spawnSpatialCut(serverLevel, player,
             fissureStart, fissureEnd, sideNorm, 1.25F, 54, 3);
+        SpatialSeveringManager.tryTriggerZeroFracture(serverLevel, player, player.position().add(forward.scale(2.8)), 3.5);
         NihilityVisualEffects.axeShatter(serverLevel, player.position().add(0.0, 0.25, 0.0), forward, 4.2, true);
         if (hits > 0) {
             NihilityNetwork.sendCombatFeedback(player, CombatFeedbackPolicy.Kind.AXE_SHATTER, -effectiveCost, hits > 1 ? "×" + hits : "");

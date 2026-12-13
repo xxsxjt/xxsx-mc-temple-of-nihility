@@ -42,7 +42,9 @@ public final class CombatFeedbackPolicy {
         SPATIAL_SHEAR(24, 0xFFF8FAFC, 26, false, "空间剪切", "hud.templenihility.feedback.spatial_shear"),
         CROSS_COLLAPSE(25, 0xFFFFFFFF, 38, true, "交叉坍缩", "hud.templenihility.feedback.cross_collapse"),
         EXISTENTIAL_COLLAPSE(26, 0xFFFFFFFF, 40, true, "存在坍缩", "hud.templenihility.feedback.existential_collapse"),
-        SPATIAL_PARRY(27, 0xFFFFFFFF, 36, true, "裂隙对斩", "hud.templenihility.feedback.spatial_parry");
+        SPATIAL_PARRY(27, 0xFFFFFFFF, 36, true, "裂隙对斩", "hud.templenihility.feedback.spatial_parry"),
+        ZERO_FRACTURE(28, 0xFFFFFFFF, 40, true, "零界崩裂", "hud.templenihility.feedback.zero_fracture"),
+        PHANTOM_BLINK(29, 0xFFE2E8F0, 32, true, "折影断斩", "hud.templenihility.feedback.phantom_blink");
 
         public final int id;
         public final int accentArgb;

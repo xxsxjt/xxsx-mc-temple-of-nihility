@@ -471,6 +471,56 @@ public final class VoidStasisManager {
         return TempleSanctuaryPolicy.effectiveAuthorityTierWithSurge(baseTier, TempleSanctuaryEvents.hasSanctuarySurge(player));
     }
 
+    /**
+     * Prematurely shatters a timed TIME_STASIS zone near {@code pos}, amplifying banked damage
+     * on frozen entities inside by 1.25x and immediately thawing them for Zero-Point Fracture!
+     */
+    public static Vec3 shatterTimeStasisNear(ServerLevel level, Vec3 pos, double searchRadius) {
+        ResourceKey<Level> dim = level.dimension();
+        List<TimedZone> zones = TIMED_ZONES.get(dim);
+        if (zones == null || zones.isEmpty() || pos == null) {
+            return null;
+        }
+        long now = level.getGameTime();
+        TimedZone matched = null;
+        double bestDistSq = Double.MAX_VALUE;
+        for (TimedZone z : zones) {
+            if (now >= z.expiresAt) continue;
+            if (VoidStasisPolicy.domainTypeForKind(z.kind) != DomainType.TIME_STASIS) continue;
+            double r = z.radiusAt(now);
+            double dSq = z.center.distanceToSqr(pos);
+            double maxAllowed = (r + searchRadius) * (r + searchRadius);
+            if (dSq <= maxAllowed && dSq < bestDistSq) {
+                bestDistSq = dSq;
+                matched = z;
+            }
+        }
+        if (matched == null) {
+            return null;
+        }
+        zones.remove(matched);
+        DIRTY_SYNC_DIMS.add(dim);
+        double shatterRadius = matched.radiusAt(now) + 1.0;
+        Map<UUID, FrozenRecord> frozenMap = FROZEN.get(dim);
+        if (frozenMap != null && !frozenMap.isEmpty()) {
+            Iterator<Map.Entry<UUID, FrozenRecord>> it = frozenMap.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<UUID, FrozenRecord> entry = it.next();
+                Entity entity = level.getEntity(entry.getKey());
+                if (entity != null && entity.isAlive()
+                        && entity.position().distanceToSqr(matched.center) <= shatterRadius * shatterRadius) {
+                    FrozenRecord rec = entry.getValue();
+                    if (rec.bankedDamage > 0.0F) {
+                        rec.bankedDamage *= 1.25F;
+                    }
+                    releaseEntity(level, entity, rec);
+                    it.remove();
+                }
+            }
+        }
+        return matched.center;
+    }
+
     public static boolean isInsideDomainType(ServerLevel level, Vec3 pos, DomainType type) {
         List<ActiveZone> zones = collectActiveZones(level.dimension(), level.getGameTime());
         for (ActiveZone zone : zones) {

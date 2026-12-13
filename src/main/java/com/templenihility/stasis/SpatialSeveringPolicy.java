@@ -29,6 +29,10 @@ public final class SpatialSeveringPolicy {
     public static final float FORCED_DETONATION_BONUS_MULT = 1.25F;
     public static final int SPATIAL_PARRY_VP_REWARD = 12;
     public static final float SPATIAL_PARRY_BOSS_RECOIL = 10.0F;
+    public static final float ZERO_FRACTURE_BONUS_MULT = 1.45F;
+    public static final int ZERO_FRACTURE_VP_REWARD = 8;
+    public static final int DAGGER_PHANTOM_BLINK_VP = 4;
+    public static final float DAGGER_PHANTOM_CD_REFUND_RATIO = 0.40F;
 
     private SpatialSeveringPolicy() {
     }
