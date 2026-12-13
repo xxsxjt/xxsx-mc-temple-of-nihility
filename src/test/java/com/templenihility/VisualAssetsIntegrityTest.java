@@ -105,4 +105,58 @@ class VisualAssetsIntegrityTest {
         }
         return image;
     }
+
+    @Test
+    void wornArmorTexturesAreHighRes128x64AndShaded() throws IOException {
+        for (String tier : List.of("stillstone", "shade", "nihility")) {
+            for (String layer : List.of("humanoid", "humanoid_leggings")) {
+                Path path = ASSETS.resolve("textures/entity/equipment/" + layer + "/" + tier + ".png");
+                assertTrue(Files.isRegularFile(path), "Missing armor texture: " + path);
+                BufferedImage img = ImageIO.read(path.toFile());
+                assertNotNull(img, "Armor PNG must decode cleanly: " + path);
+                assertEquals(128, img.getWidth(), "Armor sheet width must be 128: " + path);
+                assertEquals(64, img.getHeight(), "Armor sheet height must be 64: " + path);
+                Set<Integer> colors = new HashSet<>();
+                for (int y = 0; y < img.getHeight(); y++) {
+                    for (int x = 0; x < img.getWidth(); x++) {
+                        int px = img.getRGB(x, y);
+                        if ((px >>> 24) >= 128) {
+                            colors.add(px & 0xFFFFFF);
+                        }
+                    }
+                }
+                assertTrue(colors.size() >= 10, "Armor sheet must have rich metallic shading: " + path);
+            }
+        }
+    }
+
+    @Test
+    void allEightCombatWeaponsUse3dHandheldModelsAndValidDisplayContextSelectors() throws IOException {
+        List<String> weapons = List.of(
+                "ashen_sword", "ashen_axe", "rift_blade", "rift_axe",
+                "nihility_sword", "nihility_greatsword", "nihility_axe", "nihility_dagger");
+        for (String w : weapons) {
+            Path itemDef = ASSETS.resolve("items/" + w + ".json");
+            assertTrue(Files.isRegularFile(itemDef), "Missing item definition: " + itemDef);
+            String defRaw = Files.readString(itemDef);
+            assertTrue(defRaw.contains("\"minecraft:select\""), "Expected minecraft:select in " + itemDef);
+            assertTrue(defRaw.contains("\"minecraft:display_context\""), "Expected display_context in " + itemDef);
+            assertTrue(defRaw.contains("templenihility:item/" + w + "_3d"), "Expected 3D fallback model in " + itemDef);
+
+            Path model3d = ASSETS.resolve("models/item/" + w + "_3d.json");
+            assertTrue(Files.isRegularFile(model3d), "Missing 3D model: " + model3d);
+            String mRaw = Files.readString(model3d);
+            assertTrue(mRaw.contains("\"elements\""), "3D weapon must declare sculpted elements: " + model3d);
+            assertTrue(mRaw.contains("\"thirdperson_righthand\""), "Missing thirdperson_righthand: " + model3d);
+            assertTrue(mRaw.contains("\"firstperson_righthand\""), "Missing firstperson_righthand: " + model3d);
+        }
+        for (String tier : List.of("ashen", "rift", "nihility")) {
+            Path atlas = ASSETS.resolve("textures/item/weapon_3d_" + tier + ".png");
+            assertTrue(Files.isRegularFile(atlas), "Missing 3D weapon atlas: " + atlas);
+            BufferedImage img = ImageIO.read(atlas.toFile());
+            assertNotNull(img);
+            assertEquals(32, img.getWidth());
+            assertEquals(32, img.getHeight());
+        }
+    }
 }
