@@ -105,6 +105,9 @@ public class NihilitySaint extends NihilityCreature {
     private Vec3 terminusCenter = Vec3.ZERO;
     private long terminusStartedGameTime = -1L;
     private long phase2TransitionGraceUntilGameTime;
+    private boolean finalConvergenceTriggered;
+    private int finalConvergenceTicks;
+    private long staggeredVulnerableUntilGameTime;
 
     // Interlocking Floating-Armament Runtime State
     private long swordsDeployedUntilGameTime;
@@ -241,7 +244,68 @@ public class NihilitySaint extends NihilityCreature {
         }
     }
 
+    /** Called when a player shatters a Boss Arena Resonance Node — interrupts Final Convergence into a 4s Stagger Window! */
+    public void onArenaNodeShattered(ServerLevel level) {
+        if (finalConvergenceTicks > 0) {
+            finalConvergenceTicks = 0;
+            staggeredVulnerableUntilGameTime = level.getGameTime() + 80L;
+            level.playSound(null, getX(), getY(), getZ(),
+                ModSounds.STASIS_THAW_BURST.get(), SoundSource.HOSTILE, 1.15F, 0.72F);
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
+                getX(), getY() + 1.4, getZ(), getX(), getY() + 1.4, getZ(), 3.6F, 24, (byte) 0);
+            for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(32.0))) {
+                p.sendOverlayMessage(Component.translatable("message.templenihility.saint_convergence_broken"));
+            }
+        }
+    }
+
+    private void tickFinalConvergence(ServerLevel level) {
+        if (!finalConvergenceTriggered && isSwordLiberation() && getTarget() != null
+                && getHealth() <= getMaxHealth() * 0.25F) {
+            finalConvergenceTriggered = true;
+            finalConvergenceTicks = 100;
+            com.templenihility.world.TempleSanctuaryEvents.forceSpawnArenaNodeForBoss(level, this);
+            level.playSound(null, getX(), getY(), getZ(),
+                ModSounds.BOSS_BEAM_CHARGE.get(), SoundSource.HOSTILE, 1.25F, 0.78F);
+            for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(32.0))) {
+                p.sendOverlayMessage(Component.translatable("message.templenihility.saint_final_convergence"));
+            }
+        }
+        if (finalConvergenceTicks <= 0) {
+            return;
+        }
+        finalConvergenceTicks--;
+        if (finalConvergenceTicks % 10 == 0) {
+            float ringR = 1.6F + (finalConvergenceTicks / 100.0F) * 5.2F;
+            NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_SPATIAL_SEAL_RING,
+                getX(), getY() + 1.2, getZ(), getX(), getY() + 1.2, getZ(), ringR, 12, (byte) 1);
+        }
+        if (finalConvergenceTicks == 0) {
+            NihilityVisualEffects.saintCollapse(level, position().add(0.0, 1.0, 0.0), 8.5);
+            level.playSound(null, getX(), getY(), getZ(),
+                ModSounds.VOID_COLLAPSE.get(), SoundSource.HOSTILE, 1.35F, 0.65F);
+            for (LivingEntity victim : collectCombatTargets(level, position(), 10.5)) {
+                dealVoidStrike(level, victim, 14.0F, 1.35F, true);
+                Vec3 away = victim.position().subtract(position()).multiply(1.0, 0.0, 1.0);
+                if (away.lengthSqr() > 1.0E-4) {
+                    away = away.normalize();
+                    victim.setDeltaMovement(away.x * 0.85, 0.35, away.z * 0.85);
+                    victim.hurtMarked = true;
+                }
+            }
+            Vec3 center = position().add(0.0, 1.25, 0.0);
+            for (int i = 0; i < 3; i++) {
+                double ang = i * (Math.PI / 3.0);
+                Vec3 dir = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
+                Vec3 norm = new Vec3(-dir.z, 0.0, dir.x);
+                SpatialSeveringManager.spawnHostileSpatialCut(level, this,
+                    center.subtract(dir.scale(4.2)), center.add(dir.scale(4.2)), norm, 1.15F, 72);
+            }
+        }
+    }
+
     private void tickFloatingArmaments(ServerLevel level) {
+        tickFinalConvergence(level);
         long gameTime = level.getGameTime();
         boolean combatActive = isRitualChallengeActive() || (getDisposition().isCombat() && getTarget() != null);
 
@@ -1002,6 +1066,9 @@ public class NihilitySaint extends NihilityCreature {
         }
         // If 6-Wing Phase Refraction Cocoon is folded shut, absorb 55% into counter-blade energy!
         boolean bypass = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (level.getGameTime() < staggeredVulnerableUntilGameTime && amount > 0.0F) {
+            amount *= 1.35F;
+        }
         if (!bypass && isWingShieldActive() && amount > 0.0F) {
             wingShieldAbsorbed = Math.min(130.0F, wingShieldAbsorbed + amount * 0.55F);
             level.playSound(null, getX(), getY(), getZ(),

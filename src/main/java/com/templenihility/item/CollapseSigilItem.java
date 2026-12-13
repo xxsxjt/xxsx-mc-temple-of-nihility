@@ -112,6 +112,7 @@ public class CollapseSigilItem extends Item {
             hitCount++;
         }
 
+        SpatialSeveringManager.tryTriggerZeroFracture(serverLevel, player, player.position().add(0.0, 1.0, 0.0), 8.0);
         SpatialSeveringManager.forceDetonateOwnerCuts(serverLevel, player, center, BossProgressionPolicy.COLLAPSE_SIGIL_START_RADIUS + 4.5);
         NihilityVisualEffects.saintCollapse(serverLevel, center, BossProgressionPolicy.COLLAPSE_SIGIL_START_RADIUS);
         serverLevel.playSound(null, center.x, center.y, center.z,

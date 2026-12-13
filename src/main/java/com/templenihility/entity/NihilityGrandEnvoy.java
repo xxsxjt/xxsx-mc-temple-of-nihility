@@ -8,6 +8,7 @@ import com.templenihility.action.GrandEnvoyDomainService;
 import com.templenihility.effect.EntityDamageSafety;
 import com.templenihility.init.ModParticles;
 import com.templenihility.init.ModSounds;
+import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.world.NihilityVisualEffects;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -165,6 +166,14 @@ public class NihilityGrandEnvoy extends NihilityCreature {
         }
         level.playSound(null, getX(), getY(), getZ(),
             ModSounds.VOID_THRUST_PIERCE.get(), SoundSource.HOSTILE, 1.05F, 0.72F);
+        // Phase 2 Order Collapse (<=50% HP): weave an X-shaped hostile Spatial Cut Lattice around the target!
+        if (getHealth() <= getMaxHealth() * 0.50F && target != null) {
+            Vec3 tMid = target.position().add(0.0, target.getBbHeight() * 0.55, 0.0).add(fwd.scale(1.2));
+            Vec3 diagA = side.scale(2.4).add(0.0, 1.1, 0.0);
+            Vec3 diagB = side.scale(2.4).add(0.0, -1.1, 0.0);
+            SpatialSeveringManager.spawnHostileSpatialCut(level, this, tMid.subtract(diagA), tMid.add(diagA), fwd, 0.95F, 56);
+            SpatialSeveringManager.spawnHostileSpatialCut(level, this, tMid.subtract(diagB), tMid.add(diagB), fwd, 0.95F, 56);
+        }
     }
 
     private void fireDomainPursuitBolt(ServerLevel level, LivingEntity target) {

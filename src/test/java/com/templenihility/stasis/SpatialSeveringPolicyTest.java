@@ -69,4 +69,13 @@ class SpatialSeveringPolicyTest {
         assertTrue(SpatialSeveringPolicy.SPATIAL_PARRY_VP_REWARD >= 8);
         assertTrue(SpatialSeveringPolicy.SPATIAL_PARRY_BOSS_RECOIL >= 6.0F);
     }
+
+    @Test
+    void zeroFractureAndPhantomBlinkConstantsAreBalanced() {
+        assertTrue(SpatialSeveringPolicy.ZERO_FRACTURE_BONUS_MULT > SpatialSeveringPolicy.FORCED_DETONATION_BONUS_MULT);
+        assertTrue(SpatialSeveringPolicy.ZERO_FRACTURE_VP_REWARD >= 6);
+        assertTrue(SpatialSeveringPolicy.DAGGER_PHANTOM_BLINK_VP > 0);
+        assertTrue(SpatialSeveringPolicy.DAGGER_PHANTOM_CD_REFUND_RATIO > 0.0F
+            && SpatialSeveringPolicy.DAGGER_PHANTOM_CD_REFUND_RATIO <= 0.60F);
+    }
 }

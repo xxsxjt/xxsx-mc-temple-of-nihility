@@ -290,6 +290,24 @@ public final class TempleSanctuaryEvents {
         }
     }
 
+    /** Forces an immediate Arena Resonance Node spawn for dramatic boss setpieces (e.g. Saint Final Convergence). */
+    public static void forceSpawnArenaNodeForBoss(ServerLevel level, NihilityCreature boss) {
+        if (boss == null || !boss.isAlive()) {
+            return;
+        }
+        long now = level.getGameTime();
+        Map<UUID, ArenaNode> activeNodes = ARENA_NODES.computeIfAbsent(level.dimension(), k -> new HashMap<>());
+        int seq = ARENA_NODE_SEQ.getOrDefault(boss.getUUID(), 0) + 1;
+        ARENA_NODE_SEQ.put(boss.getUUID(), seq);
+        LAST_ARENA_NODE_TICK.put(boss.getUUID(), now);
+        Vec3 nodePos = pickArenaNodePosition(level, boss, seq);
+        ArenaNode node = new ArenaNode(boss.getUUID(), nodePos, now, now + TempleSanctuaryPolicy.ARENA_NODE_LIFETIME_TICKS);
+        activeNodes.put(boss.getUUID(), node);
+        broadcastArenaNodeVisual(level, node, boss);
+        level.playSound(null, nodePos.x, nodePos.y, nodePos.z,
+            ModSounds.STASIS_LOCK_ON.get(), SoundSource.HOSTILE, 0.95F, 1.18F);
+    }
+
     public static boolean tryShatterArenaNode(ServerLevel level, ServerPlayer player) {
         Map<UUID, ArenaNode> activeNodes = ARENA_NODES.get(level.dimension());
         if (activeNodes == null || activeNodes.isEmpty()) {
@@ -345,6 +363,8 @@ public final class TempleSanctuaryEvents {
 
         if (boss instanceof NihilityGrandEnvoy grandEnvoy) {
             grandEnvoy.shatterOneRitualShield();
+        } else if (boss instanceof NihilitySaint saint) {
+            saint.onArenaNodeShattered(level);
         }
         float damage = TempleSanctuaryPolicy.feedbackDamageForBossTier(boss.getTier());
         boss.hurtServer(level, player.damageSources().magic(), damage);
@@ -396,6 +416,8 @@ public final class TempleSanctuaryEvents {
             ModSounds.EXISTENCE_ERASURE_PULSE.get(), SoundSource.HOSTILE, 0.90F, 0.92F);
         if (boss instanceof NihilityGrandEnvoy grandEnvoy) {
             grandEnvoy.shatterOneRitualShield();
+        } else if (boss instanceof NihilitySaint saint) {
+            saint.onArenaNodeShattered(level);
         }
         float damage = TempleSanctuaryPolicy.feedbackDamageForBossTier(boss.getTier());
         boss.hurtServer(level, player.damageSources().magic(), damage);

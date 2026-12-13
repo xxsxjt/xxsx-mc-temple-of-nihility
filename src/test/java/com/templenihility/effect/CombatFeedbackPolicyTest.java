@@ -113,5 +113,7 @@ class CombatFeedbackPolicyTest {
         assertEquals(Kind.CROSS_COLLAPSE, Kind.byId(Kind.CROSS_COLLAPSE.id));
         assertEquals(Kind.EXISTENTIAL_COLLAPSE, Kind.byId(Kind.EXISTENTIAL_COLLAPSE.id));
         assertEquals(Kind.SPATIAL_PARRY, Kind.byId(Kind.SPATIAL_PARRY.id));
+        assertEquals(Kind.ZERO_FRACTURE, Kind.byId(Kind.ZERO_FRACTURE.id));
+        assertEquals(Kind.PHANTOM_BLINK, Kind.byId(Kind.PHANTOM_BLINK.id));
     }
 }
