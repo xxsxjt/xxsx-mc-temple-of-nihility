@@ -4,6 +4,14 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.20] - 2026-12-13
+
+### Visual Art & 3D Equipment Overhaul
+- **Worn Armor Redesign (`128×64` 2× HD Gothic Obsidian Sets)**: Rebuilt all 3 worn armor tiers (`Stillstone`, `Shade`, `Nihility`) from scratch with sculpted layered silhouettes, gothic angled-V visor helms (eliminating stubby corner ears, blocky cyan eyes, exposed lower-face gaps, and horizontal arm zebra-striping), smooth directional obsidian-to-platinum bevel shading, and cohesive monastic pauldrons, cuirass emblems, hip tassets, and knee-cop greaves.
+- **Sculpted 3D In-Hand Weapons**: Upgraded all 8 combat weapons (`Ashen Sword/Axe`, `Rift Blade/Axe`, `Blade of Zero`, `Boundary Greatsword`, `Nihility Axe`, `Nihility Dagger`) to bespoke multi-element 3D handheld JSON models (split dual-rail blades with floating alabaster void cores, winged cathedral crossguards, gothic crescent halberd-axe with rear crow-beak, assassin ring-pommel dirk, and razor-tapered points) paired with crisp 2D inventory icons via MC 26.1.2 `display_context` item selectors.
+- **High-Craft Inventory Icons**: Redrew all 12 armor icons (`stillstone_*`, `shade_*`, `nihility_*`), all 8 weapon icons, and all 5 tool icons (`ashen_pickaxe`, `rift_pickaxe`, `nihility_pickaxe/shovel/hoe`) in a strictly achromatic Pure-Nihility metallic style with smooth 8-frame platinum shimmer animation on Tier 3 Nihility gear.
+- **Automated Visual Model Regression Guards**: Added `VisualAssetsIntegrityTest` checks validating all `128×64` worn armor sheets and all 8 3D weapon JSON models (bounds, rotation angles, display-context selectors, and texture references).
+
 ## [0.5.0-beta.19] - 2026-12-12
 
 ### Combat Mastery & Endgame Boss Choreography
