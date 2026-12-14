@@ -134,7 +134,10 @@ class VisualAssetsIntegrityTest {
     void allEightCombatWeaponsUse3dHandheldModelsAndValidDisplayContextSelectors() throws IOException {
         List<String> weapons = List.of(
                 "ashen_sword", "ashen_axe", "rift_blade", "rift_axe",
-                "nihility_sword", "nihility_greatsword", "nihility_axe", "nihility_dagger");
+                "nihility_sword", "nihility_greatsword", "nihility_axe", "nihility_dagger",
+                "ashen_pickaxe", "rift_pickaxe", "nihility_pickaxe", "nihility_shovel", "nihility_hoe",
+                "stasis_lens", "zero_pendulum", "nihility_lantern",
+                "nihility_purifying_bell", "nihility_war_horn", "nihility_zeroing_seal");
         for (String w : weapons) {
             Path itemDef = ASSETS.resolve("items/" + w + ".json");
             assertTrue(Files.isRegularFile(itemDef), "Missing item definition: " + itemDef);
@@ -157,6 +160,20 @@ class VisualAssetsIntegrityTest {
             assertNotNull(img);
             assertEquals(32, img.getWidth());
             assertEquals(32, img.getHeight());
+        }
+    }
+
+    @Test
+    void allFiveTempleEntitiesHave256x128HighCraftTextures() throws IOException {
+        for (String mob : List.of(
+                "nihility_follower", "nihility_believer", "nihility_envoy",
+                "nihility_grand_envoy", "nihility_saint")) {
+            Path path = ASSETS.resolve("textures/entity/" + mob + ".png");
+            assertTrue(Files.isRegularFile(path), "Missing entity texture: " + path);
+            BufferedImage img = ImageIO.read(path.toFile());
+            assertNotNull(img, "Entity PNG must decode cleanly: " + path);
+            assertEquals(256, img.getWidth(), "Entity sheet width must be 256: " + path);
+            assertEquals(128, img.getHeight(), "Entity sheet height must be 128: " + path);
         }
     }
 }
