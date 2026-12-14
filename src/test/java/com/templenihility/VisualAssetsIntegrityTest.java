@@ -176,4 +176,19 @@ class VisualAssetsIntegrityTest {
             assertEquals(128, img.getHeight(), "Entity sheet height must be 128: " + path);
         }
     }
+
+    @Test
+    void zeroLegacy16x16ItemOrBlockTexturesRemain() throws IOException {
+        for (String sub : List.of("textures/item", "textures/block")) {
+            Path dir = ASSETS.resolve(sub);
+            try (var stream = Files.walk(dir)) {
+                for (Path png : stream.filter(p -> p.toString().endsWith(".png")).toList()) {
+                    BufferedImage img = ImageIO.read(png.toFile());
+                    assertNotNull(img, "PNG must decode cleanly: " + png);
+                    assertTrue(img.getWidth() >= 32 && img.getHeight() >= 32,
+                            "Legacy <32px texture not allowed: " + png + " (" + img.getWidth() + "x" + img.getHeight() + ")");
+                }
+            }
+        }
+    }
 }
