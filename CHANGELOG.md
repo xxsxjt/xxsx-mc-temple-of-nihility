@@ -4,6 +4,13 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.22] - 2026-12-13
+
+### Final Texture Unification — Zero 16×16 Holdouts Across Entire Mod
+- **All 10 Final Low-Res Block Textures Upgraded to 32×32 HD**: Rebuilt `abyssal_basalt`, `stillness_obsidian`, `void_rift_stone`, `stasis_anchor_block` (active & inactive), `stillness_obelisk` (active & inactive), `stillness_lantern` (2× HD lantern + silver chain), and `saint_halo_trophy` (side & top) to match the mod's high-craft gothic obsidian & platinum standard.
+- **All 6 Final Low-Res Item Icons Upgraded to 32×32 HD**: Rebuilt `abyssal_catalyst` (platinum-caged dark-crystal catalyst orb) and all 5 mob/boss spawn eggs (`Follower`, `Believer`, `Envoy`, `Grand Envoy`, `Saint`) as sculpted tier-progressed Pure-Nihility obsidian eggs.
+- **Permanent 32×32 Minimum Resolution Guard**: Added `VisualAssetsIntegrityTest` regression check enforcing zero legacy `16×16` item or block textures across the entire mod.
+
 ## [0.5.0-beta.21] - 2026-12-13
 
 ### Complete Visual Art Overhaul — Mobs, Bosses, 3D Tools/Artifacts, Blocks & All Relics
