@@ -4,6 +4,14 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.21] - 2026-12-13
+
+### Complete Visual Art Overhaul — Mobs, Bosses, 3D Tools/Artifacts, Blocks & All Relics
+- **All 5 Temple Mobs & Bosses Overhauled (`256×128` 2× HD Gothic Cathedral Textures)**: Replaced legacy wireframe-stripe mob sheets for `Follower`, `Believer`, `Envoy`, `Grand Envoy`, and `Saint` with 5 distinct, tier-progressed high-craft obsidian & platinum textures (weathered acolyte cowl -> shrouded monastic veil -> cathedral herald mask -> crowned inquisitor astrolabe vestments -> transcendent mirror-void Saint with Split-Eclipse visage and radiant zero-core sternum).
+- **11 Additional Sculpted 3D Handheld Models (19 Total 3D Held Items!)**: Upgraded all 5 tools (`Ashen/Rift/Nihility Pickaxe`, `Nihility Shovel`, `Nihility Scythe-Hoe`) and 6 signature castable/utility artifacts (`Stasis Lens`, `Zero Pendulum`, `Nihility Lantern`, `Purifying Bell`, `War Horn`, `Zeroing Seal`) to bespoke multi-element 3D JSON models paired with crisp 2D icons via MC 26.1.2 `display_context` selectors.
+- **39 Relic, Charm, Curio & Boss-Drop Icons Redesigned**: Replaced every legacy 1px-wireframe or low-res item sprite (mantles, cloaks, crown, gauntlet, belts, rings, amulets, all 7 charms/wards, hourglass, lantern, magnet, sentinel eye, soul anchor, star compass, terminal, seals, edict, saint covenant, fractured crystal saint heart, astrolabe core, event-horizon singularity, broken halo shard, and void-forged alloy) with shaded Pure-Nihility gothic pixel art (preserving 8-frame platinum shimmer on all `.mcmeta` items).
+- **Outlier Temple Block Polish**: Upgraded `chaos_prism_block` (obsidian refraction prism casing) and `nihility_bricks` (+ slab/stairs/wall) to deeply carved seamless volcanic obsidian masonry.
+
 ## [0.5.0-beta.20] - 2026-12-13
 
 ### Visual Art & 3D Equipment Overhaul
