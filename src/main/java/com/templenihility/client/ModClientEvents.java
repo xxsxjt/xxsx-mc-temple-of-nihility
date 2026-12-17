@@ -70,6 +70,14 @@ public class ModClientEvents {
         NihilityNetwork.setClientStasisZonesHandler(ClientStasisZoneState::applySync);
         NihilityNetwork.setClientLineVfxHandler(ClientLineVfxState::add);
         NihilityNetwork.setClientSpatialCutsHandler(ClientSpatialCutState::applySync);
+        NihilityNetwork.setClientVaultCountsHandler(payload -> {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.player != null
+                && mc.player.containerMenu instanceof com.templenihility.menu.NihilityTerminalMenu menu
+                && menu.containerId == payload.containerId()) {
+                menu.applySyncedCounts(payload.visibleCounts(), payload.storedItemCount());
+            }
+        });
         NeoForge.EVENT_BUS.addListener(ModClientEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(SpatialDistortionRenderer::onSubmitCustomGeometry);
         NeoForge.EVENT_BUS.addListener(NihilityLineVfxRenderer::onSubmitCustomGeometry);

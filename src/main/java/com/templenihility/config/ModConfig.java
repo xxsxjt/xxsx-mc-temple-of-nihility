@@ -17,8 +17,6 @@ public class ModConfig {
     public static final ModConfigSpec.IntValue BELIEVER_SPAWN_CHANCE;
     public static final ModConfigSpec.IntValue FOLLOWER_SPAWN_CHANCE;
     public static final ModConfigSpec.IntValue ENVOY_SPAWN_CHANCE;
-    public static final ModConfigSpec.IntValue GRAND_ENVOY_SPAWN_CHANCE;
-    public static final ModConfigSpec.IntValue SAINT_SPAWN_CHANCE;
 
     // 交易配置
     public static final ModConfigSpec.DoubleValue TRADE_PRICE_MULTIPLIER;
@@ -68,12 +66,6 @@ public class ModConfig {
         ENVOY_SPAWN_CHANCE = builder
             .comment("令使生成概率 (%)")
             .defineInRange("envoy_spawn_chance", 45, 1, 100);
-        GRAND_ENVOY_SPAWN_CHANCE = builder
-            .comment("大令使生成概率 (%)")
-            .defineInRange("grand_envoy_spawn_chance", 35, 1, 100);
-        SAINT_SPAWN_CHANCE = builder
-            .comment("圣灵生成概率 (%)")
-            .defineInRange("saint_spawn_chance", 25, 1, 100);
         builder.pop();
 
         builder.comment("交易配置").push("trade");

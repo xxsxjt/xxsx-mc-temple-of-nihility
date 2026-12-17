@@ -37,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class NihilityVaultNetwork {
     private static final AtomicLong TOPOLOGY_VERSION = new AtomicLong(1L);
+    private static final AtomicLong CONTENT_VERSION = new AtomicLong(1L);
 
     public static long topologyVersion() {
         return TOPOLOGY_VERSION.get();
@@ -44,6 +45,14 @@ public final class NihilityVaultNetwork {
 
     public static void invalidateTopology() {
         TOPOLOGY_VERSION.incrementAndGet();
+    }
+
+    public static long contentVersion() {
+        return CONTENT_VERSION.get();
+    }
+
+    public static void markContentMutated() {
+        CONTENT_VERSION.incrementAndGet();
     }
     public static boolean open(ServerLevel level, BlockPos origin, Player player) {
         AccessResult access = inspect(level, origin, player, true);

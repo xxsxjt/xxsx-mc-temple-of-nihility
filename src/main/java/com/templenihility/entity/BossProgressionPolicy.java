@@ -13,6 +13,8 @@ public final class BossProgressionPolicy {
     public static final double SAINT_SUMMON_DOME_RADIUS = 9.0;
     public static final int SAINT_SUMMON_DOME_TICKS = 70;
     public static final double SUMMON_FORWARD_DISTANCE = 5.0;
+    public static final int ALTAR_RESONANCE_HORIZONTAL_RADIUS = 6;
+    public static final int ALTAR_RESONANCE_VERTICAL_RADIUS = 3;
 
     // Reusable Boss Summon Ritual Costs (strictly lower than guaranteed boss drops to form a rewarding combat loop):
     // Grand Envoy drops: 3-6 shards, 1-2 crystals, 1 order_astrolabe_core (+8% nihility_core)

@@ -466,6 +466,76 @@ class AntiCrudenessGateTest {
         }
     }
 
+    @Test
+    void everyPickaxeBlockWithCorrectToolRequirementHasMineableAndTierTags() throws IOException {
+        Path tagsDir = Path.of("src/main/resources/data/minecraft/tags/block");
+        String pickaxeRaw = Files.readString(tagsDir.resolve("mineable/pickaxe.json"));
+        String stoneRaw = Files.readString(tagsDir.resolve("needs_stone_tool.json"));
+        String ironRaw = Files.readString(tagsDir.resolve("needs_iron_tool.json"));
+        String diamondRaw = Files.readString(tagsDir.resolve("needs_diamond_tool.json"));
+
+        String blocksSrc = Files.readString(JAVA_DIR.resolve("init/ModBlocks.java"));
+        String[] segments = blocksSrc.split("public static final DeferredBlock<");
+        List<String> checked = new ArrayList<>();
+        Pattern idPat = Pattern.compile("registerBlock\\(\"([a-z0-9_]+)\"");
+        for (int i = 1; i < segments.length; i++) {
+            String seg = segments[i];
+            if (!seg.contains("requiresCorrectToolForDrops()")) {
+                continue;
+            }
+            Matcher m = idPat.matcher(seg);
+            assertTrue(m.find(), "Expected block ID in ModBlocks segment: " + seg);
+            String fullId = "templenihility:" + m.group(1);
+            checked.add(fullId);
+            assertTrue(pickaxeRaw.contains("\"" + fullId + "\""),
+                "Missing mineable/pickaxe tag for " + fullId);
+            int tierCount = (stoneRaw.contains("\"" + fullId + "\"") ? 1 : 0)
+                + (ironRaw.contains("\"" + fullId + "\"") ? 1 : 0)
+                + (diamondRaw.contains("\"" + fullId + "\"") ? 1 : 0);
+            assertEquals(1, tierCount,
+                "Expected exactly one needs_*_tool tier tag for " + fullId + " (found " + tierCount + ")");
+        }
+        assertTrue(checked.size() >= 20, "Expected >=20 requiresCorrectToolForDrops blocks, found " + checked.size());
+    }
+
+    @Test
+    void everyModToolAndArmorItemIsRegisteredInVanillaItemTags() throws IOException {
+        Path itemTags = Path.of("src/main/resources/data/minecraft/tags/item");
+        Map<String, List<String>> expected = Map.of(
+            "swords.json", List.of("ashen_sword", "rift_blade", "nihility_sword", "nihility_dagger", "nihility_greatsword"),
+            "axes.json", List.of("ashen_axe", "rift_axe", "nihility_axe"),
+            "pickaxes.json", List.of("ashen_pickaxe", "rift_pickaxe", "nihility_pickaxe"),
+            "shovels.json", List.of("nihility_shovel"),
+            "hoes.json", List.of("nihility_hoe"),
+            "head_armor.json", List.of("stillstone_helmet", "shade_helmet", "nihility_helmet"),
+            "chest_armor.json", List.of("stillstone_chestplate", "shade_chestplate", "nihility_chestplate"),
+            "leg_armor.json", List.of("stillstone_leggings", "shade_leggings", "nihility_leggings"),
+            "foot_armor.json", List.of("stillstone_boots", "shade_boots", "nihility_boots")
+        );
+        for (var entry : expected.entrySet()) {
+            Path tagFile = itemTags.resolve(entry.getKey());
+            assertTrue(Files.isRegularFile(tagFile), "Missing vanilla item tag file: " + tagFile);
+            String raw = Files.readString(tagFile);
+            for (String itemId : entry.getValue()) {
+                assertTrue(raw.contains("\"templenihility:" + itemId + "\""),
+                    entry.getKey() + " missing templenihility:" + itemId);
+            }
+        }
+    }
+
+    @Test
+    void langTextHasNoKnownTyposOrStaleSummonEnergyNumbers() throws IOException {
+        String enRaw = Files.readString(LANG_DIR.resolve("en_us.json"));
+        String zhRaw = Files.readString(LANG_DIR.resolve("zh_cn.json"));
+        assertFalse(zhRaw.contains("均可可持续"), "Repeated typo must stay fixed in zh_cn.json");
+        assertFalse(zhRaw.contains("30 虚无能量"), "Stale Envoy 30 VP cost in zh_cn.json");
+        assertFalse(zhRaw.contains("50 虚无能量"), "Stale Saint 50 VP cost in zh_cn.json");
+        assertFalse(enRaw.contains("30 Energy"), "Stale Envoy 30 Energy cost in en_us.json");
+        assertFalse(enRaw.contains("50 Energy"), "Stale Saint 50 Energy cost in en_us.json");
+        assertTrue(enRaw.contains("Tier 5 Saint Barter"), "JEI Zero Pendulum must mention Tier 5 barter in en_us.json");
+        assertTrue(zhRaw.contains("V 阶圣者交易"), "JEI Zero Pendulum must mention Tier 5 barter in zh_cn.json");
+    }
+
     private static String extractResultId(String raw) {
         String objId = firstGroup(RESULT_OBJ_ID, raw);
         return objId != null ? objId : firstGroup(RESULT_STR, raw);

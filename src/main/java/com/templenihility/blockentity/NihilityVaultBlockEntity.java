@@ -143,6 +143,12 @@ public class NihilityVaultBlockEntity extends BlockEntity {
         return placed;
     }
 
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        NihilityVaultNetwork.markContentMutated();
+    }
+
     public NonNullList<ItemStack> getItems() {
         return items;
     }

@@ -23,6 +23,8 @@
     "templenihility:nihility_brick_slab",
     "templenihility:nihility_brick_wall",
     "templenihility:stillness_lantern",
-    "templenihility:stillness_obelisk"
+    "templenihility:stillness_obelisk",
+    "templenihility:stasis_anchor_block",
+    "templenihility:saint_halo_trophy"
   ]
 }

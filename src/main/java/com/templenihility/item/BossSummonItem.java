@@ -84,9 +84,32 @@ public class BossSummonItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         NihilityAspect aspect = targetBoss.saint ? NihilityAspect.NIHILITY : NihilityAspect.VOID;
+        BossProgressionPolicy.SummonCost baseCost = BossProgressionPolicy.summonCost(targetBoss.saint, false);
+        BossProgressionPolicy.SummonCost altarCost = BossProgressionPolicy.summonCost(targetBoss.saint, true);
         tooltip.accept(aspect.line());
         tooltip.accept(Component.translatable(targetBoss.tooltipKey).withStyle(aspect.detailStyle()));
-        tooltip.accept(Component.translatable(targetBoss.costTooltipKey).withStyle(ChatFormatting.GRAY));
+        if (targetBoss.saint) {
+            tooltip.accept(Component.translatable(
+                targetBoss.costTooltipKey,
+                baseCost.crystals(),
+                baseCost.shards(),
+                baseCost.catalystCount(),
+                baseCost.voidPower(),
+                BossProgressionPolicy.ALTAR_RESONANCE_HORIZONTAL_RADIUS,
+                altarCost.shards(),
+                altarCost.voidPower()
+            ).withStyle(ChatFormatting.GRAY));
+        } else {
+            tooltip.accept(Component.translatable(
+                targetBoss.costTooltipKey,
+                baseCost.crystals(),
+                baseCost.shards(),
+                baseCost.voidPower(),
+                BossProgressionPolicy.ALTAR_RESONANCE_HORIZONTAL_RADIUS,
+                altarCost.shards(),
+                altarCost.voidPower()
+            ).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     @Override
@@ -111,7 +134,8 @@ public class BossSummonItem extends Item {
 
         boolean nearAltar = hasBuiltAltarNearby(serverLevel, player.blockPosition());
         BossProgressionPolicy.SummonCost cost = BossProgressionPolicy.summonCost(targetBoss.saint, nearAltar);
-        if (!player.getAbilities().instabuild) {
+        boolean creative = player.getAbilities().instabuild;
+        if (!creative) {
             int crystals = countItem(player.getInventory(), ModItems.NIHILITY_CRYSTAL.get());
             int shards = countItem(player.getInventory(), ModItems.NIHILITY_SHARD.get());
             int catalysts = targetBoss.saint ? countSaintCatalysts(player.getInventory()) : 0;
@@ -126,18 +150,6 @@ public class BossSummonItem extends Item {
                     effectiveEnergy, VoidPower.get(player), VoidPower.getMax(player)));
                 return InteractionResult.FAIL;
             }
-            if (!VoidPower.tryConsume(player, cost.voidPower())) {
-                player.sendOverlayMessage(Component.translatable(
-                    "message.templenihility.not_enough_void_power",
-                    effectiveEnergy, VoidPower.get(player), VoidPower.getMax(player)));
-                return InteractionResult.FAIL;
-            }
-            consumeItem(player.getInventory(), ModItems.NIHILITY_CRYSTAL.get(), cost.crystals());
-            consumeItem(player.getInventory(), ModItems.NIHILITY_SHARD.get(), cost.shards());
-            if (targetBoss.saint && cost.catalystCount() > 0) {
-                consumeSaintCatalyst(player.getInventory(), cost.catalystCount());
-            }
-            player.getInventory().setChanged();
         }
 
         Vec3 lookHoriz = new Vec3(player.getLookAngle().x, 0.0, player.getLookAngle().z);
@@ -163,7 +175,27 @@ public class BossSummonItem extends Item {
         boss.setYBodyRot(yaw);
         boss.setHomeTo(safePos, targetBoss.saint ? 24 : 18);
         boss.setPersistenceRequired();
-        serverLevel.addFreshEntity(boss);
+        if (!serverLevel.addFreshEntity(boss)) {
+            boss.discard();
+            return InteractionResult.FAIL;
+        }
+
+        if (!creative) {
+            int effectiveEnergy = VoidPower.effectiveCost(player, cost.voidPower());
+            if (!VoidPower.tryConsume(player, cost.voidPower())) {
+                boss.discard();
+                player.sendOverlayMessage(Component.translatable(
+                    "message.templenihility.not_enough_void_power",
+                    effectiveEnergy, VoidPower.get(player), VoidPower.getMax(player)));
+                return InteractionResult.FAIL;
+            }
+            consumeItem(player.getInventory(), ModItems.NIHILITY_CRYSTAL.get(), cost.crystals());
+            consumeItem(player.getInventory(), ModItems.NIHILITY_SHARD.get(), cost.shards());
+            if (targetBoss.saint && cost.catalystCount() > 0) {
+                consumeSaintCatalyst(player.getInventory(), cost.catalystCount());
+            }
+            player.getInventory().setChanged();
+        }
         boss.becomeHostileImmediately(player);
 
         byte domeKind = targetBoss.saint ? SpatialDistortionPolicy.KIND_COLLAPSE : SpatialDistortionPolicy.KIND_DOMAIN;
@@ -237,9 +269,11 @@ public class BossSummonItem extends Item {
     }
 
     private static boolean hasBuiltAltarNearby(ServerLevel level, BlockPos origin) {
-        for (int dx = -6; dx <= 6; dx++) {
-            for (int dy = -3; dy <= 3; dy++) {
-                for (int dz = -6; dz <= 6; dz++) {
+        int r = BossProgressionPolicy.ALTAR_RESONANCE_HORIZONTAL_RADIUS;
+        int vr = BossProgressionPolicy.ALTAR_RESONANCE_VERTICAL_RADIUS;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -vr; dy <= vr; dy++) {
+                for (int dz = -r; dz <= r; dz++) {
                     BlockPos p = origin.offset(dx, dy, dz);
                     if (level.getBlockEntity(p) instanceof NihilityAltarBlockEntity altar
                         && altar.refreshStructure().tier() >= 1) {

@@ -9,6 +9,10 @@
     "templenihility:chiseled_nihility_stone",
     "templenihility:nihility_pillar",
     "templenihility:nihility_tiles",
-    "templenihility:nihility_lamp"
+    "templenihility:nihility_lamp",
+    "templenihility:nihility_brick_stairs",
+    "templenihility:nihility_brick_slab",
+    "templenihility:nihility_brick_wall",
+    "templenihility:stillness_lantern"
   ]
 }

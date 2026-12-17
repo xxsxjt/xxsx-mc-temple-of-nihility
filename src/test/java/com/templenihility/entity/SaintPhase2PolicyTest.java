@@ -27,4 +27,21 @@ class SaintPhase2PolicyTest {
         assertTrue(SaintPhase2Policy.shouldPulsePhase2Collapse(160, true, true));
         assertTrue(SaintPhase2Policy.shouldPulsePhase2Collapse(320, true, true));
     }
+
+    @Test
+    void spatialShearAndFinalConvergenceRequireActiveCombat() {
+        assertTrue(SaintPhase2Policy.shouldEmitPhase2SpatialShear(
+            SaintPhase2Policy.SPATIAL_SHEAR_INTERVAL_TICKS, true, true));
+        assertFalse(SaintPhase2Policy.shouldEmitPhase2SpatialShear(
+            SaintPhase2Policy.SPATIAL_SHEAR_INTERVAL_TICKS, true, false));
+        assertFalse(SaintPhase2Policy.shouldEmitPhase2SpatialShear(
+            SaintPhase2Policy.SPATIAL_SHEAR_INTERVAL_TICKS, false, true));
+        assertFalse(SaintPhase2Policy.shouldEmitPhase2SpatialShear(0, true, true));
+
+        assertTrue(SaintPhase2Policy.shouldTriggerFinalConvergence(120.0F, 500.0F, true, true, false));
+        assertFalse(SaintPhase2Policy.shouldTriggerFinalConvergence(120.0F, 500.0F, true, false, false));
+        assertFalse(SaintPhase2Policy.shouldTriggerFinalConvergence(120.0F, 500.0F, false, true, false));
+        assertFalse(SaintPhase2Policy.shouldTriggerFinalConvergence(120.0F, 500.0F, true, true, true));
+        assertFalse(SaintPhase2Policy.shouldTriggerFinalConvergence(200.0F, 500.0F, true, true, false));
+    }
 }

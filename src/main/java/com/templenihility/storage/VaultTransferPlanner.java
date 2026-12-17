@@ -102,6 +102,19 @@ public final class VaultTransferPlanner {
         return remaining;
     }
 
+    public record ShiftTransferOutcome(int extracted, int delivered, int rolledBack, int dropped) {
+    }
+
+    public static ShiftTransferOutcome resolveShiftTransfer(int extracted, int remainingAfterMove,
+                                                            int rollbackCapacity) {
+        int safeExtracted = Math.max(0, extracted);
+        int safeRemaining = Math.max(0, Math.min(safeExtracted, remainingAfterMove));
+        int delivered = safeExtracted - safeRemaining;
+        int rolledBack = Math.min(safeRemaining, Math.max(0, rollbackCapacity));
+        int dropped = safeRemaining - rolledBack;
+        return new ShiftTransferOutcome(safeExtracted, delivered, rolledBack, dropped);
+    }
+
     private VaultTransferPlanner() {
     }
 }

@@ -4,6 +4,28 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-beta.23] - 2026-12-17
+
+### Quality Convergence & Audit Remediation (2 P0 + 7 P1 + 4 P2 Resolved)
+- **Void Vault Terminal Concurrency & Count Sync (`P0-01`, `P1-05`, `P2-04`)**:
+  - Added global content mutation version tracking (`NihilityVaultNetwork.CONTENT_VERSION`) triggered from `NihilityVaultBlockEntity.setChanged()`, syncing `NihilityTerminalMenu` automatically before `quickMoveStack`/`clicked` and during `broadcastChanges()` to prevent stale-cache duplication when hoppers, AE2, Refined Storage, or concurrent players modify vaults.
+  - Rewrote Shift+Click quick-move from vault storage slots to extract from storage first, move into player inventory, and roll back (or drop overflow) any unplaced remainder cleanly.
+  - Added `VaultCountsPayload` syncing true >64 per-slot aggregate stack counts (`K`/`M`) and full 32-bit total item counts to the client screen (`screen.templenihility.aggregate_total` & header total).
+  - Cached un-filtered vault item groups across `(topologyVersion, contentVersion)` so search typing, sorting, and scrolling skip redundant vault scanning.
+- **Complete Mining & Vanilla Item Tags (`P0-02`, `P1-06`, `P2-01`)**:
+  - Added `stasis_anchor_block` and `saint_halo_trophy` to `mineable/pickaxe.json` and `needs_diamond_tool.json` so both drop properly with Diamond+ tools.
+  - Added `nihility_brick_stairs`, `nihility_brick_slab`, `nihility_brick_wall`, and `stillness_lantern` to `needs_stone_tool.json`.
+  - Created `data/minecraft/tags/item/shovels.json` (`nihility_shovel`) and `hoes.json` (`nihility_hoe`).
+- **Nihility Saint Combat State Hygiene (`P1-01`, `P1-02`)**:
+  - Unified `NihilitySaint.resetTransientCombatState()` to clear Final Convergence, Phase 2 grace/stagger timers, wing shields/feathers, astrolabe lances, sword guard/deployment, and missing zones on ritual challenge start, finish, clear, and Phase 2 out-of-combat reset.
+  - Gated both Final Convergence ticks and Phase 2 `SPATIAL_SHEAR_INTERVAL_TICKS` hostile cut emission on `combatActive`.
+- **Atomic Boss Summoning & Accurate Bilingual Copy (`P1-03`, `P1-04`, `P1-07`, `P2-02`, `P2-03`)**:
+  - Reordered `BossSummonItem.use(...)` to validate entity creation and `addFreshEntity(...)` success before deducting Void Power and inventory offerings.
+  - Replaced hardcoded summoning tooltip numbers (`30`/`50`) with dynamic `BossProgressionPolicy.summonCost(...)` values (`25`/`12` VP for Envoy's Edict, `40`/`20` VP for Covenant of the Saint), corrected Codex page 24 & JEI descriptions (including Tier 5 Saint barter option for Zero Pendulum), aligned legacy item names, and fixed typos (`均可可持续`).
+  - Removed unused `GRAND_ENVOY_SPAWN_CHANCE` and `SAINT_SPAWN_CHANCE` config options from `ModConfig`.
+- **Permanent JUnit Regression Guards**:
+  - Expanded `VaultTransferPlannerTest`, `SaintPhase2PolicyTest`, and `AntiCrudenessGateTest` (`264` total tests passing).
+
 ## [0.5.0-beta.22] - 2026-12-13
 
 ### Final Texture Unification — Zero 16×16 Holdouts Across Entire Mod

@@ -2,9 +2,11 @@ package com.templenihility.menu;
 
 import com.templenihility.blockentity.NihilityVaultBlockEntity;
 import com.templenihility.init.ModMenus;
+import com.templenihility.network.NihilityNetwork;
 import com.templenihility.storage.NihilityVaultNetwork;
 import com.templenihility.storage.VaultTransferPlanner;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,6 +64,13 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
     private final int[] data = new int[11];
     private final List<SlotRef> allRefs = new ArrayList<>();
     private final List<StackGroup> viewGroups = new ArrayList<>();
+    private final int[] clientVisibleCounts = new int[VISIBLE_SLOTS];
+    private int clientStoredItemCount = -1;
+    private List<StackGroup> cachedAllGroups = List.of();
+    private long lastObservedTopologyVersion = -1L;
+    private long lastObservedContentVersion = -1L;
+    private long cachedGroupsTopologyVersion = -1L;
+    private long cachedGroupsContentVersion = -1L;
     private String search = "";
     private boolean rebuildingView;
 
@@ -167,7 +176,45 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
     }
 
     @Override
+    public void broadcastChanges() {
+        if (!rebuildingView && isVaultCacheStale()) {
+            rebuildView();
+            broadcastFullState();
+            return;
+        }
+        super.broadcastChanges();
+    }
+
+    @Override
+    public void sendAllDataToRemote() {
+        super.sendAllDataToRemote();
+        sendVisibleCountsToClient();
+    }
+
+    public void applySyncedCounts(int[] visibleCounts, int storedItemCount) {
+        Arrays.fill(this.clientVisibleCounts, 0);
+        if (visibleCounts != null) {
+            System.arraycopy(visibleCounts, 0, this.clientVisibleCounts, 0,
+                Math.min(visibleCounts.length, this.clientVisibleCounts.length));
+        }
+        this.clientStoredItemCount = Math.max(0, storedItemCount);
+    }
+
+    private void sendVisibleCountsToClient() {
+        if (vaults.isEmpty() || !(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        int[] counts = new int[VISIBLE_SLOTS];
+        for (int i = 0; i < VISIBLE_SLOTS; i++) {
+            StackGroup group = visibleGroup(i);
+            counts[i] = group != null ? group.totalCount() : 0;
+        }
+        NihilityNetwork.syncVaultCounts(serverPlayer, containerId, counts, data[7]);
+    }
+
+    @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        syncIfVaultMutated();
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;
@@ -176,19 +223,33 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
         ItemStack source = slot.getItem();
         ItemStack original = source.copy();
         if (isStorageSlot(index)) {
-            int amount = Math.min(source.getCount(), source.getMaxStackSize());
-            ItemStack moving = source.copyWithCount(amount);
-            if (!moveItemStackTo(moving, PLAYER_INV_START, slots.size(), true)) {
+            StackGroup group = visibleGroup(index);
+            if (group == null) {
+                if (!vaults.isEmpty()) {
+                    rebuildView();
+                    broadcastFullState();
+                }
                 return ItemStack.EMPTY;
             }
-            int moved = amount - moving.getCount();
-            if (moved <= 0) {
+            int request = Math.min(group.totalCount(), group.display().getMaxStackSize());
+            ItemStack extracted = group.remove(request);
+            if (extracted.isEmpty()) {
+                rebuildView();
+                broadcastFullState();
                 return ItemStack.EMPTY;
             }
-            terminalContainer.removeItem(index, moved);
+            ItemStack remaining = extracted.copy();
+            moveItemStackTo(remaining, PLAYER_INV_START, slots.size(), true);
+            int delivered = extracted.getCount() - remaining.getCount();
+            if (!remaining.isEmpty()) {
+                insertIntoNetwork(remaining);
+                if (!remaining.isEmpty() && !player.level().isClientSide()) {
+                    player.drop(remaining, false);
+                }
+            }
             rebuildView();
             broadcastFullState();
-            return source.copyWithCount(moved);
+            return delivered > 0 ? extracted.copyWithCount(delivered) : ItemStack.EMPTY;
         }
 
         if (index == CRAFT_RESULT_SLOT) {
@@ -246,6 +307,7 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        syncIfVaultMutated();
         if (input == ContainerInput.SWAP && isStorageSlot(slotId)) {
             swapStorageStack(player, slotId, button);
             return;
@@ -354,7 +416,7 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
     }
 
     public int getStoredItemCount() {
-        return data[7];
+        return vaults.isEmpty() && clientStoredItemCount >= 0 ? clientStoredItemCount : data[7];
     }
 
     public int getChunkLoadedVaults() {
@@ -387,7 +449,12 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
             return group.totalCount();
         }
         if (slot >= 0 && slot < VISIBLE_SLOTS) {
-            return terminalContainer.clientStacks.get(slot).getCount();
+            ItemStack clientStack = terminalContainer.clientStacks.get(slot);
+            if (clientStack.isEmpty()) {
+                return 0;
+            }
+            int synced = clientVisibleCounts[slot];
+            return synced > 0 ? synced : clientStack.getCount();
         }
         return 0;
     }
@@ -501,15 +568,36 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
         data[10] = stats.breakProtectedVaults();
     }
 
+    private boolean isVaultCacheStale() {
+        return !vaults.isEmpty() && (lastObservedTopologyVersion != NihilityVaultNetwork.topologyVersion()
+            || lastObservedContentVersion != NihilityVaultNetwork.contentVersion()
+            || refsOutdated());
+    }
+
+    private void syncIfVaultMutated() {
+        if (!rebuildingView && isVaultCacheStale()) {
+            rebuildView();
+            broadcastFullState();
+        }
+    }
+
     private void rebuildView() {
         rebuildingView = true;
         try {
-            if (refsOutdated()) {
+            long topo = NihilityVaultNetwork.topologyVersion();
+            long content = NihilityVaultNetwork.contentVersion();
+            boolean refsChanged = refsOutdated() || topo != cachedGroupsTopologyVersion;
+            if (refsChanged) {
                 rebuildAllRefs();
+            }
+            if (refsChanged || content != cachedGroupsContentVersion) {
+                cachedAllGroups = buildGroups();
+                cachedGroupsTopologyVersion = topo;
+                cachedGroupsContentVersion = content;
             }
             refreshStats();
             viewGroups.clear();
-            List<StackGroup> groups = buildGroups();
+            List<StackGroup> groups = cachedAllGroups;
             String needle = search.toLowerCase(Locale.ROOT);
             for (StackGroup group : groups) {
                 if (!needle.isEmpty() && !matches(group.display(), needle)) {
@@ -531,6 +619,8 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
             data[1] = Math.max(0, totalRows - visibleRows);
             data[0] = Math.max(0, Math.min(data[0], data[1]));
             data[9] = viewGroups.size();
+            lastObservedTopologyVersion = topo;
+            lastObservedContentVersion = content;
         } finally {
             rebuildingView = false;
         }

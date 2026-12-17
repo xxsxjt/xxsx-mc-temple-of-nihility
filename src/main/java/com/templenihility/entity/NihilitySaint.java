@@ -259,9 +259,13 @@ public class NihilitySaint extends NihilityCreature {
         }
     }
 
-    private void tickFinalConvergence(ServerLevel level) {
-        if (!finalConvergenceTriggered && isSwordLiberation() && getTarget() != null
-                && getHealth() <= getMaxHealth() * 0.25F) {
+    private void tickFinalConvergence(ServerLevel level, boolean combatActive) {
+        if (!combatActive) {
+            finalConvergenceTicks = 0;
+            return;
+        }
+        if (SaintPhase2Policy.shouldTriggerFinalConvergence(
+                getHealth(), getMaxHealth(), isSwordLiberation(), combatActive, finalConvergenceTriggered)) {
             finalConvergenceTriggered = true;
             finalConvergenceTicks = 100;
             com.templenihility.world.TempleSanctuaryEvents.forceSpawnArenaNodeForBoss(level, this);
@@ -305,9 +309,9 @@ public class NihilitySaint extends NihilityCreature {
     }
 
     private void tickFloatingArmaments(ServerLevel level) {
-        tickFinalConvergence(level);
         long gameTime = level.getGameTime();
         boolean combatActive = isRitualChallengeActive() || (getDisposition().isCombat() && getTarget() != null);
+        tickFinalConvergence(level, combatActive);
 
         // Phase 2: Spatial Collapse at <= 50% HP — timeless Void Stasis freeze & vacuum hush (never bright magic glow!)
         if (SaintPhase2Policy.shouldEnterPhase2(getHealth(), getMaxHealth(), isSwordLiberation())) {
@@ -325,10 +329,9 @@ public class NihilitySaint extends NihilityCreature {
                 NihilityNetwork.sendCombatFeedback(nearby, CombatFeedbackPolicy.Kind.SPATIAL_COLLAPSE, 0, "");
             }
         } else if (SaintPhase2Policy.shouldResetPhase2(getHealth(), getMaxHealth(), combatActive, isSwordLiberation())) {
-            entityData.set(DATA_SWORD_LIBERATION, false);
-            entityData.set(DATA_ASTROLABE_CHARGE, 0);
+            resetTransientCombatState();
         }
-        if (isSwordLiberation() && tickCount % SaintPhase2Policy.SPATIAL_SHEAR_INTERVAL_TICKS == 0) {
+        if (SaintPhase2Policy.shouldEmitPhase2SpatialShear(tickCount, isSwordLiberation(), combatActive)) {
             // Phase 2 Sword Liberation carves REAL hostile 3D Spatial Cut planes (can be dodged OR shattered via Cut-vs-Cut Spatial Parry!)
             LivingEntity p2Target = getTarget();
             Vec3 anchor = (p2Target != null && p2Target.isAlive() && p2Target.distanceToSqr(this) <= 22.0 * 22.0)
@@ -591,12 +594,7 @@ public class NihilitySaint extends NihilityCreature {
         challengeOrigin = hasHome() ? getHomePosition() : blockPosition();
         challengeStartGameTime = serverLevel.getGameTime();
         challengeExpiresGameTime = challengeStartGameTime + SaintChallengePolicy.DURATION_TICKS;
-        saintActionSequence = 0;
-        entityData.set(DATA_SWORD_LIBERATION, false);
-        entityData.set(DATA_ASTROLABE_CHARGE, 0);
-        entityData.set(DATA_WING_SHIELD_TICKS, 0);
-        entityData.set(DATA_SWORDS_DEPLOYED, false);
-        clearMissingZones();
+        resetTransientCombatState();
         setChallengePhase(ChallengePhase.DECLARATION);
         setTarget(null);
         setAggressive(false);
@@ -1003,11 +1001,6 @@ public class NihilitySaint extends NihilityCreature {
         setAggressive(false);
         getNavigation().stop();
         cancelCreatureAction();
-        clearMissingZones();
-        entityData.set(DATA_SWORD_LIBERATION, false);
-        entityData.set(DATA_ASTROLABE_CHARGE, 0);
-        entityData.set(DATA_WING_SHIELD_TICKS, 0);
-        entityData.set(DATA_SWORDS_DEPLOYED, false);
         nextChallengeGameTime = serverLevel.getGameTime() + SaintChallengePolicy.RETRY_COOLDOWN_TICKS;
         NihilityVisualEffects.saintChallengeEnd(this, false);
         clearChallengeState();
@@ -1020,12 +1013,39 @@ public class NihilitySaint extends NihilityCreature {
         challengePlayerId = null;
         challengeStartGameTime = 0L;
         challengeExpiresGameTime = 0L;
+        resetTransientCombatState();
+        setChallengePhase(ChallengePhase.NONE);
+    }
+
+    private void resetTransientCombatState() {
+        saintActionSequence = 0;
         lockedActionOrigin = Vec3.ZERO;
         lockedActionDirection = Vec3.ZERO;
         clearMissingZones();
         terminusCenter = Vec3.ZERO;
         terminusStartedGameTime = -1L;
-        setChallengePhase(ChallengePhase.NONE);
+        phase2TransitionGraceUntilGameTime = 0L;
+        finalConvergenceTriggered = false;
+        finalConvergenceTicks = 0;
+        staggeredVulnerableUntilGameTime = 0L;
+        swordsDeployedUntilGameTime = 0L;
+        nextSwordGuardGameTime = 0L;
+        nextPhaseBlinkGameTime = 0L;
+        nextWingSalvoGameTime = 0L;
+        pendingWingFeathers = 0;
+        wingSalvoTotal = 0;
+        recentBurstDamage = 0.0F;
+        burstDamageWindowStart = 0L;
+        nextWingShieldGameTime = 0L;
+        wingShieldAbsorbed = 0.0F;
+        pendingAstrolabeLances = 0;
+        nextAstrolabeLanceGameTime = 0L;
+        entityData.set(DATA_SWORD_LIBERATION, false);
+        entityData.set(DATA_ASTROLABE_CHARGE, 0);
+        entityData.set(DATA_WING_SHIELD_TICKS, 0);
+        entityData.set(DATA_WING_SALVO_TICKS, 0);
+        entityData.set(DATA_SWORDS_GUARD_TICKS, 0);
+        entityData.set(DATA_SWORDS_DEPLOYED, false);
     }
 
     private void setChallengePhase(ChallengePhase phase) {

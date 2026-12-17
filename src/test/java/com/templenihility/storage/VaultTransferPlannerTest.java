@@ -65,6 +65,32 @@ class VaultTransferPlannerTest {
         assertArrayEquals(new int[] {0}, extract.copyDeltas());
     }
 
+    @Test
+    void shiftTransferRollbackConservesItemsUnderPartialOrZeroPlayerSpace() {
+        var fullDeliver = VaultTransferPlanner.resolveShiftTransfer(64, 0, 64);
+        assertEquals(64, fullDeliver.delivered());
+        assertEquals(0, fullDeliver.rolledBack());
+        assertEquals(0, fullDeliver.dropped());
+
+        var partial = VaultTransferPlanner.resolveShiftTransfer(64, 19, 64);
+        assertEquals(45, partial.delivered());
+        assertEquals(19, partial.rolledBack());
+        assertEquals(0, partial.dropped());
+        assertEquals(partial.extracted(), partial.delivered() + partial.rolledBack() + partial.dropped());
+
+        var concurrentFill = VaultTransferPlanner.resolveShiftTransfer(64, 40, 12);
+        assertEquals(24, concurrentFill.delivered());
+        assertEquals(12, concurrentFill.rolledBack());
+        assertEquals(28, concurrentFill.dropped());
+        assertEquals(concurrentFill.extracted(),
+            concurrentFill.delivered() + concurrentFill.rolledBack() + concurrentFill.dropped());
+
+        var stale = VaultTransferPlanner.resolveShiftTransfer(0, 0, 64);
+        assertEquals(0, stale.delivered());
+        assertEquals(0, stale.rolledBack());
+        assertEquals(0, stale.dropped());
+    }
+
     private static VaultTransferPlanner.SlotState slot(
         VaultTransferPlanner.SlotKind kind, int count, int maxCount
     ) {

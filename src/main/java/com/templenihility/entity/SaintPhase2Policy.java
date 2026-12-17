@@ -13,6 +13,7 @@ public final class SaintPhase2Policy {
     public static final int PHASE2_PULSE_INTERVAL_TICKS = 160;
     public static final double PHASE2_PULSE_RADIUS = 7.5;
     public static final int PHASE2_PULSE_TICKS = 55;
+    public static final float FINAL_CONVERGENCE_TRIGGER_HP_RATIO = 0.25F;
     public static final double TERMINUS_COLLAPSE_RADIUS = 8.5;
     public static final int TERMINUS_COLLAPSE_TICKS = 50;
     public static final int TERMINUS_COLLAPSE_PHASE2_TICKS = 65;
@@ -32,6 +33,19 @@ public final class SaintPhase2Policy {
             return false;
         }
         return (currentHealth / maxHealth) >= PHASE2_RESET_HP_RATIO;
+    }
+
+    public static boolean shouldEmitPhase2SpatialShear(int tickCount, boolean phase2, boolean combatActive) {
+        return phase2 && combatActive && tickCount > 0 && (tickCount % SPATIAL_SHEAR_INTERVAL_TICKS == 0);
+    }
+
+    public static boolean shouldTriggerFinalConvergence(float currentHealth, float maxHealth,
+                                                        boolean phase2, boolean combatActive,
+                                                        boolean alreadyTriggered) {
+        if (!phase2 || !combatActive || alreadyTriggered || maxHealth <= 0.0F || currentHealth <= 0.0F) {
+            return false;
+        }
+        return (currentHealth / maxHealth) <= FINAL_CONVERGENCE_TRIGGER_HP_RATIO;
     }
 
     public static boolean shouldPulsePhase2Collapse(int tickCount, boolean phase2, boolean combatActive) {
