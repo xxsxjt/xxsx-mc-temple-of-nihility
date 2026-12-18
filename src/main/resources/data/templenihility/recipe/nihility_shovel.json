@@ -2,16 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " T ",
-    "CSC",
-    "ROR"
+    "CTC",
+    "ZSO",
+    " N "
   ],
   "key": {
-    "T": "templenihility:temple_seal",
     "C": "templenihility:nihility_crystal",
+    "T": "templenihility:nihility_singularity",
+    "O": "templenihility:nihility_core",
     "S": "minecraft:diamond_shovel",
-    "R": "templenihility:nihility_rune",
-    "O": "templenihility:nihility_core"
+    "N": "minecraft:netherite_ingot",
+    "Z": "templenihility:abyssal_catalyst"
   },
   "result": {
     "id": "templenihility:nihility_shovel"

@@ -1,0 +1,84 @@
+name: Build and Verify
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-build:
+    name: Gradle Check & Build (Java 25)
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: -Xmx3g
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run full check and build
+        run: |
+          chmod +x gradlew
+          ./gradlew check build --no-daemon --stacktrace
+
+      - name: Summarize test results and JAR checksum
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, hashlib, os, xml.etree.ElementTree as ET
+          total = skipped = failures = errors = 0
+          for p in sorted(glob.glob('build/test-results/test/TEST-*.xml')):
+              root = ET.parse(p).getroot()
+              total += int(root.attrib.get('tests', 0))
+              skipped += int(root.attrib.get('skipped', 0))
+              failures += int(root.attrib.get('failures', 0))
+              errors += int(root.attrib.get('errors', 0))
+          lines = [
+              "### Temple of Nihility CI Summary",
+              f"- JUnit 5 tests: **{total}** total, **{failures}** failures, **{errors}** errors, **{skipped}** skipped",
+          ]
+          for jar in sorted(glob.glob('build/libs/*.jar')):
+              with open(jar, 'rb') as f:
+                  h = hashlib.sha256(f.read()).hexdigest()
+              size = os.path.getsize(jar)
+              lines.append(f"- Artifact `{os.path.basename(jar)}`: `{size}` bytes, SHA-256 `{h}`")
+          summary = "\n".join(lines) + "\n"
+          print(summary)
+          out = os.environ.get('GITHUB_STEP_SUMMARY')
+          if out:
+              with open(out, 'a', encoding='utf-8') as f:
+                  f.write(summary)
+          PY
+
+      - name: Upload built JAR artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: temple-of-nihility-jar
+          path: build/libs/*.jar
+          retention-days: 30
+
+      - name: Upload Gradle test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-test-reports
+          path: |
+            build/reports/tests/
+            build/test-results/
+          retention-days: 14

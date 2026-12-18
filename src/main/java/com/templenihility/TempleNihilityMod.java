@@ -29,7 +29,6 @@ import com.templenihility.effect.NihilityRelicEffects;
 import com.templenihility.energy.VoidPower;
 import com.templenihility.item.NihilityArmorEvents;
 import com.templenihility.network.NihilityNetwork;
-import com.templenihility.client.ModClientEvents;
 import com.templenihility.rewind.EventRewindManager;
 import com.templenihility.stasis.SpatialSeveringManager;
 import com.templenihility.stasis.VoidStasisManager;
@@ -100,7 +99,7 @@ public class TempleNihilityMod {
         modEventBus.addListener(this::registerTicketControllers);
         modEventBus.addListener(NihilityNetwork::registerPayloads);
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
-            ModClientEvents.register(modEventBus);
+            registerClientEvents(modEventBus);
         }
         // 服务启动在 NeoForge 总线
         NeoForge.EVENT_BUS.register(this);
@@ -154,6 +153,16 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onServerStopping);
 
         LOGGER.info("Temple of Nihility loaded");
+    }
+
+    private static void registerClientEvents(IEventBus modEventBus) {
+        try {
+            Class.forName("com.templenihility.client.ModClientEvents")
+                .getMethod("register", IEventBus.class)
+                .invoke(null, modEventBus);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Failed to initialize client events", exception);
+        }
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {

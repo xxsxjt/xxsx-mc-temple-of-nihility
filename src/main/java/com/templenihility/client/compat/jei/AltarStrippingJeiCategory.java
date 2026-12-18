@@ -1,4 +1,4 @@
-package com.templenihility.compat.jei;
+package com.templenihility.client.compat.jei;
 
 import com.templenihility.TempleNihilityMod;
 import com.templenihility.init.ModBlocks;

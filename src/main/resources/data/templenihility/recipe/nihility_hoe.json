@@ -2,16 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "CT ",
-    "RHR",
-    " O "
+    "CTC",
+    "ZHO",
+    " N "
   ],
   "key": {
     "C": "templenihility:nihility_crystal",
-    "T": "templenihility:temple_seal",
-    "R": "templenihility:nihility_rune",
+    "T": "templenihility:nihility_singularity",
+    "O": "templenihility:nihility_core",
     "H": "minecraft:diamond_hoe",
-    "O": "templenihility:nihility_core"
+    "N": "minecraft:netherite_ingot",
+    "Z": "templenihility:abyssal_catalyst"
   },
   "result": {
     "id": "templenihility:nihility_hoe"

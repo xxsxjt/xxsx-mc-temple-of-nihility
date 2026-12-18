@@ -229,7 +229,10 @@ class AntiCrudenessGateTest {
 
     @Test
     void jeiAndBilingualGuidebookTripleSync() throws IOException {
-        String jeiSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityJeiPlugin.java"));
+        String jeiPluginSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityJeiPlugin.java"));
+        assertTrue(jeiPluginSrc.contains("NihilityJeiClientCompat"),
+            "NihilityJeiPlugin must delegate client UI registrations to NihilityJeiClientCompat");
+        String jeiSrc = Files.readString(JAVA_DIR.resolve("client/compat/jei/NihilityJeiClientCompat.java"));
         for (String token : List.of(
             "AltarStrippingJeiCategory",
             "StasisTransmutationJeiCategory",
@@ -433,13 +436,13 @@ class AntiCrudenessGateTest {
 
     @Test
     void jeiCategoriesHaveAdequateWidthForBilingualLabels() throws IOException {
-        String stripSrc = Files.readString(JAVA_DIR.resolve("compat/jei/AltarStrippingJeiCategory.java"));
+        String stripSrc = Files.readString(JAVA_DIR.resolve("client/compat/jei/AltarStrippingJeiCategory.java"));
         assertTrue(stripSrc.contains("WIDTH = 168"),
             "AltarStrippingJeiCategory must keep WIDTH >= 168 to avoid bilingual overflow");
-        String ritualSrc = Files.readString(JAVA_DIR.resolve("compat/jei/NihilityRitualCategory.java"));
+        String ritualSrc = Files.readString(JAVA_DIR.resolve("client/compat/jei/NihilityRitualCategory.java"));
         assertTrue(ritualSrc.contains("WIDTH = 148"),
             "NihilityRitualCategory must keep WIDTH >= 148 with right-aligned energy label");
-        String stasisSrc = Files.readString(JAVA_DIR.resolve("compat/jei/StasisTransmutationJeiCategory.java"));
+        String stasisSrc = Files.readString(JAVA_DIR.resolve("client/compat/jei/StasisTransmutationJeiCategory.java"));
         assertTrue(stasisSrc.contains("WIDTH = 176"),
             "StasisTransmutationJeiCategory must keep WIDTH >= 176 to avoid bilingual overflow");
     }
@@ -553,5 +556,23 @@ class AntiCrudenessGateTest {
             keys.add(m.group(1));
         }
         return keys;
+    }
+
+    @Test
+    void allNihilityArmorWeaponsAndToolsRequireEndgameBossAndSingularityGates() throws IOException {
+        List<String> endgameGear = List.of(
+            "nihility_helmet", "nihility_chestplate", "nihility_leggings", "nihility_boots",
+            "nihility_sword", "nihility_greatsword", "nihility_dagger",
+            "nihility_pickaxe", "nihility_axe", "nihility_shovel", "nihility_hoe"
+        );
+        for (String id : endgameGear) {
+            Path recipePath = RECIPE_DIR.resolve(id + ".json");
+            assertTrue(Files.isRegularFile(recipePath), "Missing T3 endgame recipe: " + recipePath);
+            String raw = Files.readString(recipePath);
+            assertTrue(raw.contains("\"templenihility:abyssal_catalyst\""),
+                id + " must require templenihility:abyssal_catalyst");
+            assertTrue(raw.contains("\"templenihility:nihility_singularity\""),
+                id + " must require templenihility:nihility_singularity");
+        }
     }
 }

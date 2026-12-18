@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-version = '0.5.0-beta.23'
+version = '0.5.0-rc.1'
 group = 'com.templenihility'
 base.archivesName = 'temple-of-nihility-neoforge-26.1.2'
 
@@ -445,7 +445,7 @@ def verifyEndgameProgression = tasks.register('verifyEndgameProgression') {
                 throw new GradleException("Banned T3 chest loot in ${resource}: ${leaks.sort()}")
             }
         }
-        def equipment = ['helmet', 'chestplate', 'leggings', 'boots', 'sword', 'greatsword', 'dagger', 'pickaxe', 'axe']
+        def equipment = ['helmet', 'chestplate', 'leggings', 'boots', 'sword', 'greatsword', 'dagger', 'pickaxe', 'axe', 'shovel', 'hoe']
         equipment.each { suffix ->
             def recipe = parse("recipe/nihility_${suffix}.json")
             def ingredients = strings(recipe.key ?: recipe.ingredients).toSet()
@@ -490,7 +490,7 @@ def verifyEndgameProgression = tasks.register('verifyEndgameProgression') {
         if (generator.getText('UTF-8').contains('CRYING_OBSIDIAN')) {
             throw new GradleException('TempleGenerator must use the custom four-aspect blocks, not CRYING_OBSIDIAN')
         }
-        logger.lifecycle("Endgame progression verified: ${chestTables.size()} chest tables, 9 gated T3 recipes, Saint Heart, Tier III singularity, and catalyst")
+        logger.lifecycle("Endgame progression verified: ${chestTables.size()} chest tables, 11 gated T3 recipes, Saint Heart, Tier III singularity, and catalyst")
     }
 }
 

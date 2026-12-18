@@ -4,6 +4,21 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-rc.1] - 2026-12-18
+
+### Release Candidate Hardening (CI, Dedicated Server Safety & Endgame Tool Parity)
+- **GitHub Actions CI Gate (`.github/workflows/ci.yml`)**:
+  - Added automated `push` / `pull_request` / `workflow_dispatch` CI workflow running `./gradlew check build --no-daemon` on Java 25 (Temurin), executing all 267 JUnit 5 tests and all 6 Gradle verification tasks (`verifyAdvancementDefinitions`, `verifyEndgameProgression`, `verifyExplorationDefinitions`, `verifyNoGameplayCommandRouting`, `verifyResourcesAndLanguages`, `verifyRitualDefinitions`), summarizing JAR checksums, and uploading the built JAR and test reports.
+- **Dedicated Server JEI & Client Isolation (`NihilityJeiPlugin`, `TempleNihilityMod`, `ServerClientIsolationTest`)**:
+  - Split client-only JEI categories (`NihilityRitualCategory`, `AltarStrippingJeiCategory`, `StasisTransmutationJeiCategory`) and GUI/recipe/screen handlers (`NihilityJeiClientCompat`) into `com.templenihility.client.compat.jei`.
+  - Kept `@JeiPlugin` (`com.templenihility.compat.jei.NihilityJeiPlugin`) 100% free of compile-time `net.minecraft.client.*` and `com.templenihility.client.*` references, gating dispatch on `FMLEnvironment.getDist() == Dist.CLIENT` via reflective invocation, and decoupled `TempleNihilityMod` client bootstrap (`ModClientEvents`) similarly.
+  - Added `ServerClientIsolationTest` scanning both source files and compiled `.class` JVM constant pools to guarantee zero unguarded client references in non-client server/common classes (excluding explicit client-only mixins).
+- **Unified T3 Endgame Tool Progression (`nihility_shovel`, `nihility_hoe`)**:
+  - Promoted `recipe/nihility_shovel.json` and `recipe/nihility_hoe.json` to Tier 3 endgame gating (requiring `abyssal_catalyst`, `nihility_singularity`, `netherite_ingot`, `nihility_core`, `nihility_crystal`, and matching diamond tools) alongside `nihility_pickaxe` and `nihility_axe`.
+  - Extended `build.gradle` `verifyEndgameProgression` (`11 gated T3 recipes`) and `AntiCrudenessGateTest` to enforce the same endgame gates across all 11 `nihility_*` armor, weapon, and tool recipes.
+- **Verification Scope**:
+  - Local Gradle `./gradlew check build` + `267/267` JUnit 5 tests + 6 `verify*` tasks green; live Minecraft client & Dedicated Server gameplay verification remain pending user execution.
+
 ## [0.5.0-beta.23] - 2026-12-17
 
 ### Quality Convergence & Audit Remediation (2 P0 + 7 P1 + 4 P2 Resolved)
