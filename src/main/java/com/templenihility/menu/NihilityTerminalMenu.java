@@ -905,7 +905,7 @@ public class NihilityTerminalMenu extends AbstractContainerMenu {
 
         private void add(SlotRef ref) {
             refs.add(ref);
-            totalCount = Math.min(Integer.MAX_VALUE, totalCount + ref.get().getCount());
+            totalCount = (int) Math.min(Integer.MAX_VALUE, (long) totalCount + ref.get().getCount());
         }
 
         private ItemStack display() {

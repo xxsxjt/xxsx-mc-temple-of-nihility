@@ -1,5 +1,6 @@
 package com.templenihility.client;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -67,9 +68,19 @@ class SpatialDistortionPolicyTest {
                 SpatialDistortionPolicy.KIND_ANCHOR,
                 SpatialDistortionPolicy.KIND_LENS,
                 SpatialDistortionPolicy.KIND_RITUAL,
-                SpatialDistortionPolicy.KIND_COLLAPSE }) {
+                SpatialDistortionPolicy.KIND_COLLAPSE,
+                SpatialDistortionPolicy.KIND_DOMAIN,
+                SpatialDistortionPolicy.KIND_BARRIER,
+                SpatialDistortionPolicy.KIND_MISSING_CUBE,
+                SpatialDistortionPolicy.KIND_TERMINUS_RING }) {
             int[] shell = SpatialDistortionPolicy.shellRgbForKind(kind);
             int[] ring = SpatialDistortionPolicy.ringRgbForKind(kind);
+            assertEquals(3, shell.length, "Shell RGB triple must have 3 channels for kind=" + kind);
+            assertEquals(3, ring.length, "Ring RGB triple must have 3 channels for kind=" + kind);
+            for (int c = 0; c < 3; c++) {
+                assertTrue(shell[c] >= 0 && shell[c] <= 255, "Shell RGB channel out of range for kind=" + kind);
+                assertTrue(ring[c] >= 0 && ring[c] <= 255, "Ring RGB channel out of range for kind=" + kind);
+            }
             int shellSpread = Math.max(shell[0], Math.max(shell[1], shell[2]))
                 - Math.min(shell[0], Math.min(shell[1], shell[2]));
             int ringSpread = Math.max(ring[0], Math.max(ring[1], ring[2]))
@@ -77,6 +88,26 @@ class SpatialDistortionPolicyTest {
             assertTrue(shellSpread <= 28, "Shell palette must stay strictly achromatic/slate for kind=" + kind);
             assertTrue(ringSpread <= 28, "Ring palette must stay strictly achromatic/silver for kind=" + kind);
         }
+    }
+
+    @Test
+    void allEightKindsExposeExpectedShellAndRingRgbTriples() {
+        assertArrayEquals(new int[] { 210, 214, 220 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_ANCHOR));
+        assertArrayEquals(new int[] { 234, 238, 244 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_ANCHOR));
+        assertArrayEquals(new int[] { 214, 218, 224 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_LENS));
+        assertArrayEquals(new int[] { 234, 238, 244 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_LENS));
+        assertArrayEquals(new int[] { 224, 226, 230 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_RITUAL));
+        assertArrayEquals(new int[] { 238, 240, 244 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_RITUAL));
+        assertArrayEquals(new int[] { 198, 201, 206 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_COLLAPSE));
+        assertArrayEquals(new int[] { 244, 246, 250 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_COLLAPSE));
+        assertArrayEquals(new int[] { 194, 197, 202 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_DOMAIN));
+        assertArrayEquals(new int[] { 216, 220, 226 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_DOMAIN));
+        assertArrayEquals(new int[] { 228, 231, 236 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_BARRIER));
+        assertArrayEquals(new int[] { 244, 246, 250 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_BARRIER));
+        assertArrayEquals(new int[] { 184, 188, 194 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_MISSING_CUBE));
+        assertArrayEquals(new int[] { 240, 242, 246 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_MISSING_CUBE));
+        assertArrayEquals(new int[] { 232, 235, 240 }, SpatialDistortionPolicy.shellRgbForKind(SpatialDistortionPolicy.KIND_TERMINUS_RING));
+        assertArrayEquals(new int[] { 246, 248, 252 }, SpatialDistortionPolicy.ringRgbForKind(SpatialDistortionPolicy.KIND_TERMINUS_RING));
     }
 
     @Test

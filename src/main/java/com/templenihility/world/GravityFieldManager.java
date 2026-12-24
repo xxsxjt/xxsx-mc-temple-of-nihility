@@ -16,6 +16,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 public final class GravityFieldManager {
@@ -56,6 +57,10 @@ public final class GravityFieldManager {
                 iterator.remove();
             }
         }
+    }
+
+    public static void serverStopping(ServerStoppingEvent event) {
+        FIELDS.clear();
     }
 
     private static final class GravityField {

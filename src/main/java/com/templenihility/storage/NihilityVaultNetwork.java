@@ -109,10 +109,10 @@ public final class NihilityVaultNetwork {
             || !(level.getBlockEntity(origin) instanceof NihilityVaultBlockEntity originVault)) {
             return List.of();
         }
-        ScanResult scan = scan(level, origin, originVault.getOwner().orElse(null));
         if (originVault.isBossLocked()) {
             return List.of();
         }
+        ScanResult scan = scan(level, origin, originVault.getOwner().orElse(null));
         if (scan.vaults().isEmpty() || scan.exceededLimit()) {
             return List.of(originVault);
         }
@@ -185,7 +185,7 @@ public final class NihilityVaultNetwork {
             for (ItemStack stack : vault.getItems()) {
                 if (!stack.isEmpty()) {
                     usedSlots++;
-                    itemCount = Math.min(Integer.MAX_VALUE, itemCount + stack.getCount());
+                    itemCount = (int) Math.min(Integer.MAX_VALUE, (long) itemCount + stack.getCount());
                 }
             }
         }

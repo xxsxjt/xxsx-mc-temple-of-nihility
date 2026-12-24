@@ -112,6 +112,7 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(PlayerWeaponActions::playerCloned);
         NeoForge.EVENT_BUS.addListener(NihilityActionService::playerLoggedOut);
         NeoForge.EVENT_BUS.addListener(GravityFieldManager::levelTick);
+        NeoForge.EVENT_BUS.addListener(GravityFieldManager::serverStopping);
         NeoForge.EVENT_BUS.addListener(VoidStasisManager::levelTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, VoidStasisManager::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(VoidStasisManager::playerLoggedOut);
@@ -145,6 +146,7 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(NihilityRelicEffects::projectileImpact);
         NeoForge.EVENT_BUS.addListener(NihilityRelicEffects::playerLoggedOut);
         NeoForge.EVENT_BUS.addListener(NihilityRelicEffects::playerCloned);
+        NeoForge.EVENT_BUS.addListener(NihilityRelicEffects::serverStopping);
         NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onPlayerTick);

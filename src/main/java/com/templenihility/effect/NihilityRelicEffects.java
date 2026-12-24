@@ -40,6 +40,7 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -390,6 +391,11 @@ public final class NihilityRelicEffects {
         clearTransientMaps(event.getOriginal().getUUID());
         clearTransientMaps(event.getEntity().getUUID());
         clearPlayerState(event.getEntity());
+    }
+
+    public static void serverStopping(ServerStoppingEvent event) {
+        RIFT_FIELDS.clear();
+        DRUM_STATES.clear();
     }
 
     private static void updateCarriedModifier(Player player, Holder<Attribute> attribute,
