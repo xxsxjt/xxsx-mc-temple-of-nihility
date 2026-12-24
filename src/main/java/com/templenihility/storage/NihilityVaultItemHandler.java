@@ -27,8 +27,7 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
     private final NihilityVaultBlockEntity originVault;
     private long cachedGameTime = Long.MIN_VALUE;
     private long cachedTopologyVersion = Long.MIN_VALUE;
-    private long mutationCounter = 0L;
-    private long cachedMutationCounter = Long.MIN_VALUE;
+    private long cachedContentVersion = Long.MIN_VALUE;
     private List<NihilityVaultBlockEntity> cachedVaults = List.of();
     private List<SlotRef> cachedVirtualSlots = List.of();
 
@@ -43,10 +42,11 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
             return;
         }
         long topology = NihilityVaultNetwork.topologyVersion();
+        long content = NihilityVaultNetwork.contentVersion();
         long now = originVault.getLevel() instanceof ServerLevel sl ? sl.getGameTime() : Long.MIN_VALUE + 1L;
         if (cachedGameTime == now
             && cachedTopologyVersion == topology
-            && cachedMutationCounter == mutationCounter) {
+            && cachedContentVersion == content) {
             return;
         }
         if (cachedGameTime != now || cachedTopologyVersion != topology) {
@@ -75,7 +75,7 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
         }
         occupied.addAll(freeTail);
         cachedVirtualSlots = occupied;
-        cachedMutationCounter = mutationCounter;
+        cachedContentVersion = content;
     }
 
     private List<NihilityVaultBlockEntity> resolveVaults() {
@@ -292,7 +292,6 @@ public final class NihilityVaultItemHandler implements ResourceHandler<ItemResou
 
         @Override
         protected void onRootCommit(ItemStack originalState) {
-            mutationCounter++;
             ref.vault().setChanged();
         }
     }

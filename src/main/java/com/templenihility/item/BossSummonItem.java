@@ -175,12 +175,9 @@ public class BossSummonItem extends Item {
         boss.setYBodyRot(yaw);
         boss.setHomeTo(safePos, targetBoss.saint ? 24 : 18);
         boss.setPersistenceRequired();
-        if (!serverLevel.addFreshEntity(boss)) {
-            boss.discard();
-            return InteractionResult.FAIL;
-        }
-
+        int prevEnergy = 0;
         if (!creative) {
+            prevEnergy = VoidPower.get(player);
             int effectiveEnergy = VoidPower.effectiveCost(player, cost.voidPower());
             if (!VoidPower.tryConsume(player, cost.voidPower())) {
                 boss.discard();
@@ -189,6 +186,15 @@ public class BossSummonItem extends Item {
                     effectiveEnergy, VoidPower.get(player), VoidPower.getMax(player)));
                 return InteractionResult.FAIL;
             }
+        }
+        if (!serverLevel.addFreshEntity(boss)) {
+            if (!creative) {
+                VoidPower.set(player, prevEnergy);
+            }
+            boss.discard();
+            return InteractionResult.FAIL;
+        }
+        if (!creative) {
             consumeItem(player.getInventory(), ModItems.NIHILITY_CRYSTAL.get(), cost.crystals());
             consumeItem(player.getInventory(), ModItems.NIHILITY_SHARD.get(), cost.shards());
             if (targetBoss.saint && cost.catalystCount() > 0) {

@@ -1144,6 +1144,8 @@ public class NihilitySaint extends NihilityCreature {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putLong("TempleSaintChallengeCooldownUntil", nextChallengeGameTime);
+        output.putBoolean("TempleSaintSwordLiberation", entityData.get(DATA_SWORD_LIBERATION));
+        output.putBoolean("TempleSaintFinalConvergenceTriggered", finalConvergenceTriggered);
         if (isRitualChallengeActive()) {
             output.putString("TempleSaintChallengePlayer", challengePlayerId.toString());
             output.putInt("TempleSaintChallengePhase", getChallengePhase().ordinal());
@@ -1160,6 +1162,8 @@ public class NihilitySaint extends NihilityCreature {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         nextChallengeGameTime = input.getLongOr("TempleSaintChallengeCooldownUntil", 0L);
+        boolean savedSwordLiberation = input.getBooleanOr("TempleSaintSwordLiberation", false);
+        boolean savedFinalConvergence = input.getBooleanOr("TempleSaintFinalConvergenceTriggered", false);
         String playerText = input.getStringOr("TempleSaintChallengePlayer", "");
         try {
             challengePlayerId = playerText.isEmpty() ? null : UUID.fromString(playerText);
@@ -1168,6 +1172,8 @@ public class NihilitySaint extends NihilityCreature {
         }
         if (challengePlayerId == null) {
             clearChallengeState();
+            entityData.set(DATA_SWORD_LIBERATION, savedSwordLiberation);
+            finalConvergenceTriggered = savedFinalConvergence;
             return;
         }
         challengeStartGameTime = input.getLongOr("TempleSaintChallengeStart", 0L);
@@ -1183,6 +1189,8 @@ public class NihilitySaint extends NihilityCreature {
         if (getChallengePhase() == ChallengePhase.NONE || challengeExpiresGameTime <= 0L) {
             clearChallengeState();
         }
+        entityData.set(DATA_SWORD_LIBERATION, savedSwordLiberation);
+        finalConvergenceTriggered = savedFinalConvergence;
     }
 
     /**
