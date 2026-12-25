@@ -1,0 +1,67 @@
+{
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "templenihility:post/spatial_shear",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main"
+        }
+      ],
+      "output": "swap",
+      "uniforms": {
+        "DistortionConfig": [
+          {
+            "name": "LensStrength",
+            "type": "float",
+            "value": 0.65
+          },
+          {
+            "name": "ShearPixels",
+            "type": "float",
+            "value": 3.0
+          },
+          {
+            "name": "Desaturate",
+            "type": "float",
+            "value": 0.55
+          },
+          {
+            "name": "CollapseFactor",
+            "type": "float",
+            "value": 0.35
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
