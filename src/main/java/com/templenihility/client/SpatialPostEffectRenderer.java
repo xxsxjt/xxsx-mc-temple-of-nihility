@@ -78,6 +78,10 @@ public final class SpatialPostEffectRenderer {
         return fallbackActive;
     }
 
+    public static boolean isRuntimeFailed() {
+        return runtimeFailed;
+    }
+
     public static Backend activeBackend() {
         return activeBackend;
     }
@@ -217,7 +221,7 @@ public final class SpatialPostEffectRenderer {
         }
     }
 
-    private static SpatialPostMode configuredMode() {
+    public static SpatialPostMode configuredMode() {
         try {
             SpatialPostMode mode = ModConfig.SPATIAL_POST_MODE.get();
             return mode == null ? SpatialPostMode.AUTO : mode;
@@ -226,7 +230,7 @@ public final class SpatialPostEffectRenderer {
         }
     }
 
-    private static float configuredStrength() {
+    public static float configuredStrength() {
         try {
             Double value = ModConfig.SPATIAL_POST_STRENGTH.get();
             return value == null ? 1.0F : value.floatValue();
@@ -235,7 +239,7 @@ public final class SpatialPostEffectRenderer {
         }
     }
 
-    private static boolean isShaderModActive() {
+    public static boolean isShaderModActive() {
         boolean irisLoaded = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
         if (!irisLoaded) {
             return false;

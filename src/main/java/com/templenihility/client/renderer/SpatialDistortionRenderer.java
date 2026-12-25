@@ -5,6 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.templenihility.client.ClientStasisZoneState;
 import com.templenihility.client.SpatialDistortionPolicy;
 import com.templenihility.client.SpatialDistortionPolicy.ZoneView;
+import com.templenihility.client.SpatialPostEffectPolicy;
+import com.templenihility.client.SpatialPostEffectRenderer;
+import com.templenihility.config.SpatialPostMode;
 import java.util.List;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -25,6 +28,14 @@ public final class SpatialDistortionRenderer {
     }
 
     public static void onSubmitCustomGeometry(SubmitCustomGeometryEvent event) {
+        SpatialPostMode postMode = SpatialPostEffectRenderer.configuredMode();
+        SpatialPostEffectPolicy.Backend backend = SpatialPostEffectPolicy.resolveBackend(
+            postMode,
+            SpatialPostEffectRenderer.isShaderModActive(),
+            SpatialPostEffectRenderer.isFallbackActive() || SpatialPostEffectRenderer.isRuntimeFailed());
+        if (backend == SpatialPostEffectPolicy.Backend.DISABLED) {
+            return;
+        }
         List<ZoneView> zones = ClientStasisZoneState.activeZones();
         if (zones.isEmpty()) {
             return;

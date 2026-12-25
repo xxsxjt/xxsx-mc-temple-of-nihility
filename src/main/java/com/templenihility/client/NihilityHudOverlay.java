@@ -1,5 +1,7 @@
 package com.templenihility.client;
 
+import com.templenihility.config.ModConfig;
+import com.templenihility.config.SpatialPostMode;
 import com.templenihility.effect.CombatFeedbackPolicy;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.stasis.VoidStasisManager;
@@ -51,33 +53,42 @@ public final class NihilityHudOverlay {
             float intensity = SpatialDistortionPolicy.computeProximityIntensity(eye.x, eye.y, eye.z, zones);
             if (intensity > 0.02F) {
                 boolean collapse = SpatialDistortionPolicy.isNearCollapseZone(eye.x, eye.y, eye.z, zones);
-                int veilAlpha = (int) (intensity * (collapse ? 34.0F : 18.0F));
-                int veilRgb = collapse ? 0x07090D : 0x161B22;
-                int band = collapse ? 10 : 6;
-                int veilCol = withAlpha(veilRgb, veilAlpha);
-                graphics.fill(0, 0, w, band, veilCol);
-                graphics.fill(0, h - band, w, h, veilCol);
-                graphics.fill(0, band, band, h - band, veilCol);
-                graphics.fill(w - band, band, w, h - band, veilCol);
+                boolean postOff = ModConfig.SPATIAL_POST_MODE.get() == SpatialPostMode.OFF;
+                float frameIntensity = postOff
+                    ? 0.0F
+                    : SpatialPostEffectPolicy.effectiveHudIntensity(
+                        intensity,
+                        ModConfig.SPATIAL_POST_STRENGTH.get().floatValue(),
+                        SpatialPostEffectRenderer.isFallbackActive());
+                if (frameIntensity > SpatialPostEffectPolicy.ACTIVATION_THRESHOLD) {
+                    int veilAlpha = (int) (frameIntensity * (collapse ? 34.0F : 18.0F));
+                    int veilRgb = collapse ? 0x07090D : 0x161B22;
+                    int band = collapse ? 10 : 6;
+                    int veilCol = withAlpha(veilRgb, veilAlpha);
+                    graphics.fill(0, 0, w, band, veilCol);
+                    graphics.fill(0, h - band, w, h, veilCol);
+                    graphics.fill(0, band, band, h - band, veilCol);
+                    graphics.fill(w - band, band, w, h - band, veilCol);
 
-                // Crisp silver optical-refraction hairline + corner shear brackets
-                int lineCol = withAlpha(collapse ? 0xE2E8F0 : 0xCBD5E1, (int) (intensity * (collapse ? 130.0F : 88.0F)));
-                int inset = 4;
-                int corner = 18;
-                graphics.fill(inset, inset, inset + corner, inset + 1, lineCol);
-                graphics.fill(inset, inset, inset + 1, inset + corner, lineCol);
-                graphics.fill(w - inset - corner, inset, w - inset, inset + 1, lineCol);
-                graphics.fill(w - inset - 1, inset, w - inset, inset + corner, lineCol);
-                graphics.fill(inset, h - inset - 1, inset + corner, h - inset, lineCol);
-                graphics.fill(inset, h - inset - corner, inset + 1, h - inset, lineCol);
-                graphics.fill(w - inset - corner, h - inset - 1, w - inset, h - inset, lineCol);
-                graphics.fill(w - inset - 1, h - inset - corner, w - inset, h - inset, lineCol);
+                    // Crisp silver optical-refraction hairline + corner shear brackets
+                    int lineCol = withAlpha(collapse ? 0xE2E8F0 : 0xCBD5E1, (int) (frameIntensity * (collapse ? 130.0F : 88.0F)));
+                    int inset = 4;
+                    int corner = 18;
+                    graphics.fill(inset, inset, inset + corner, inset + 1, lineCol);
+                    graphics.fill(inset, inset, inset + 1, inset + corner, lineCol);
+                    graphics.fill(w - inset - corner, inset, w - inset, inset + 1, lineCol);
+                    graphics.fill(w - inset - 1, inset, w - inset, inset + corner, lineCol);
+                    graphics.fill(inset, h - inset - 1, inset + corner, h - inset, lineCol);
+                    graphics.fill(inset, h - inset - corner, inset + 1, h - inset, lineCol);
+                    graphics.fill(w - inset - corner, h - inset - 1, w - inset, h - inset, lineCol);
+                    graphics.fill(w - inset - 1, h - inset - corner, w - inset, h - inset, lineCol);
 
-                // Mid-horizon optical refraction ticks at left & right viewport edges
-                int midY = h / 2;
-                int tickW = collapse ? 10 : 7;
-                graphics.fill(inset, midY, inset + tickW, midY + 1, lineCol);
-                graphics.fill(w - inset - tickW, midY, w - inset, midY + 1, lineCol);
+                    // Mid-horizon optical refraction ticks at left & right viewport edges
+                    int midY = h / 2;
+                    int tickW = collapse ? 10 : 7;
+                    graphics.fill(inset, midY, inset + tickW, midY + 1, lineCol);
+                    graphics.fill(w - inset - tickW, midY, w - inset, midY + 1, lineCol);
+                }
 
                 // Minimal top-left achromatic vacuum-domain indicator with Law Rule & Authority Tier comparison
                 if (intensity >= 0.35F) {
