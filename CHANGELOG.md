@@ -4,6 +4,26 @@ All notable changes to `xxsx-mc-temple-of-nihility` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0-rc.2] - 2026-12-25
+
+### Core Fixes (P1 + P2), M4 Achromatic Spatial-Shear Post-Processing & CI Hardening
+- **P1 Core Fixes (3 items, `Rc2P1FixesGuardTest`)**:
+  - Updated `NihilityVaultItemHandler` to track global `NihilityVaultNetwork.contentVersion()` instead of local counters so automation caches stay synchronized across concurrent vault mutations.
+  - Persisted and restored `NihilitySaint` Phase 2 sword-liberation and final-convergence flags outside `isRitualChallengeActive()` and after early challenge-clear paths.
+  - Updated `BossSummonItem` to consume Void Power before `addFreshEntity(...)` with full rollback on spawn failure.
+- **P2 Robustness & Hygiene Fixes (4 items, `Rc2P2FixesGuardTest`)**:
+  - Switched `NihilityTerminalMenu.StackGroup.add` and `NihilityVaultNetwork.stats` stack count summation to `long` arithmetic before clamping to `Integer.MAX_VALUE` to eliminate 32-bit overflow.
+  - Short-circuited `NihilityVaultNetwork.scanForAutomation` on `originVault.isBossLocked()` before executing network BFS.
+  - Added `ServerStoppingEvent` static map cleanup for `GravityFieldManager` (`FIELDS`) and `NihilityRelicEffects` (`RIFT_FIELDS`, `DRUM_STATES`) with single registration in `TempleNihilityMod`.
+  - Expanded `SpatialDistortionPolicyTest` `shellRgbForKind` / `ringRgbForKind` assertions to cover all 8 `KIND_*` constants.
+- **M4 Achromatic Spatial-Shear Post-Processing (`SpatialPostEffectAssetsTest`)**:
+  - Added GLSL 330 post shader `assets/templenihility/shaders/post/spatial_shear.fsh` (`#moj_import <minecraft:globals.glsl>`, `DistortionConfig` UBO, strictly achromatic radial edge lensing + 2–4px horizontal shear bands + Rec.709 desaturation + vignette, `alpha=1.0`, zero purple/neon) and three MC 26.1.2 `post_effect` presets (`spatial_shear_mild.json`, `spatial_shear_intense.json`, `spatial_collapse.json`).
+  - Added pure-JDK `SpatialPostMode` (`AUTO`/`ON`/`OFF`) and `SpatialPostEffectPolicy`, plus dedicated-server-safe `ModConfig.CLIENT_SPEC` (`SPATIAL_POST_MODE`, `SPATIAL_POST_STRENGTH`, zero client imports).
+  - Added `SpatialPostEffectRenderer` (Iris/Oculus detection, missing-resource/runtime-error auto-fallback to `GEOMETRY_FALLBACK`, strict `OFF` bypass) and wired `ModClientEvents`, `SpatialDistortionRenderer` (`OFF` disables 3D geometric distortion while preserving server physics), and `NihilityHudOverlay` (gates only the 2D peripheral refraction frame while keeping the `intensity >= 0.35` Law/Authority indicator unaffected by `OFF`).
+- **CI Hardening & Verification Scope**:
+  - Hardened `.github/workflows/ci.yml` with `concurrency` (`cancel-in-progress: true`), `timeout-minutes: 30`, and a post-summary JUnit assertion (`total > 0`, `failures == 0`, `errors == 0`).
+  - Verified via GitHub Actions `./gradlew check build` (JUnit 5 suite + 6 Gradle `verify*` tasks); **in-game client visual rendering of M4 post-processing, shader-mod toggling, and F3+T reload remain unverified (实机视觉未验证)**.
+
 ## [0.5.0-rc.1] - 2026-12-18
 
 ### Release Candidate Hardening (CI, Dedicated Server Safety & Endgame Tool Parity)
