@@ -18,7 +18,6 @@ import com.templenihility.network.SpatialCutSyncPayload.CutEntry;
 import com.templenihility.world.TempleSanctuaryEvents;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -89,12 +88,16 @@ public final class SpatialSeveringManager {
         // Cut-vs-Cut Spatial Parry: slicing through a hostile Boss Spatial Cut shatters it for VP + recoil!
         int parried = 0;
         if (owner != null) {
-            Iterator<ActiveCut> it = list.iterator();
-            while (it.hasNext()) {
-                ActiveCut existing = it.next();
+            List<ActiveCut> parriedCuts = new ArrayList<>();
+            for (ActiveCut existing : list) {
                 if (existing.hostile && cutsIntersect(created, existing)) {
-                    it.remove();
-                    parried++;
+                    parriedCuts.add(existing);
+                }
+            }
+            if (!parriedCuts.isEmpty()) {
+                list.removeAll(parriedCuts);
+                parried = parriedCuts.size();
+                for (ActiveCut existing : parriedCuts) {
                     Vec3 pMid = existing.midpoint();
                     NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
                         pMid.x, pMid.y, pMid.z, pMid.x, pMid.y, pMid.z, 1.95F, 16, (byte) 0);
@@ -199,11 +202,12 @@ public final class SpatialSeveringManager {
             return 0;
         }
         long now = level.getGameTime();
-        for (ActiveCut cut : detonating) {
-            resolveSpatialClosure(level, list, cut, now, SpatialSeveringPolicy.FORCED_DETONATION_BONUS_MULT);
-        }
+        List<ActiveCut> closureContext = new ArrayList<>(list);
         list.removeAll(detonating);
         DIRTY.put(dim, Boolean.TRUE);
+        for (ActiveCut cut : detonating) {
+            resolveSpatialClosure(level, closureContext, cut, now, SpatialSeveringPolicy.FORCED_DETONATION_BONUS_MULT);
+        }
         int vpRefund = detonating.size() * SpatialSeveringPolicy.FORCED_DETONATION_VP_PER_CUT;
         VoidPower.add(owner, vpRefund);
         NihilityNetwork.sendCombatFeedback(owner, CombatFeedbackPolicy.Kind.CROSS_COLLAPSE,
@@ -252,11 +256,12 @@ public final class SpatialSeveringManager {
         if (snapList.isEmpty()) {
             return 0;
         }
-        for (ActiveCut cut : snapList) {
-            resolveSpatialClosure(level, list, cut, now, SpatialSeveringPolicy.ZERO_FRACTURE_BONUS_MULT);
-        }
+        List<ActiveCut> closureContext = new ArrayList<>(list);
         list.removeAll(snapList);
         DIRTY.put(dim, Boolean.TRUE);
+        for (ActiveCut cut : snapList) {
+            resolveSpatialClosure(level, closureContext, cut, now, SpatialSeveringPolicy.ZERO_FRACTURE_BONUS_MULT);
+        }
         VoidPower.add(owner, SpatialSeveringPolicy.ZERO_FRACTURE_VP_REWARD);
         NihilityNetwork.broadcastLineVfx(level, LineVfxPayload.KIND_STASIS_RELEASE,
             domeCenter.x, domeCenter.y, domeCenter.z, domeCenter.x, domeCenter.y, domeCenter.z,
@@ -366,7 +371,10 @@ public final class SpatialSeveringManager {
         Map<UUID, Vec3> prevMap = PREV_ENTITY_POS.computeIfAbsent(dim, k -> new HashMap<>());
         List<ActiveCut> expiring = new ArrayList<>();
 
-        for (ActiveCut cut : list) {
+        for (ActiveCut cut : new ArrayList<>(list)) {
+            if (!list.contains(cut)) {
+                continue;
+            }
             Vec3 mid = cut.midpoint();
             boolean inStasis = VoidStasisManager.isInsideDomainType(level, mid, VoidStasisPolicy.DomainType.TIME_STASIS);
             boolean thawedNow = cut.frozenInStasis && !inStasis;
@@ -500,7 +508,7 @@ public final class SpatialSeveringManager {
                 }
             }
 
-            if (cut.elapsedTicks >= cut.durationTicks) {
+            if (cut.elapsedTicks >= cut.durationTicks && list.contains(cut)) {
                 expiring.add(cut);
             }
         }
@@ -508,7 +516,7 @@ public final class SpatialSeveringManager {
         if (prevMap.size() > 256) {
             prevMap.clear();
         }
-        for (ActiveCut cut : list) {
+        for (ActiveCut cut : new ArrayList<>(list)) {
             AABB trackBox = new AABB(cut.start, cut.end).inflate(cut.halfWidth + 2.0);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, trackBox, LivingEntity::isAlive)) {
                 prevMap.put(e.getUUID(), e.position().add(0.0, e.getBbHeight() * 0.5, 0.0));
@@ -516,11 +524,12 @@ public final class SpatialSeveringManager {
         }
 
         if (!expiring.isEmpty()) {
-            for (ActiveCut closing : expiring) {
-                resolveSpatialClosure(level, list, closing, now, 1.0F);
-            }
+            List<ActiveCut> closureContext = new ArrayList<>(list);
             list.removeAll(expiring);
             DIRTY.put(dim, Boolean.TRUE);
+            for (ActiveCut closing : expiring) {
+                resolveSpatialClosure(level, closureContext, closing, now, 1.0F);
+            }
         }
 
         if (now % 2L == 0L || Boolean.TRUE.equals(DIRTY.remove(dim))) {
