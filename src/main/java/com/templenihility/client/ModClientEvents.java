@@ -65,6 +65,7 @@ public class ModClientEvents {
         modEventBus.addListener(ModClientEvents::registerParticleProviders);
         modEventBus.addListener(ModClientEvents::registerClientExtensions);
         modEventBus.addListener(ModClientEvents::registerGuiLayers);
+        modEventBus.addListener(SpatialPostEffectRenderer::registerReloadListener);
         NihilityNetwork.setClientHudHandler(NihilityHudState::applyHudSync);
         NihilityNetwork.setClientFeedbackHandler(NihilityHudState::applyCombatFeedback);
         NihilityNetwork.setClientStasisZonesHandler(ClientStasisZoneState::applySync);
@@ -80,6 +81,7 @@ public class ModClientEvents {
         });
         NeoForge.EVENT_BUS.addListener(ModClientEvents::clientTick);
         NeoForge.EVENT_BUS.addListener(SpatialDistortionRenderer::onSubmitCustomGeometry);
+        NeoForge.EVENT_BUS.addListener(SpatialPostEffectRenderer::onRenderLevelAfter);
         NeoForge.EVENT_BUS.addListener(NihilityLineVfxRenderer::onSubmitCustomGeometry);
         NeoForge.EVENT_BUS.addListener(VacuumSilenceHandler::onPlaySound);
         NeoForge.EVENT_BUS.addListener(NihilityWeaponAnimation::onRightClickItem);
@@ -118,6 +120,7 @@ public class ModClientEvents {
         NihilityBossMusicHandler.reset();
         NihilityPlayerAnimator.reset();
         NihilityWeaponAnimation.reset();
+        SpatialPostEffectRenderer.reset();
     }
 
     private static void registerKeyMappings(RegisterKeyMappingsEvent event) {

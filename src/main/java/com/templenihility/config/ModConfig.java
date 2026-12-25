@@ -4,6 +4,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class ModConfig {
     public static final ModConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec CLIENT_SPEC;
 
     // 结构生成权重
     public static final ModConfigSpec.IntValue SHRINE_WEIGHT;
@@ -31,6 +32,10 @@ public class ModConfig {
     public static final ModConfigSpec.IntValue TRANSPORT_ITEMS_PER_OPERATION;
     public static final ModConfigSpec.IntValue TRANSPORT_FLUID_PER_OPERATION;
     public static final ModConfigSpec.IntValue TRANSPORT_ENERGY_PER_OPERATION;
+
+    // 空间错切后处理渲染配置（客户端）
+    public static final ModConfigSpec.EnumValue<SpatialPostMode> SPATIAL_POST_MODE;
+    public static final ModConfigSpec.DoubleValue SPATIAL_POST_STRENGTH;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -102,5 +107,17 @@ public class ModConfig {
         builder.pop();
 
         COMMON_SPEC = builder.build();
+
+        ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
+        clientBuilder.comment("空间错切后处理渲染配置（仅客户端）").push("spatial_post");
+        SPATIAL_POST_MODE = clientBuilder
+            .comment("空间错切后处理后端模式：AUTO（光影激活时自动降级几何提示）、ON（强制启用）、OFF（完全禁用）")
+            .defineEnum("mode", SpatialPostMode.AUTO);
+        SPATIAL_POST_STRENGTH = clientBuilder
+            .comment("空间错切后处理强度倍率（0.0 = 静默，1.0 = 默认，1.5 = 上限）")
+            .defineInRange("strength", 1.0, 0.0, 1.5);
+        clientBuilder.pop();
+
+        CLIENT_SPEC = clientBuilder.build();
     }
 }

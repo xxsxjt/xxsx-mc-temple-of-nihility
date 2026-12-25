@@ -79,6 +79,7 @@ public class TempleNihilityMod {
 
     public TempleNihilityMod(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ModConfig.COMMON_SPEC);
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, ModConfig.CLIENT_SPEC);
 
         ModItems.register(modEventBus);
         ModBlocks.register(modEventBus);
