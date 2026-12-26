@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -69,7 +70,8 @@ class SpatialPostEffectAssetsTest {
         assertFalse(fsh.contains("shearDir"), "Shader must not randomly flip horizontal shear direction");
         assertFalse(fsh.contains("seamMix"), "Shader must not draw hard white horizontal seam bars");
         assertFalse(fsh.contains("floor(GameTime"), "Shader must not quantize GameTime with floor()");
-        assertFalse(fsh.contains("step("), "Shader must not use discontinuous step() band thresholds");
+        assertFalse(Pattern.compile("(?<![A-Za-z0-9_])step\\s*\\(").matcher(fsh).find(),
+            "Shader must not use discontinuous step() band thresholds");
 
         assertTrue(fsh.contains("GameTime *"), "Shader must animate smoothly with continuous GameTime");
         assertTrue(fsh.contains("sin(") && fsh.contains("cos("),
