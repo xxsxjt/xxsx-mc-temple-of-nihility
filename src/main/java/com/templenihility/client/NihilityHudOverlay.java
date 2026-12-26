@@ -3,10 +3,10 @@ package com.templenihility.client;
 import com.templenihility.config.ModConfig;
 import com.templenihility.config.SpatialPostMode;
 import com.templenihility.effect.CombatFeedbackPolicy;
+import com.templenihility.effect.CombatFeedbackPolicy.ToastEntry;
 import com.templenihility.energy.NegativeEntropyPolicy;
 import com.templenihility.stasis.VoidStasisManager;
 import com.templenihility.stasis.VoidStasisPolicy;
-import com.templenihility.effect.CombatFeedbackPolicy.ToastEntry;
 import java.util.List;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.DeltaTracker;
@@ -18,12 +18,13 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * Compact Nihility Energy HUD anchored right of the hotbar + coalesced non-spam
- * combat micro-toasts and subtle peripheral edge shimmer for Phase Dodge / death saves.
+ * combat micro-toasts and soft feathered peripheral cues for Void Stasis / Phase Dodge.
  * Fully bilingual (en_us / zh_cn) and respects vanilla Hotbar Attack Indicator spacing.
  */
 public final class NihilityHudOverlay {
     private static final int BAR_WIDTH = 94;
     private static final int BAR_HEIGHT = 21;
+    private static final int FEATHER_LAYERS = 6;
 
     public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
@@ -33,20 +34,23 @@ public final class NihilityHudOverlay {
         }
         int w = graphics.guiWidth();
         int h = graphics.guiHeight();
+        float partialTick = deltaTracker != null ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0.0F;
 
         // 1. Subtle 2px peripheral screen-edge shimmer on Phase Dodge / Aegis / Death Save
         int edgeTicks = NihilityHudState.edgeFlashTicks();
         if (edgeTicks > 0) {
-            float ratio = edgeTicks / 9.0F;
-            int edgeAlpha = (int) (ratio * 110.0F);
-            int edgeCol = withAlpha(NihilityHudState.edgeFlashColor(), edgeAlpha);
-            graphics.fill(0, 0, w, 2, edgeCol);
-            graphics.fill(0, h - 2, w, h, edgeCol);
-            graphics.fill(0, 2, 2, h - 2, edgeCol);
-            graphics.fill(w - 2, 2, w, h - 2, edgeCol);
+            float ratio = Math.max(0.0F, (edgeTicks - partialTick) / 9.0F);
+            int edgeAlpha = (int) (ratio * ratio * 104.0F);
+            if (edgeAlpha > 0) {
+                int edgeCol = withAlpha(NihilityHudState.edgeFlashColor(), edgeAlpha);
+                graphics.fill(0, 0, w, 2, edgeCol);
+                graphics.fill(0, h - 2, w, h, edgeCol);
+                graphics.fill(0, 2, 2, h - 2, edgeCol);
+                graphics.fill(w - 2, 2, w, h - 2, edgeCol);
+            }
         }
 
-        // 1b. Subtle achromatic peripheral spatial-shear refraction frame inside Void Stasis / Collapse
+        // 1b. Soft multi-layer feathered achromatic vignette inside Void Stasis / Collapse
         var zones = ClientStasisZoneState.activeZones();
         if (!zones.isEmpty()) {
             var eye = player.getEyePosition();
@@ -61,37 +65,57 @@ public final class NihilityHudOverlay {
                         ModConfig.SPATIAL_POST_STRENGTH.get().floatValue(),
                         SpatialPostEffectRenderer.isFallbackActive());
                 if (frameIntensity > SpatialPostEffectPolicy.ACTIVATION_THRESHOLD) {
-                    int veilAlpha = (int) (frameIntensity * (collapse ? 34.0F : 18.0F));
                     int veilRgb = collapse ? 0x07090D : 0x161B22;
-                    int band = collapse ? 10 : 6;
-                    int veilCol = withAlpha(veilRgb, veilAlpha);
-                    graphics.fill(0, 0, w, band, veilCol);
-                    graphics.fill(0, h - band, w, h, veilCol);
-                    graphics.fill(0, band, band, h - band, veilCol);
-                    graphics.fill(w - band, band, w, h - band, veilCol);
+                    int layerThickness = collapse ? 4 : 3;
+                    for (int layer = 0; layer < FEATHER_LAYERS; layer++) {
+                        int layerAlpha = SpatialPostEffectPolicy.featheredVignetteLayerAlpha(
+                            frameIntensity, collapse, layer, FEATHER_LAYERS);
+                        if (layerAlpha <= 0) {
+                            continue;
+                        }
+                        int inset = layer * layerThickness;
+                        if (inset * 2 >= w || inset * 2 >= h) {
+                            break;
+                        }
+                        int nextInset = inset + layerThickness;
+                        int layerCol = withAlpha(veilRgb, layerAlpha);
+                        // Non-overlapping concentric strips prevent corner double-darkening.
+                        graphics.fill(inset, inset, w - inset, Math.min(nextInset, h - inset), layerCol);
+                        graphics.fill(inset, Math.max(nextInset, h - nextInset), w - inset, h - inset, layerCol);
+                        int innerTop = Math.min(nextInset, h - inset);
+                        int innerBottom = Math.max(innerTop, h - nextInset);
+                        if (innerBottom > innerTop) {
+                            graphics.fill(inset, innerTop, Math.min(nextInset, w - inset), innerBottom, layerCol);
+                            graphics.fill(Math.max(nextInset, w - nextInset), innerTop, w - inset, innerBottom, layerCol);
+                        }
+                    }
 
-                    // Crisp silver optical-refraction hairline + corner shear brackets
-                    int lineCol = withAlpha(collapse ? 0xE2E8F0 : 0xCBD5E1, (int) (frameIntensity * (collapse ? 130.0F : 88.0F)));
-                    int inset = 4;
-                    int corner = 18;
-                    graphics.fill(inset, inset, inset + corner, inset + 1, lineCol);
-                    graphics.fill(inset, inset, inset + 1, inset + corner, lineCol);
-                    graphics.fill(w - inset - corner, inset, w - inset, inset + 1, lineCol);
-                    graphics.fill(w - inset - 1, inset, w - inset, inset + corner, lineCol);
-                    graphics.fill(inset, h - inset - 1, inset + corner, h - inset, lineCol);
-                    graphics.fill(inset, h - inset - corner, inset + 1, h - inset, lineCol);
-                    graphics.fill(w - inset - corner, h - inset - 1, w - inset, h - inset, lineCol);
-                    graphics.fill(w - inset - 1, h - inset - corner, w - inset, h - inset, lineCol);
+                    // Restrained silver optical-refraction hairline + subtle corner brackets
+                    int lineAlpha = Math.round(frameIntensity * (collapse ? 64.0F : 42.0F));
+                    if (lineAlpha > 2) {
+                        int lineCol = withAlpha(collapse ? 0xE2E8F0 : 0xCBD5E1, lineAlpha);
+                        int inset = 5;
+                        int corner = 12;
+                        graphics.fill(inset, inset, inset + corner, inset + 1, lineCol);
+                        graphics.fill(inset, inset + 1, inset + 1, inset + corner, lineCol);
+                        graphics.fill(w - inset - corner, inset, w - inset, inset + 1, lineCol);
+                        graphics.fill(w - inset - 1, inset + 1, w - inset, inset + corner, lineCol);
+                        graphics.fill(inset, h - inset - 1, inset + corner, h - inset, lineCol);
+                        graphics.fill(inset, h - inset - corner, inset + 1, h - inset - 1, lineCol);
+                        graphics.fill(w - inset - corner, h - inset - 1, w - inset, h - inset, lineCol);
+                        graphics.fill(w - inset - 1, h - inset - corner, w - inset, h - inset - 1, lineCol);
 
-                    // Mid-horizon optical refraction ticks at left & right viewport edges
-                    int midY = h / 2;
-                    int tickW = collapse ? 10 : 7;
-                    graphics.fill(inset, midY, inset + tickW, midY + 1, lineCol);
-                    graphics.fill(w - inset - tickW, midY, w - inset, midY + 1, lineCol);
+                        int midY = h / 2;
+                        int tickW = collapse ? 6 : 4;
+                        graphics.fill(inset, midY, inset + tickW, midY + 1, lineCol);
+                        graphics.fill(w - inset - tickW, midY, w - inset, midY + 1, lineCol);
+                    }
                 }
 
-                // Minimal top-left achromatic vacuum-domain indicator with Law Rule & Authority Tier comparison
-                if (intensity >= 0.35F) {
+                // Minimal top-left achromatic vacuum-domain indicator with smooth fade-in from 0
+                // (strictly outside frameIntensity gate so SPATIAL_POST_MODE=OFF preserves Law/Authority HUD)
+                float tagAlpha = SpatialPostEffectPolicy.vacuumTagAlpha(intensity);
+                if (tagAlpha > 0.01F) {
                     byte dominantKind = SpatialDistortionPolicy.dominantZoneKind(eye.x, eye.y, eye.z, zones);
                     if (dominantKind >= 0) {
                         Font domeFont = mc.font;
@@ -104,20 +128,31 @@ public final class NihilityHudOverlay {
                         int tw = Math.max(domeFont.width(tag), domeFont.width(lawSub));
                         int tx = 14;
                         int ty = 10;
-                        float tagAlpha = Math.max(0.56F, Math.min(1.0F, (intensity - 0.25F) / 0.35F));
-                        graphics.fill(tx - 5, ty - 2, tx + tw + 6, ty + 21,
-                            withAlpha(collapse ? 0x05070B : 0x080B10, (int) (tagAlpha * 206.0F)));
-                        graphics.fill(tx - 5, ty - 2, tx - 3, ty + 21,
-                            withAlpha(lawType == VoidStasisPolicy.DomainType.EXISTENCE_ERASURE ? 0xFFFFFF
-                                : (lawType == VoidStasisPolicy.DomainType.TIME_STASIS ? 0xE2E8F0 : 0x94A3B8),
-                                (int) (tagAlpha * 245.0F)));
-                        graphics.fill(tx - 5, ty + 21, tx + tw + 6, ty + 22,
-                            withAlpha(collapse ? 0xFFFFFF : 0xCBD5E1, (int) (tagAlpha * 225.0F)));
-                        graphics.text(domeFont, tag, tx, ty + 1,
-                            withAlpha(0xF8FAFC, (int) (tagAlpha * 252.0F)), false);
-                        int subCol = playerTier >= domainTier ? 0xE2E8F0 : 0x94A3B8;
-                        graphics.text(domeFont, lawSub, tx, ty + 11,
-                            withAlpha(subCol, (int) (tagAlpha * 230.0F)), false);
+                        int bgAlpha = Math.round(tagAlpha * 196.0F);
+                        if (bgAlpha > 0) {
+                            graphics.fill(tx - 5, ty - 2, tx + tw + 6, ty + 21,
+                                withAlpha(collapse ? 0x05070B : 0x080B10, bgAlpha));
+                        }
+                        int barAlpha = Math.round(tagAlpha * 238.0F);
+                        if (barAlpha > 0) {
+                            graphics.fill(tx - 5, ty - 2, tx - 3, ty + 21,
+                                withAlpha(lawType == VoidStasisPolicy.DomainType.EXISTENCE_ERASURE ? 0xFFFFFF
+                                    : (lawType == VoidStasisPolicy.DomainType.TIME_STASIS ? 0xE2E8F0 : 0x94A3B8),
+                                    barAlpha));
+                            graphics.fill(tx - 5, ty + 21, tx + tw + 6, ty + 22,
+                                withAlpha(collapse ? 0xFFFFFF : 0xCBD5E1, Math.round(tagAlpha * 215.0F)));
+                        }
+                        int titleTextAlpha = Math.round(tagAlpha * 252.0F);
+                        if (titleTextAlpha >= 6) {
+                            graphics.text(domeFont, tag, tx, ty + 1,
+                                withAlpha(0xF8FAFC, titleTextAlpha), false);
+                        }
+                        int subTextAlpha = Math.round(tagAlpha * 230.0F);
+                        if (subTextAlpha >= 6) {
+                            int subCol = playerTier >= domainTier ? 0xE2E8F0 : 0x94A3B8;
+                            graphics.text(domeFont, lawSub, tx, ty + 11,
+                                withAlpha(subCol, subTextAlpha), false);
+                        }
                     }
                 }
             }
@@ -138,13 +173,18 @@ public final class NihilityHudOverlay {
         boolean negativeDomain = power < 0;
         boolean lowEnergy = CombatFeedbackPolicy.isLowEnergy(power, maxPower);
         boolean rewindArmed = NihilityHudState.rewindTicks() > 0;
-        boolean flashing = NihilityHudState.energyFlashTicks() > 0;
-        int bgCol = withAlpha(negativeDomain ? 0x050608 : 0x0A0C0F, (int) (alpha * 212.0F));
-        int borderRgb = (flashing || negativeDomain || rewindArmed) ? 0xF8FAFC : (lowEnergy ? 0x94A3B8 : 0x475569);
-        int borderCol = withAlpha(borderRgb, (int) (alpha * 230.0F));
+        float flashEase = SpatialPostEffectPolicy.energyFlashEaseOut(
+            NihilityHudState.energyFlashTicks(), partialTick, NihilityHudState.ENERGY_FLASH_MAX_TICKS);
 
+        int bgCol = withAlpha(negativeDomain ? 0x050608 : 0x0A0C0F, (int) (alpha * 212.0F));
+        int baseBorderRgb = lowEnergy ? 0x94A3B8 : 0x475569;
+        int borderRgb = (negativeDomain || rewindArmed)
+            ? 0xF8FAFC
+            : SpatialPostEffectPolicy.lerpRgb(baseBorderRgb, 0xF8FAFC, flashEase);
+        int borderCol = withAlpha(borderRgb, (int) (alpha * 230.0F));
         graphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, bgCol);
         graphics.outline(x, y, BAR_WIDTH, BAR_HEIGHT, borderCol);
+
         if (rewindArmed) {
             graphics.fill(x + 1, y + 1, x + BAR_WIDTH - 1, y + 2, withAlpha(0xFFFFFF, (int) (alpha * 215.0F)));
         }
@@ -155,7 +195,11 @@ public final class NihilityHudOverlay {
         if (authTier > 0 && !negativeDomain) {
             energyText = energyText + " T" + authTier;
         }
-        int labelCol = withAlpha(flashing || negativeDomain ? 0xFFFFFF : (lowEnergy ? 0xCBD5E1 : 0xE2E8F0), (int) (alpha * 248.0F));
+        int baseLabelRgb = lowEnergy ? 0xCBD5E1 : 0xE2E8F0;
+        int labelRgb = negativeDomain
+            ? 0xFFFFFF
+            : SpatialPostEffectPolicy.lerpRgb(baseLabelRgb, 0xFFFFFF, flashEase * 0.85F);
+        int labelCol = withAlpha(labelRgb, (int) (alpha * 248.0F));
         graphics.text(font, energyText, x + 5, y + 4, labelCol, false);
 
         // Compact active state badge (right side of bar header)
@@ -224,7 +268,8 @@ public final class NihilityHudOverlay {
             float ratio = (float) Math.min(1.0, (double) power / maxPower);
             int fillW = (int) Math.round(trackW * ratio);
             if (fillW > 0) {
-                int fillCore = flashing ? 0xFFFFFF : (lowEnergy ? 0x64748B : 0xCBD5E1);
+                int baseFillRgb = lowEnergy ? 0x64748B : 0xCBD5E1;
+                int fillCore = SpatialPostEffectPolicy.lerpRgb(baseFillRgb, 0xF8FAFC, flashEase * 0.90F);
                 graphics.fill(trackX, trackY, trackX + fillW, trackY + 3, withAlpha(fillCore, (int) (alpha * 245.0F)));
                 graphics.fill(trackX, trackY, trackX + fillW, trackY + 1, withAlpha(0xF8FAFC, (int) (alpha * 240.0F)));
             }
@@ -234,7 +279,7 @@ public final class NihilityHudOverlay {
             }
         }
 
-        // 1b. Live Spatial Cut counter & Target Existential Erasure 4-stack pips
+        // 1c. Live Spatial Cut counter & Target Existential Erasure 4-stack pips
         int toastY = y - 16;
         int cuts = NihilityHudState.activeSpatialCuts();
         int tStacks = NihilityHudState.targetExistenceStacks();

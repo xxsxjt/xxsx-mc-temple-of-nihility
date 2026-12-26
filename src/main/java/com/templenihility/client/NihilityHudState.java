@@ -32,6 +32,7 @@ public final class NihilityHudState {
     private static boolean hasCrossCut = false;
     private static int targetExistenceStacks = 0;
     private static int ticksSinceChange = 999;
+    public static final int ENERGY_FLASH_MAX_TICKS = 4;
     private static int energyFlashTicks = 0;
     private static int edgeFlashTicks = 0;
     private static int edgeFlashColor = 0xFFE2E8F0;
@@ -41,7 +42,7 @@ public final class NihilityHudState {
     public static void applyHudSync(NihilityHudPayload payload) {
         if (hasSynced && payload.power() != power) {
             ticksSinceChange = 0;
-            energyFlashTicks = 8;
+            energyFlashTicks = ENERGY_FLASH_MAX_TICKS;
         }
         power = payload.power();
         maxPower = Math.max(1, payload.maxPower());
@@ -67,7 +68,7 @@ public final class NihilityHudState {
             toasts, kind, payload.detail(), payload.energyDelta(), CombatFeedbackPolicy.MAX_VISIBLE_TOASTS);
         ticksSinceChange = 0;
         if (payload.energyDelta() != 0) {
-            energyFlashTicks = 8;
+            energyFlashTicks = ENERGY_FLASH_MAX_TICKS;
         }
         if (kind.edgeFlash) {
             edgeFlashTicks = 9;

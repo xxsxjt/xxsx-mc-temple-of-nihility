@@ -18,17 +18,17 @@
           {
             "name": "LensStrength",
             "type": "float",
-            "value": 0.65
+            "value": 0.26
           },
           {
             "name": "ShearPixels",
             "type": "float",
-            "value": 3.0
+            "value": 1.1
           },
           {
             "name": "Desaturate",
             "type": "float",
-            "value": 0.55
+            "value": 0.38
           },
           {
             "name": "CollapseFactor",
