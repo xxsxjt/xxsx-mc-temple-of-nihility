@@ -1,5 +1,6 @@
 package com.templenihility;
 
+import com.templenihility.world.NihilityVisualEffects;
 import com.templenihility.world.TempleSanctuaryEvents;
 
 import com.templenihility.action.PlayerWeaponActions;
@@ -154,6 +155,7 @@ public class TempleNihilityMod {
         NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onLevelTick);
         NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(TempleSanctuaryEvents::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(NihilityVisualEffects::onServerStopping);
 
         LOGGER.info("Temple of Nihility loaded");
     }

@@ -7,6 +7,7 @@ import com.templenihility.client.ClientLineVfxState.ActiveBurst;
 import com.templenihility.client.ClientSpatialCutState;
 import com.templenihility.network.SpatialCutSyncPayload.CutEntry;
 import com.templenihility.network.LineVfxPayload;
+import com.templenihility.world.NihilityVfxPolicy;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -177,7 +178,7 @@ public final class NihilityLineVfxRenderer {
             double t = k * 0.28;
             Vec3 center = p0.add(delta.scale(t));
             double r = radius * (0.28 + k * 0.14 + progress * 0.35);
-            ringOnPlane(pose, c, center, right, up, r, 12,
+            ringOnPlane(pose, c, center, right, up, r, 24,
                 k == 3 ? PALE_R : ASH_R, k == 3 ? PALE_G : ASH_G, k == 3 ? PALE_B : ASH_B, sA);
         }
     }
@@ -190,7 +191,7 @@ public final class NihilityLineVfxRenderer {
         Vec3 up = right.cross(fwd).normalize();
         double tilt = (variant % 2 == 0) ? 0.34 : -0.34;
         double r = radius * (0.95 + progress * 0.25);
-        int segs = 16;
+        int segs = 24;
         Vec3 prevOuter = null;
         Vec3 prevInner = null;
         for (int i = 0; i <= segs; i++) {
@@ -205,7 +206,7 @@ public final class NihilityLineVfxRenderer {
                 seg(pose, c, prevOuter, outer, PALE_R, PALE_G, PALE_B, pA);
                 seg(pose, c, prevInner, inner, INK_R, INK_G, INK_B, iA);
             }
-            if (i % 4 == 0) {
+            if (i % 6 == 0) {
                 seg(pose, c, inner, outer, ASH_R, ASH_G, ASH_B, sA);
             }
             prevOuter = outer;
@@ -243,7 +244,7 @@ public final class NihilityLineVfxRenderer {
         Vec3 right = safePerp(fwd);
         Vec3 up = right.cross(fwd).normalize();
         double r = Math.min(4.2, radius) * (0.85 + progress * 0.25);
-        int segs = 14;
+        int segs = 24;
         Vec3 prev = null;
         for (int i = 0; i <= segs; i++) {
             double ang = ((i / (double) segs) * 2.0 - 1.0) * 1.18;
@@ -280,8 +281,8 @@ public final class NihilityLineVfxRenderer {
                                             int pA, int sA, int iA) {
         double r = radius * (0.45 + progress * 1.45);
         Vec3 rx = new Vec3(1, 0, 0), ry = new Vec3(0, 1, 0), rz = new Vec3(0, 0, 1);
-        ringOnPlane(pose, c, center, rx, rz, r, 20, PALE_R, PALE_G, PALE_B, pA);
-        ringOnPlane(pose, c, center, rx, ry, r * 0.78, 16, ASH_R, ASH_G, ASH_B, sA);
+        ringOnPlane(pose, c, center, rx, rz, r, 28, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, center, rx, ry, r * 0.78, 24, ASH_R, ASH_G, ASH_B, sA);
         // Shattered orthogonal erasure crossbars
         for (int i = 0; i < 6; i++) {
             double a = i * Math.PI / 3.0 + progress * 0.35;
@@ -296,11 +297,11 @@ public final class NihilityLineVfxRenderer {
                                            int pA, int sA, int iA) {
         Vec3 rx = new Vec3(1, 0, 0), rz = new Vec3(0, 0, 1);
         double r = radius * (0.85 + Math.sin(progress * Math.PI) * 0.25);
-        ringOnPlane(pose, c, base.add(0, 0.14, 0), rx, rz, r, 24, PALE_R, PALE_G, PALE_B, pA);
-        ringOnPlane(pose, c, base.add(0, 0.16, 0), rx, rz, r * 0.65, 16, ASH_R, ASH_G, ASH_B, sA);
+        ringOnPlane(pose, c, base.add(0, 0.14, 0), rx, rz, r, 32, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, base.add(0, 0.16, 0), rx, rz, r * 0.65, 24, ASH_R, ASH_G, ASH_B, sA);
         double h = Math.max(2.5, top.y - base.y);
         double curY = base.y + h * (1.0 - progress * 0.35);
-        ringOnPlane(pose, c, new Vec3(base.x, curY, base.z), rx, rz, r * (1.0 - progress * 0.45), 16, PALE_R, PALE_G, PALE_B, sA);
+        ringOnPlane(pose, c, new Vec3(base.x, curY, base.z), rx, rz, r * (1.0 - progress * 0.45), 24, PALE_R, PALE_G, PALE_B, sA);
         // 4 cardinal excision pillars + inner empty-set slash
         for (int i = 0; i < 4; i++) {
             double a = i * Math.PI * 0.5 + progress * (variant > 0 ? 0.9 : 0.45);
@@ -326,7 +327,7 @@ public final class NihilityLineVfxRenderer {
             seg(pose, c, origin.add(spoke.scale(0.5)), origin.add(spoke.scale(reach * (1.0 - Math.abs(i) * 0.14))),
                 i == 0 ? PALE_R : ASH_R, i == 0 ? PALE_G : ASH_G, i == 0 ? PALE_B : ASH_B, sA);
         }
-        ringOnPlane(pose, c, origin.add(fwd.scale(reach * 0.55)), right, fwd, reach * 0.45, 14, ASH_R, ASH_G, ASH_B, sA);
+        ringOnPlane(pose, c, origin.add(fwd.scale(reach * 0.55)), right, fwd, reach * 0.45, 24, ASH_R, ASH_G, ASH_B, sA);
     }
 
     private static void renderZeroExecute(PoseStack.Pose pose, VertexConsumer c,
@@ -335,8 +336,8 @@ public final class NihilityLineVfxRenderer {
         double r = radius * (0.75 + progress * 0.55);
         Vec3 rx = new Vec3(1, 0, 0), ry = new Vec3(0, 1, 0), rz = new Vec3(0, 0, 1);
         // Iconic empty-set (∅) erasure rings + diagonal excision slash
-        ringOnPlane(pose, c, center, rx, rz, r, 20, PALE_R, PALE_G, PALE_B, pA);
-        ringOnPlane(pose, c, center, rx, ry, r * 0.85, 16, ASH_R, ASH_G, ASH_B, sA);
+        ringOnPlane(pose, c, center, rx, rz, r, 28, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, center, rx, ry, r * 0.85, 24, ASH_R, ASH_G, ASH_B, sA);
         seg(pose, c, center.add(-r * 1.25, -r * 1.15, -r * 0.6), center.add(r * 1.25, r * 1.15, r * 0.6), PALE_R, PALE_G, PALE_B, pA);
         seg(pose, c, center.add(-r * 1.25, r * 1.15, -r * 0.6), center.add(r * 1.25, -r * 1.15, r * 0.6), INK_R, INK_G, INK_B, iA);
     }
@@ -361,7 +362,7 @@ public final class NihilityLineVfxRenderer {
         double w = Math.max(0.4, radius) * (1.25 - progress * 0.55);
         seg(pose, c, p0.add(right.scale(w)), p1.add(right.scale(w)), ASH_R, ASH_G, ASH_B, sA);
         seg(pose, c, p0.add(right.scale(-w)), p1.add(right.scale(-w)), ASH_R, ASH_G, ASH_B, sA);
-        ringOnPlane(pose, c, p0.add(delta.scale(progress)), right, up, w * 0.9, 12, INK_R, INK_G, INK_B, iA);
+        ringOnPlane(pose, c, p0.add(delta.scale(progress)), right, up, w * 0.9, 24, INK_R, INK_G, INK_B, iA);
     }
 
     private static void renderBossBeamResolve(PoseStack.Pose pose, VertexConsumer c,
@@ -386,7 +387,7 @@ public final class NihilityLineVfxRenderer {
         }
         for (int k = 1; k <= 5; k++) {
             Vec3 mid = p0.add(delta.scale(k / 6.0));
-            ringOnPlane(pose, c, mid, right, up, w * (1.1 + progress * 0.35), 12, ASH_R, ASH_G, ASH_B, sA);
+            ringOnPlane(pose, c, mid, right, up, w * (1.1 + progress * 0.35), 24, ASH_R, ASH_G, ASH_B, sA);
         }
     }
 
@@ -396,8 +397,8 @@ public final class NihilityLineVfxRenderer {
         Vec3 rx = new Vec3(1, 0, 0), rz = new Vec3(0, 0, 1);
         double expand = (variant & 1) == 0 ? (0.78 + progress * 0.42) : (1.15 - progress * 0.35);
         double r = radius * expand;
-        ringOnPlane(pose, c, center, rx, rz, r, 24, PALE_R, PALE_G, PALE_B, pA);
-        ringOnPlane(pose, c, center.add(0, 0.08, 0), rx, rz, r * 0.78, 16, INK_R, INK_G, INK_B, iA);
+        ringOnPlane(pose, c, center, rx, rz, r, 32, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, center.add(0, 0.08, 0), rx, rz, r * 0.78, 24, INK_R, INK_G, INK_B, iA);
         // 8 compass ruler ticks around ring perimeter
         for (int i = 0; i < 8; i++) {
             double a = i * Math.PI * 0.25 + progress * 0.25;
@@ -443,7 +444,7 @@ public final class NihilityLineVfxRenderer {
         }
         // Horizontal stillness meridian ring at mid-height
         Vec3 mid = new Vec3(baseCenter.x, (y0 + y1) * 0.5, baseCenter.z);
-        ringOnPlane(pose, c, mid, new Vec3(1, 0, 0), new Vec3(0, 0, 1), hw * 1.18, 12, INK_R, INK_G, INK_B, iA);
+        ringOnPlane(pose, c, mid, new Vec3(1, 0, 0), new Vec3(0, 0, 1), hw * 1.18, 24, INK_R, INK_G, INK_B, iA);
     }
 
     private static void renderSpellTrail(PoseStack.Pose pose, VertexConsumer c,
@@ -462,7 +463,7 @@ public final class NihilityLineVfxRenderer {
                                             int pA, int sA, int iA) {
         double r = radius * (0.55 + progress * 0.85);
         Vec3 rx = new Vec3(1, 0, 0), ry = new Vec3(0, 1, 0), rz = new Vec3(0, 0, 1);
-        ringOnPlane(pose, c, p0, rx, rz, r, 16, PALE_R, PALE_G, PALE_B, pA);
+        ringOnPlane(pose, c, p0, rx, rz, r, 28, PALE_R, PALE_G, PALE_B, pA);
         diamond(pose, c, p0, rx, ry, r * 0.72, ASH_R, ASH_G, ASH_B, sA);
         if (p1.distanceToSqr(p0) > 0.04) {
             seg(pose, c, p0, p1, PALE_R, PALE_G, PALE_B, pA);
@@ -505,8 +506,8 @@ public final class NihilityLineVfxRenderer {
         float ny = len > 1.0E-5 ? (float) (d.y / len) : 1.0F;
         float nz = len > 1.0E-5 ? (float) (d.z / len) : 0.0F;
         float lineWidth = (r == INK_R && g == INK_G && bl == INK_B)
-            ? 2.8F
-            : ((r == PALE_R && g == PALE_G && bl == PALE_B) ? 2.4F : 1.6F);
+            ? 2.0F
+            : ((r == PALE_R && g == PALE_G && bl == PALE_B) ? 1.75F : 1.25F);
         c.addVertex(pose, (float) a.x, (float) a.y, (float) a.z)
             .setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz).setLineWidth(lineWidth);
         c.addVertex(pose, (float) b.x, (float) b.y, (float) b.z)
@@ -565,8 +566,7 @@ public final class NihilityLineVfxRenderer {
                 float widthScale = cut.frozenInStasis()
                     ? 1.08F
                     : (age > 0.80F ? Math.max(0.18F, 1.0F - (age - 0.80F) * 4.0F) : 1.0F);
-                double tremor = Math.sin(currentTick * (cut.hostile() || age > 0.72F ? 2.6 : 0.65))
-                    * (cut.hostile() ? 0.068 : (age > 0.72F ? 0.055 : 0.018));
+                double tremor = NihilityVfxPolicy.computeSpatialCutTremor(currentTick, age, cut.hostile(), cut.frozenInStasis());
                 double w = Math.max(0.28, cut.halfWidth() * (cut.hostile() ? 0.54 : 0.42) * widthScale);
                 double edgeW = w * (cut.hostile() ? 0.18 : 0.24);
                 int coreAlpha = clampAlpha(cut.hostile() ? 225.0F : (cut.frozenInStasis() ? 195.0F : 178.0F * (1.0F - age * 0.25F)));
@@ -650,7 +650,7 @@ public final class NihilityLineVfxRenderer {
                 Vec3 up = right.cross(fwd).normalize();
                 double rOuter = Math.min(4.8, Math.max(1.8, radius)) * (0.85 + progress * 0.28);
                 double rInner = rOuter * 0.52;
-                int segs = 12;
+                int segs = 24;
                 int bladeA = clampAlpha(pA * 0.58F);
                 int inkA = clampAlpha(iA * 0.72F);
                 for (int i = 0; i < segs; i++) {
@@ -703,7 +703,7 @@ public final class NihilityLineVfxRenderer {
                 double rOuter = Math.max(1.2, radius) * (0.55 + progress * 1.15);
                 double rInner = rOuter * 0.72;
                 int discA = clampAlpha(pA * 0.42F);
-                int segs = 16;
+                int segs = 28;
                 for (int i = 0; i < segs; i++) {
                     double a0 = (Math.PI * 2.0 * i) / segs;
                     double a1 = (Math.PI * 2.0 * (i + 1)) / segs;
