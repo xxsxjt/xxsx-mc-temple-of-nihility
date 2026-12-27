@@ -117,7 +117,7 @@ class VfxPolishBatch2Test {
             Path.of("src/main/java/com/templenihility/client/renderer/NihilityLineVfxRenderer.java"),
             StandardCharsets.UTF_8);
 
-        Pattern ringPattern = Pattern.compile("ringOnPlane\([^;]+,\s*(\d+),");
+        Pattern ringPattern = Pattern.compile("ringOnPlane\\([^;]+,\\s*(\\d+),");
         Matcher ringMatcher = ringPattern.matcher(src);
         int ringCalls = 0;
         while (ringMatcher.find()) {
@@ -128,7 +128,7 @@ class VfxPolishBatch2Test {
         }
         assertTrue(ringCalls >= 10, "Expected at least 10 ringOnPlane calls, found " + ringCalls);
 
-        Pattern localSegsPattern = Pattern.compile("int\s+segs\s*=\s*(\d+)\s*;");
+        Pattern localSegsPattern = Pattern.compile("int\\s+segs\\s*=\\s*(\\d+)\\s*;");
         Matcher localSegsMatcher = localSegsPattern.matcher(src);
         int localSegsCount = 0;
         while (localSegsMatcher.find()) {
@@ -202,8 +202,8 @@ class VfxPolishBatch2Test {
             "Field pulses must use NihilityVfxPolicy.shouldEmitFieldPulse");
 
         Pattern sharedSoundLine = Pattern.compile(
-            "ModSounds\.(STASIS_DEFLECT_PING|DAGGER_PHASE_BLINK|RITUAL_RESONANCE)\.get\(\)[^;]+;");
-        Pattern floatLiteral = Pattern.compile("(\d+\.\d+)F");
+            "sound\\([^;]*ModSounds\\.(STASIS_DEFLECT_PING|DAGGER_PHASE_BLINK|RITUAL_RESONANCE)\\.get\\(\\)[^;]+;");
+        Pattern floatLiteral = Pattern.compile("(\\d+\\.\\d+)F");
         Matcher lineMatcher = sharedSoundLine.matcher(vfxSrc);
         int checkedCalls = 0;
         while (lineMatcher.find()) {
