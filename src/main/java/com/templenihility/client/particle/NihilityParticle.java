@@ -27,6 +27,8 @@ public final class NihilityParticle extends SingleQuadParticle {
     private final float baseSize;
     private final float spin;
     private final float baseAlpha;
+    private final float luminance;
+    private final boolean coreGlow;
     private final double driftPhase;
 
     private NihilityParticle(ClientLevel level, double x, double y, double z,
@@ -43,6 +45,11 @@ public final class NihilityParticle extends SingleQuadParticle {
         this.zd = zSpeed;
         this.roll = this.oRoll = (float) driftPhase;
 
+        this.luminance = NihilityParticlePolicy.sampleLuminance(style.name(), random.nextFloat(), ySpeed);
+        this.coreGlow = NihilityParticlePolicy.isCoreGlow(style.name(), this.luminance);
+        float[] rgb = NihilityParticlePolicy.toneToAchromaticRgb(this.luminance);
+        setColor(rgb[0], rgb[1], rgb[2]);
+
         switch (style) {
             case MOTE -> {
                 this.lifetime = 16 + random.nextInt(8);
@@ -50,8 +57,6 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.baseAlpha = 0.52F;
                 this.spin = (random.nextFloat() - 0.5F) * 0.06F;
                 this.friction = 0.93F;
-                float tone = 0.78F + random.nextFloat() * 0.14F;
-                setColor(tone - 0.02F, tone, tone + 0.03F);
             }
             case RIPPLE -> {
                 this.lifetime = 18 + random.nextInt(6);
@@ -59,7 +64,6 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.baseAlpha = 0.54F;
                 this.spin = 0.012F;
                 this.friction = 0.72F;
-                setColor(0.84F, 0.87F, 0.91F);
             }
             case SHARD -> {
                 this.lifetime = 12 + random.nextInt(5);
@@ -70,8 +74,6 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.xd *= 1.4;
                 this.yd *= 1.4;
                 this.zd *= 1.4;
-                if (random.nextBoolean()) setColor(0.68F, 0.71F, 0.75F);
-                else setColor(0.93F, 0.95F, 0.97F);
             }
             case ABYSS -> {
                 this.lifetime = 20 + random.nextInt(10);
@@ -79,20 +81,13 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.baseAlpha = 0.78F;
                 this.spin = (random.nextBoolean() ? 1.0F : -1.0F) * 0.10F;
                 this.friction = 0.92F;
-                if (random.nextBoolean()) setColor(0.14F, 0.16F, 0.20F);
-                else setColor(0.64F, 0.68F, 0.73F);
             }
             case CHAOS -> {
                 this.lifetime = 18 + random.nextInt(8);
                 this.baseSize = 0.09F + random.nextFloat() * 0.035F;
-                this.baseAlpha = 0.80F;
-                this.spin = (random.nextFloat() - 0.5F) * 0.18F;
-                this.friction = 0.86F;
-                switch (random.nextInt(3)) {
-                    case 0 -> setColor(0.92F, 0.94F, 0.96F);
-                    case 1 -> setColor(0.48F, 0.52F, 0.57F);
-                    default -> setColor(0.15F, 0.17F, 0.21F);
-                }
+                this.baseAlpha = 0.76F;
+                this.spin = (random.nextFloat() - 0.5F) * 0.12F;
+                this.friction = 0.88F;
             }
             case VOID_SLASH -> {
                 this.lifetime = 7 + random.nextInt(3);
@@ -100,8 +95,6 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.baseAlpha = 0.82F;
                 this.spin = 0.0F;
                 this.friction = 0.86F;
-                if (random.nextBoolean()) setColor(0.95F, 0.96F, 0.98F);
-                else setColor(0.32F, 0.35F, 0.40F);
             }
             case ZERO_SIGIL -> {
                 this.lifetime = 14 + random.nextInt(6);
@@ -110,13 +103,13 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.spin = (random.nextBoolean() ? 1.0F : -1.0F) * 0.018F;
                 this.friction = 0.68F;
                 this.roll = this.oRoll = (random.nextFloat() - 0.5F) * 0.18F;
-                if (ySpeed < -0.001 || random.nextBoolean()) setColor(0.11F, 0.12F, 0.15F);
-                else setColor(0.86F, 0.89F, 0.93F);
             }
             default -> throw new IllegalStateException("Unhandled style " + style);
         }
+
         this.quadSize = this.baseSize * switch (style) {
             case RIPPLE -> 0.65F;
+            case CHAOS -> 0.68F;
             case ZERO_SIGIL -> 0.7F;
             case VOID_SLASH -> 0.75F;
             default -> 1.0F;
@@ -130,10 +123,12 @@ public final class NihilityParticle extends SingleQuadParticle {
         this.yo = this.y;
         this.zo = this.z;
         this.oRoll = this.roll;
+
         if (this.age++ >= this.lifetime) {
             remove();
             return;
         }
+
         float progress = this.age / (float) this.lifetime;
         switch (style) {
             case MOTE -> {
@@ -158,10 +153,11 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.quadSize = baseSize * (0.75F + (float) Math.sin(progress * Math.PI) * 0.55F);
             }
             case CHAOS -> {
-                this.xd += Math.sin(driftPhase + age * 0.65) * 0.003;
-                this.yd += Math.cos(driftPhase + age * 0.47) * 0.002;
-                this.zd += Math.sin(driftPhase * 0.7 + age * 0.53) * 0.003;
-                this.quadSize = baseSize * (0.65F + 0.35F * (float) Math.pow(Math.sin(age * 0.65 + driftPhase), 2));
+                double swirl = driftPhase + this.age * 0.18;
+                this.xd += Math.sin(swirl) * 0.0016;
+                this.yd += Math.cos(driftPhase + this.age * 0.14) * 0.0011;
+                this.zd += Math.cos(swirl * 0.85) * 0.0016;
+                this.quadSize = baseSize * NihilityParticlePolicy.chaosSizeFactor(progress);
             }
             case VOID_SLASH -> {
                 this.quadSize = baseSize * (0.75F + (float) Math.sin(progress * Math.PI) * 0.55F);
@@ -170,17 +166,18 @@ public final class NihilityParticle extends SingleQuadParticle {
                 this.quadSize = baseSize * (0.7F + progress * 1.15F);
             }
         }
+
         move(this.xd, this.yd, this.zd);
         this.xd *= this.friction;
         this.yd *= this.friction;
         this.zd *= this.friction;
         this.roll += spin;
+
         float fade = switch (style) {
             case MOTE, ABYSS -> (1.0F - progress) * (1.0F - progress * 0.35F);
             case RIPPLE, ZERO_SIGIL -> 1.0F - progress * progress;
             case SHARD, VOID_SLASH -> 1.0F - progress * progress * progress;
-            case CHAOS -> (1.0F - progress) * (0.45F + 0.55F
-                * (float) Math.pow(Math.sin(age * 0.65 + driftPhase), 2));
+            case CHAOS -> NihilityParticlePolicy.chaosAlphaFade(progress);
         };
         // Apply after motion every tick, including for third-person / spectator cameras.
         setAlpha(baseAlpha * fade * cameraFade());
@@ -208,7 +205,7 @@ public final class NihilityParticle extends SingleQuadParticle {
 
     @Override
     protected int getLightCoords(float partialTick) {
-        return 0xF000F0;
+        return NihilityParticlePolicy.blendPackedLight(super.getLightCoords(partialTick), this.luminance, this.coreGlow);
     }
 
     public static final class Provider implements ParticleProvider<SimpleParticleType> {

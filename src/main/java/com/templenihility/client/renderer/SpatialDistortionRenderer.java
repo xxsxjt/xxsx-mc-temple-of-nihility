@@ -19,8 +19,8 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
  * Zeroing Altar rituals, and T4/T5 Boss domains.
  */
 public final class SpatialDistortionRenderer {
-    private static final int LON_SEGMENTS = 20;
-    private static final int LAT_SEGMENTS = 12;
+    private static final int LON_SEGMENTS = 28;
+    private static final int LAT_SEGMENTS = 16;
     private static final int RING_SEGMENTS = 48;
     private static final float TERMINUS_PILLAR_HEIGHT = 18.0F;
 
@@ -99,7 +99,7 @@ public final class SpatialDistortionRenderer {
                                                  float r, double camX, double camY, double camZ,
                                                  double t, int[] shellRgb, int[] ringRgb) {
         collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.045F, 0.30F);
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.036F, 0.24F);
             emitOctahedronPrismQuads(pose, consumer, r * 0.28F, t * 0.22, ringRgb[0], ringRgb[1], ringRgb[2], 56);
         });
 
@@ -131,7 +131,7 @@ public final class SpatialDistortionRenderer {
                                                  float r, double camX, double camY, double camZ,
                                                  double t, int[] shellRgb, int[] ringRgb) {
         collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.048F, 0.34F);
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.038F, 0.26F);
             emitOctahedronPrismQuads(pose, consumer, r * 0.24F, -t * 0.35, ringRgb[0], ringRgb[1], ringRgb[2], 62);
         });
 
@@ -166,7 +166,7 @@ public final class SpatialDistortionRenderer {
                                                       float r, double camX, double camY, double camZ,
                                                       double t, int[] shellRgb, int[] ringRgb) {
         collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.052F, 0.34F);
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.040F, 0.26F);
             emitCylinderCurtain(pose, consumer, r * 0.86F, -0.65F, Math.max(3.2F, r * 1.1F), ringRgb[0], ringRgb[1], ringRgb[2], 42, 8);
         });
 
@@ -193,7 +193,7 @@ public final class SpatialDistortionRenderer {
                                                       float r, double camX, double camY, double camZ,
                                                       double t, int[] shellRgb, int[] ringRgb) {
         collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.055F, 0.24F);
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.042F, 0.21F);
             float pulseCore = r * (0.20F + 0.05F * (float) Math.sin(t * 5.0));
             emitOctahedronPrismQuads(pose, consumer, pulseCore, t * 1.15, 16, 18, 22, 168);
         });
@@ -231,7 +231,7 @@ public final class SpatialDistortionRenderer {
                                                       float r, double camX, double camY, double camZ,
                                                       double t, int[] shellRgb, int[] ringRgb) {
         collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) ->
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.042F, 0.28F));
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.034F, 0.23F));
 
         collector.order(3).submitCustomGeometry(poseStack, RenderTypes.linesTranslucent(), (pose, consumer) -> {
             double spin = t * 0.28;
@@ -256,7 +256,7 @@ public final class SpatialDistortionRenderer {
                                                      float r, double camX, double camY, double camZ,
                                                      double t, int[] shellRgb, int[] ringRgb) {
         collector.order(2).submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, consumer) -> {
-            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.068F, 0.42F);
+            emitRefractionDome(pose, consumer, r, camX, camY, camZ, shellRgb[0], shellRgb[1], shellRgb[2], 0.046F, 0.31F);
             emitPerimeterWallFacets(pose, consumer, r * 0.96F, t * 0.20, ringRgb[0], ringRgb[1], ringRgb[2], 78);
         });
 
@@ -337,8 +337,8 @@ public final class SpatialDistortionRenderer {
                 double nz = Math.cos(midPhi) * Math.sin(midTh);
                 double absDot = Math.abs(nx * vx + ny * vy + nz * vz);
 
-                double equatorBoost = 1.0 + 0.25 * Math.exp(-ny * ny * 10.0);
-                float alphaF = Math.min(0.56F,
+                double equatorBoost = 1.0 + 0.08 * Math.exp(-ny * ny * 8.0);
+                float alphaF = Math.min(0.34F,
                     SpatialDistortionPolicy.computeFresnelAlpha(absDot, centerAlpha, rimAlpha) * (float) equatorBoost);
                 int a = Math.max(4, Math.min(255, (int) (alphaF * 255.0F)));
 
